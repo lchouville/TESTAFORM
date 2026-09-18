@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connexion — BVAN (v2 athlétisme visuel)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --border: #e3e3e0;
+    --text: #14140f;
+    --text-dim: #55554f;
+
+    /* couleurs d'identité, décoratives (dégradés, illustration) */
+    --blue: #1f7fd6;
+    --gold: #b5860a;
+    --red: #db1d25;
+    --navy: #192996;
+    --navy-deep: #0a1240;
+
+    /* variantes assombries utilisées UNIQUEMENT derrière du texte
+       blanc, pour garantir >= 4.5:1 (vérifié) même en petite taille */
+    --blue-contrast: #145a99;
+    --gold-contrast: #8a6608;
+
+    --focus: #ffd23d;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html{ font-size: 100%; } /* 1rem = 16px, respecte le zoom texte navigateur (RGAA 10.4) */
+
+  body{
+    color: var(--text);
+    font-family:'Inter', sans-serif;
+    min-height: 100dvh;
+    display:flex; flex-direction:column;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  img{ max-width:100%; }
+
+  .skip-link{
+    position:absolute; left:-999px; top:auto;
+    background: var(--navy); color:#fff;
+    padding: 10px 16px; border-radius: 0 0 8px 0;
+    font-weight:600; font-size:0.875rem; z-index:300;
+  }
+  .skip-link:focus{ left:0; top:0; }
+
+  :focus-visible{
+    outline: 3px solid var(--navy);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  main :focus-visible{ outline-color: var(--focus); outline-offset: 3px; }
+
+  /* ============================================================
+     Décor plein écran, TOUJOURS en fond (fixed, hors du flux) :
+     il ne pousse jamais le contenu vers le bas et reste visible
+     derrière la page entière, sans jamais provoquer de défilement
+     à lui seul. Image fournie par la ligue (background-light.png) :
+     piste bleue + coureurs en silhouette + liseré rouge/or, avec un
+     centre clair qui laisse la place à la carte de connexion.
+     Tout le texte repose sur des aplats opaques (carte blanche,
+     bandeau d'accroche, pastilles) -> le contraste ne dépend jamais
+     de la portion d'illustration visible derrière (RGAA).
+     ============================================================ */
+  .bg-scene{
+    position: fixed; inset: 0; z-index: -1;
+    background-color: #eef3fb;
+    background-image: url('../../assets/images/background-light.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* l'image est très panoramique (16:9) : en plein "cover" sur un écran
+     étroit et haut (mobile portrait), le recadrage ne garde que le
+     centre neutre et perd les deux coureurs sur les bords. On décale le
+     cadrage vers la droite pour garder au moins le sprinter et le
+     liseré rouge/or visibles, plutôt qu'un fond sans repère visuel. */
+  @media (max-width: 680px){
+    .bg-scene{ background-position: 85% center; }
+  }
+
+  @media (prefers-contrast: more){
+    .bg-scene{ opacity: .5; }
+  }
+
+  header{
+    position: relative; z-index: 1;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-bottom: 3px solid var(--navy);
+    padding: 10px 28px;
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap: wrap; row-gap: 6px;
+  }
+  header .titre{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 1.125rem;
+    letter-spacing: .03em;
+  }
+  header .logo{
+    display:flex; align-items:center; gap:10px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size: 0.844rem;
+    color: var(--navy);
+    line-height: 1.25;
+  }
+  header .logo img{ height: 32px; width:auto; display:block; }
+
+  main{
+    position: relative; z-index: 1;
+    flex: 1;
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+    padding: 16px 20px;
+  }
+
+  /* bandeau d'accroche : aplat opaque posé directement sur le décor
+     -> texte toujours lisible quelle que soit la zone de l'illustration
+     visible derrière lui */
+  .hero-card{
+    max-width: 440px; width:100%;
+    background: color-mix(in srgb, #3a0a0f 92%, black);
+    border: 1px solid color-mix(in srgb, #fff 18%, transparent);
+    border-radius: 12px;
+    padding: 10px 18px;
+    display:flex; align-items:center; gap:12px;
+    color:#fff;
+    box-shadow: 0 14px 30px -14px rgba(0,0,0,.55);
+  }
+  .hero-card svg{ width:22px; height:22px; flex-shrink:0; color: var(--focus); }
+  .hero-card b{ font-family:'Space Grotesk', sans-serif; display:block; font-size: 0.844rem; color:#fff; }
+  .hero-card span{ display:block; font-size: 0.781rem; color: color-mix(in srgb, #fff 88%, transparent); }
+
+  .panel{ width:100%; max-width: 440px; }
+
+  .lane-numbers{ display:flex; justify-content:center; gap:8px; margin-bottom: 12px; }
+  .lane-numbers span{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size: 0.625rem;
+    width: 20px; height:20px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; color:#fff;
+  }
+  /* fonds assombris pour garantir >= 4.5:1 avec du texte blanc en petite taille */
+  .lane-numbers span:nth-child(1){ background: var(--red); }
+  .lane-numbers span:nth-child(2){ background: var(--navy); }
+  .lane-numbers span:nth-child(3){ background: var(--blue-contrast); }
+  .lane-numbers span:nth-child(4){ background: var(--gold-contrast); }
+
+  .card-shadow{ border-radius: 16px; box-shadow: 0 22px 46px -18px rgba(0,0,0,.5); }
+
+  .card{
+    background: rgba(255,255,255,.92); /* légère transparence : laisse deviner le fond */
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-top: 5px solid var(--red);
+    border-radius: 16px 16px 0 0;
+    padding: 20px 20px 14px;
+  }
+
+  /* masthead "Connexion" : à l'intérieur de la carte blanche ->
+     contraste garanti quelle que soit l'illustration derrière */
+  .brand{ display:flex; flex-direction:column; align-items:center; text-align:center; margin-bottom: 14px; }
+  .brand-icon{
+    width: 42px; height:42px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--red), var(--navy));
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom: 8px;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 3px var(--red), 0 10px 20px -8px color-mix(in srgb, var(--red) 55%, transparent);
+  }
+  .brand-icon svg{ width:19px; height:19px; }
+  .brand-eyebrow{
+    font-size: 0.625rem; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 4px; font-weight:600;
+  }
+  .brand-eyebrow b{ color: var(--red); }
+
+  h1.page-title{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size: 1.375rem;
+    margin-bottom: 2px; text-transform: uppercase; color: var(--text);
+  }
+  .brand-sub{ font-size: 0.8125rem; color: var(--text-dim); }
+
+  label{ display:block; font-size: 0.844rem; font-weight:700; color: var(--text); margin-bottom: 5px; }
+  .field{ margin-bottom: 12px; }
+  .input-wrap{ position:relative; }
+  .input-wrap svg.leading-icon{
+    position:absolute; left:14px; top:50%; transform:translateY(-50%);
+    width:18px; height:18px; color: var(--text-dim); pointer-events:none;
+  }
+  input[type="email"], input[type="password"], input[type="text"]{
+    width:100%; min-height: 44px;
+    background: #fafafa;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px 10px 42px;
+    font-size: 0.9375rem;
+    font-family:'Inter', sans-serif;
+    color: var(--text);
+    outline:none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input:focus{ border-color: var(--navy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--navy) 20%, transparent); }
+  input::placeholder{ color:#6e6e68; }
+
+  #pwd{ padding-right: 46px; }
+  .toggle-pwd{
+    position:absolute; right:4px; top:50%; transform:translateY(-50%);
+    width:38px; height:38px;
+    display:flex; align-items:center; justify-content:center;
+    background:transparent; border:none; border-radius: 8px;
+    color: var(--text-dim); cursor:pointer;
+  }
+  .toggle-pwd:hover{ background: var(--border); color: var(--text); }
+  .toggle-pwd svg{ width:19px; height:19px; }
+
+  .field-actions{ display:flex; justify-content:flex-end; }
+  .forgot{
+    display:inline-block; font-size: 0.8125rem; color: var(--navy); font-weight:700;
+    text-decoration:underline; padding: 6px 2px; margin-top: -4px; margin-bottom: 10px;
+  }
+
+  button.submit{
+    width:100%; min-height: 46px; padding: 11px;
+    border: 2px solid var(--red);
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--red), #a3131a);
+    color: #ffffff;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700; font-size: 0.969rem; letter-spacing: .03em; text-transform: uppercase;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--red) 65%, transparent);
+    transition: filter .15s ease, transform .1s ease;
+  }
+  button.submit:hover{ filter: brightness(1.1); }
+  button.submit:active{ transform: translateY(1px); }
+  button.submit svg{ width:18px; height:18px; }
+
+  .create-account{ display:block; text-align:center; font-size: 0.875rem; color: var(--text-dim); margin-top: 12px; }
+  .create-account a{ color: var(--navy); font-weight:700; text-decoration:underline; padding: 2px; }
+
+  .card-google{
+    background: rgba(255,255,255,.92); backdrop-filter: blur(6px); /* légère transparence */
+    border: 1px solid var(--border); border-top: none;
+    border-radius: 0 0 16px 16px; padding: 12px 20px 16px;
+  }
+  .card-google .label{ text-align:center; font-size: 0.781rem; color: var(--text-dim); margin-bottom: 10px; position:relative; font-weight:600; }
+  .card-google .label::before, .card-google .label::after{ content:""; position:absolute; top:50%; width: 30%; height:1px; background: var(--border); }
+  .card-google .label::before{ left:0; } .card-google .label::after{ right:0; }
+
+  button.google{
+    width:100%; min-height: 44px; display:flex; align-items:center; justify-content:center; gap:10px;
+    padding: 10px; border-radius: 10px; border: 2px solid var(--border); background: #ffffff; color: var(--text);
+    font-family:'Inter', sans-serif; font-weight:600; font-size: 0.906rem; cursor:pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  button.google:hover{ background: #f5f5f5; border-color: var(--blue-contrast); }
+  button.google svg{ width:18px; height:18px; }
+
+  /* liens secondaires + mention RGAA : même légère transparence que la
+     carte de connexion, pour rester cohérent visuellement */
+  .secondary-actions{ display:grid; grid-template-columns: 1fr 1fr; gap: 8px; width:100%; max-width:440px; margin-top: 10px; }
+  .secondary-actions a{
+    display:flex; align-items:center; justify-content:center; gap:7px; min-height: 40px;
+    padding: 8px 10px; border: 2px solid var(--border); border-radius: 10px;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(6px);
+    color: var(--text);
+    font-size: 0.75rem; font-weight:600; text-decoration:none; transition: border-color .15s ease;
+  }
+  .secondary-actions a:hover, .secondary-actions a:focus-visible{ border-color: var(--red); }
+  .secondary-actions svg{ width:15px; height:15px; color: var(--text-dim); flex-shrink:0; }
+
+  .a11y-bar{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    font-size: 0.6875rem; color: var(--text-dim);
+    background: rgba(255,255,255,.92); backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 999px; padding: 6px 12px; width:fit-content;
+  }
+  .a11y-bar svg{ width:13px; height:13px; color: var(--navy); flex-shrink:0; }
+
+  @media (max-width: 680px){
+    header{ padding: 8px 18px; }
+    header .logo-label{ display:none; }
+    .hero-card{ flex-direction:column; text-align:center; }
+    .card{ padding: 16px 16px 12px; }
+    .card-google{ padding: 12px 16px 14px; }
+  }
+
+  /* viewports bas (mobile en paysage, petits écrans) : on compacte
+     encore les à-côtés pour garder le formulaire visible sans
+     défilement -> le décor, lui, reste toujours affiché (position
+     fixed, hors du flux, il n'a jamais besoin d'être réduit) */
+  @media (max-height: 640px){
+    main{ gap: 8px; padding: 10px 20px; }
+    .hero-card span{ display:none; }
+    .lane-numbers{ display:none; }
+    .brand{ margin-bottom: 8px; }
+    .brand-icon{ display:none; }
+  }
+  @media (max-height: 520px){
+    .hero-card{ display:none; }
+    .a11y-bar{ display:none; }
+    .brand-eyebrow{ display:none; }
+  }
+
+  @media (prefers-reduced-motion: no-preference){
+    .runner{ animation: bob 3.6s ease-in-out infinite; }
+  }
+  @keyframes bob{ 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-6px);} }
+</style>
+</head>
+<body>
+
+  <a class="skip-link" href="#contenu">Aller au contenu principal</a>
+
+  <!-- décor plein écran, toujours en fond : image fournie par la ligue -->
+  <div class="bg-scene" aria-hidden="true"></div>
+
+  <header>
+    <span class="titre">TESTAFORM</span>
+    <span class="logo">
+      <img src="../../assets/images/images.jpeg" alt="Logo de la Ligue de Normandie Athlétisme">
+      <span class="logo-label">Ligue de Normandie Athlétisme</span>
+    </span>
+  </header>
+
+  <main id="contenu">
+    <div class="hero-card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <p>
+        <b>Chaque test, chaque progrès, mesurés comme sur la piste.</b>
+        <span>TESTAFORM® BVAN accompagne les clubs et licenciés de Normandie Athlétisme dans le suivi de leurs performances.</span>
+      </p>
+    </div>
+
+    <div class="panel">
+
+      <div class="lane-numbers" aria-hidden="true">
+        <span>1</span><span>2</span><span>3</span><span>4</span>
+      </div>
+
+      <div class="card-shadow">
+        <form class="card" novalidate>
+          <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="brand-eyebrow">TESTAFORM<sup>®</sup> BVAN <b>BY NORMANDIE ATHLÉTISME</b></div>
+            <h1 class="page-title">Connexion</h1>
+            <div class="brand-sub">Accédez à votre espace TESTAFORM®</div>
+          </div>
+
+          <div class="field">
+            <label for="email">E-mail</label>
+            <div class="input-wrap">
+              <svg class="leading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
+              <input type="email" id="email" name="email" autocomplete="email" placeholder="vous@exemple.com" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pwd">Mot de passe</label>
+            <div class="input-wrap">
+              <svg class="leading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <input type="password" id="pwd" name="pwd" autocomplete="current-password" placeholder="••••••••••" required>
+              <button type="button" class="toggle-pwd" id="togglePwd" aria-pressed="false" aria-label="Afficher le mot de passe">
+                <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" hidden><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.6 21.6 0 0 1 5.06-6.06M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.6 21.6 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <div class="field-actions">
+              <a class="forgot" href="#">Mot de passe oublié ?</a>
+            </div>
+          </div>
+
+          <button class="submit" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            Se connecter
+          </button>
+
+          <span class="create-account">Pas encore de compte ? <a href="#">Créer un compte</a></span>
+        </form>
+
+        <div class="card-google">
+          <div class="label">ou</div>
+          <button class="google" type="button">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.8 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.2 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.2 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.3C29.3 35.4 26.8 36 24 36c-5.2 0-9.7-3.3-11.3-8l-6.5 5C9.6 39.6 16.3 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.2 5.6l6.3 5.3C40.9 36.6 44 30.9 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>
+            Continuer avec Google
+          </button>
+        </div>
+      </div>
+
+      <div class="secondary-actions">
+        <a href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          À propos du dispositif
+        </a>
+        <a href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
+          Contacter la Ligue
+        </a>
+      </div>
+    </div>
+
+    <div class="a11y-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/><path d="M4 8l8 2 8-2"/><path d="M12 10v5l-3 7"/><path d="M12 15l3 7"/></svg>
+      Page conforme RGAA · optimisée pour tous les publics
+    </div>
+  </main>
+
+  <script>
+    const toggleBtn = document.getElementById('togglePwd');
+    const pwdInput = document.getElementById('pwd');
+    toggleBtn.addEventListener('click', () => {
+      const show = pwdInput.type === 'password';
+      pwdInput.type = show ? 'text' : 'password';
+      toggleBtn.setAttribute('aria-pressed', String(show));
+      toggleBtn.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+      toggleBtn.querySelector('.icon-eye').hidden = show;
+      toggleBtn.querySelector('.icon-eye-off').hidden = !show;
+    });
+  </script>
+</body>
+</html>
