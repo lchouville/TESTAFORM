@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFLC — Bibliothèque de données — TESTAFORM / BVAN</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #f8f8f8;
+    --surface: #ffffff;
+    --border: #e3e3e0;
+    --text: #14140f;
+    --text-dim: #6f6f6a;
+
+    --blue: #66b4fa;
+    --gold: #eebe2c;
+    --red: #db1d25;
+    --navy: #192996;
+
+    --tag-ecart-bg: #fff3cd;
+    --tag-ecart-text: #8a6100;
+    --tag-warn-bg: #fde2e1;
+    --tag-warn-text: #b3261e;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family:'Inter', sans-serif;
+    line-height: 1.5;
+    padding-bottom: 60px;
+  }
+
+  header{
+    background: var(--surface);
+    border-bottom: 3px solid transparent;
+    border-image: linear-gradient(90deg, var(--blue), var(--gold), var(--red), var(--navy)) 1;
+    padding: 24px 28px;
+  }
+  header h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 26px;
+  }
+  header p{
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-top: 6px;
+    max-width: 780px;
+  }
+
+  main{
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 28px 20px;
+  }
+
+  .callout{
+    display:flex; gap:12px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+    font-size: 13.5px;
+  }
+  .callout.info{ background: #eef3fb; }
+  .callout .icon{ font-size: 18px; flex-shrink:0; }
+  .callout strong{ font-weight: 600; }
+
+  h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 19px;
+    margin: 36px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h2 .tag{
+    display:inline-block;
+    font-size: 11px;
+    font-weight:700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    margin-left: 10px;
+    vertical-align: middle;
+    background: var(--tag-ecart-bg);
+    color: var(--tag-ecart-text);
+  }
+
+  .mermaid{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 8px;
+    box-shadow: 0 18px 40px -24px rgba(20,20,15,.22);
+  }
+
+  table{
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 13.5px;
+    margin-bottom: 10px;
+  }
+  thead th{
+    text-align:left;
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight:600;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #fafafa;
+  }
+  tbody td{
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  td.champ{ font-weight:600; white-space: nowrap; }
+  td.type{ color: var(--text-dim); white-space: nowrap; }
+
+  .note{
+    font-size: 12.5px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+  .note.ecart{
+    background: var(--tag-ecart-bg);
+    color: var(--tag-ecart-text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-top: -4px;
+  }
+  .note.warn{
+    background: var(--tag-warn-bg);
+    color: var(--tag-warn-text);
+    padding: 10px 14px;
+    border-radius: 10px;
+  }
+
+  .status-badge{
+    display:inline-block;
+    font-size: 11px;
+    font-weight:700;
+    padding: 3px 9px;
+    border-radius: 12px;
+  }
+  .status-done{ background: #d7f0df; color: #1a7a3c; }
+  .status-pending{ background: #ececea; color: var(--text-dim); }
+
+  footer{
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+    font-size: 12px;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border);
+  }
+  code{
+    font-family: monospace;
+    background: #f0f0ee;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AFLC — Bibliothèque de données</h1>
+  <p>Dictionnaire de données du groupe pour TESTAFORM® / BVAN (Ligue de Normandie d'Athlétisme). Dérivé du cahier des charges, avec quelques écarts volontaires signalés <span class="status-badge" style="background:var(--tag-ecart-bg); color:var(--tag-ecart-text);">🔀 écart</span>. Reflet de la page Notion du même nom — c'est la référence cible du schéma, pas l'état actuel de <code>database/schema.sql</code> (qui n'implémente pour l'instant que l'authentification).</p>
+</header>
+
+<main>
+
+  <div class="callout info">
+    <span class="icon">🔧</span>
+    <div>
+      <strong>Statut d'implémentation</strong> — seules <code>STRUCTURE</code> et <code>UTILISATEUR</code> sont dans <code>schema.sql</code> à ce stade (nécessaires à la connexion). Le reste de ce document décrit le modèle <strong>cible</strong> : les autres tables seront intégrées progressivement, au fur et à mesure de l'avancement du projet, et ce fichier sera mis à jour en conséquence.
+    </div>
+  </div>
+
+  <h2>Schéma relationnel — vue d'ensemble</h2>
+  <div class="mermaid">
+erDiagram
+    STRUCTURE ||--o| FORFAIT : "a"
+    STRUCTURE ||--o{ UTILISATEUR : "emploie"
+    STRUCTURE ||--o{ SESSION : "organise"
+    STRUCTURE ||--o{ FACTURE : "recoit"
+    SESSION ||--o{ GROUPE : "contient"
+    SESSION ||--o{ PARTICIPANT : "concerne"
+    GROUPE ||--o{ PARTICIPANT : "regroupe"
+    PARTICIPANT ||--o{ RESULTAT : "obtient"
+    PARTICIPANT ||--o{ CONSENTEMENT : "donne"
+    PARTICIPANT ||--o| FICHE_RESULTAT : "genere"
+    TEST ||--o{ RESULTAT : "mesure"
+    TEST ||--o{ BAREME : "possede"
+    QUALITE_PHYSIQUE ||--o{ TEST : "qualifie"
+    NIVEAU ||--o{ BAREME : "note"
+    UTILISATEUR ||--o{ RESULTAT : "valide"
+    UTILISATEUR ||--o{ TEST : "administre"
+  </div>
+  <p class="note">Tables déjà implémentées dans <code>schema.sql</code> : <span class="status-badge status-done">STRUCTURE</span> <span class="status-badge status-done">UTILISATEUR</span>. Le reste est <span class="status-badge status-pending">à venir</span>.</p>
+
+  <h2>UTILISATEUR <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">nom, prénom</td><td class="type">texte</td><td>—</td></tr>
+      <tr><td class="champ">email</td><td class="type">texte</td><td>identifiant de connexion</td></tr>
+      <tr><td class="champ">mot_de_passe_hash</td><td class="type">texte</td><td>Admin Ligue, Utilisateur délégué, Lecteur comptable uniquement — le Participant n'en a pas (§7.2, accès par lien/QR)</td></tr>
+      <tr><td class="champ">rôle</td><td class="type">enum</td><td><code>admin_ligue</code> / <code>utilisateur_délégué</code> / <code>participant</code> / <code>lecteur_comptable</code></td></tr>
+      <tr><td class="champ">structure_id</td><td class="type">FK → STRUCTURE</td><td>nullable pour l'Admin Ligue</td></tr>
+      <tr><td class="champ">actif</td><td class="type">booléen</td><td>§5.1 « créer, modifier et désactiver des comptes »</td></tr>
+      <tr><td class="champ">droits</td><td class="type">JSON</td><td>§5.1 « attribuer des droits d'accès » — granularité à définir</td></tr>
+      <tr><td class="champ">date_création, dernière_connexion</td><td class="type">date</td><td>traçabilité §16.3</td></tr>
+    </tbody>
+  </table>
+
+  <h2>STRUCTURE <span class="status-badge status-done" style="margin-left:8px;">implémenté (version minimale)</span></h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">nom</td><td class="type">texte</td><td>—</td></tr>
+      <tr><td class="champ">type</td><td class="type">enum</td><td>club / entreprise / école / collectivité / association... (§2 — catégorie Événementiel/Groupe/Éducation s'applique à la <strong>session</strong>, pas à la structure — point ouvert, voir Remarques)</td></tr>
+      <tr><td class="champ">référent, email_contact, téléphone</td><td class="type">texte</td><td>§14.2</td></tr>
+      <tr><td class="champ">forfait_id</td><td class="type">FK → FORFAIT</td><td><span class="status-badge status-pending">pas encore en base</span> — sera ajouté avec le module comptabilité</td></tr>
+      <tr><td class="champ">droits_export</td><td class="type">booléen</td><td><span class="status-badge status-pending">pas encore en base</span> — §5.2 « si cette option est autorisée »</td></tr>
+      <tr><td class="champ">date_conventionnement</td><td class="type">date</td><td><span class="status-badge status-pending">pas encore en base</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>FORFAIT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§14.1)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">nom</td><td class="type">texte</td><td>—</td></tr>
+      <tr><td class="champ">période_validité_début, période_validité_fin</td><td class="type">date</td><td>§14.1</td></tr>
+      <tr><td class="champ">nb_sessions_incluses</td><td class="type">entier</td><td>§14.1</td></tr>
+      <tr><td class="champ">nb_participants_inclus</td><td class="type">entier</td><td>§14.1</td></tr>
+      <tr><td class="champ">tarif_session_supplémentaire</td><td class="type">décimal</td><td>§14.1</td></tr>
+      <tr><td class="champ">tarif_participant_supplémentaire</td><td class="type">décimal</td><td>§14.1, « si nécessaire »</td></tr>
+    </tbody>
+  </table>
+
+  <h2>SESSION <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§4, §6.2, §7)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">nom, date, lieu</td><td class="type">texte/date</td><td>§6.2 étape 4</td></tr>
+      <tr><td class="champ">catégorie</td><td class="type">enum</td><td><code>evenementiel</code> / <code>groupe</code> / <code>éducation</code></td></tr>
+      <tr><td class="champ">structure_id</td><td class="type">FK → STRUCTURE</td><td>—</td></tr>
+      <tr><td class="champ">intervenants</td><td class="type">texte</td><td>§6.2 étape 4</td></tr>
+      <tr><td class="champ">statut</td><td class="type">enum</td><td>brouillon / en cours / clôturée</td></tr>
+      <tr><td class="champ">saisie_participants_active</td><td class="type">booléen</td><td>§7.3 — active ou non l'accès actif</td></tr>
+      <tr><td class="champ">saisie_participants_groupes</td><td class="type">jointure → GROUPE</td><td>§7.3 « ouverte à tous ou uniquement à certains groupes »</td></tr>
+      <tr><td class="champ">saisie_participants_tests</td><td class="type">jointure → TEST</td><td>§7.3 « limitée à certains tests »</td></tr>
+    </tbody>
+  </table>
+
+  <h2>GROUPE <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§6.2 étape 5)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">session_id</td><td class="type">FK → SESSION</td><td>—</td></tr>
+      <tr><td class="champ">nom</td><td class="type">texte</td><td>classe, équipe...</td></tr>
+    </tbody>
+  </table>
+
+  <h2>PARTICIPANT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§7.1, §7.2, §16.1)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">session_id</td><td class="type">FK → SESSION</td><td>—</td></tr>
+      <tr><td class="champ">groupe_id</td><td class="type">FK → GROUPE</td><td>nullable</td></tr>
+      <tr><td class="champ">nom, prénom</td><td class="type">texte</td><td>obligatoire (§7.1) — absent de la maquette liste actuelle, à prévoir dans le formulaire de création</td></tr>
+      <tr><td class="champ">date_naissance ou âge</td><td class="type">date/entier</td><td>obligatoire (§7.1)</td></tr>
+      <tr><td class="champ">sexe</td><td class="type">enum</td><td>obligatoire (§7.1)</td></tr>
+      <tr><td class="champ">email</td><td class="type">texte</td><td>facultatif (§7.1)</td></tr>
+      <tr><td class="champ">taille, poids</td><td class="type">décimal</td><td>obligatoire (§7.1)</td></tr>
+      <tr><td class="champ">imc</td><td class="type">décimal calculé</td><td>§10.1</td></tr>
+      <tr><td class="champ">structure, groupe_classe</td><td class="type">texte</td><td>facultatif (§7.1)</td></tr>
+      <tr><td class="champ">licencié</td><td class="type">booléen</td><td>facultatif (§7.1)</td></tr>
+      <tr><td class="champ">sport_pratiqué</td><td class="type">texte</td><td>facultatif (§7.1)</td></tr>
+      <tr><td class="champ">statut_infos</td><td class="type">enum</td><td><code>en_attente_validation</code> / <code>validé</code> (§7.2, saisie autonome uniquement)</td></tr>
+      <tr><td class="champ">token_accès</td><td class="type">texte unique</td><td>⚠️ pas dans le CDC littéralement — déduction de sécurité pour l'« accès actif » (voir User Stories / Flow)</td></tr>
+      <tr><td class="champ">origine_saisie</td><td class="type">enum</td><td><code>import_excel</code> / <code>manuelle</code> / <code>formulaire_participant</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>QUALITE_PHYSIQUE <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">nom</td><td class="type">texte</td><td>créable / renommable / supprimable par l'Admin Ligue (CRUD complet, pas un enum figé)</td></tr>
+      <tr><td class="champ">description</td><td class="type">texte</td><td>facultatif</td></tr>
+      <tr><td class="champ">ordre</td><td class="type">entier</td><td>ordre d'affichage</td></tr>
+      <tr><td class="champ">actif</td><td class="type">booléen</td><td>désactivation plutôt que suppression dure si des TEST y sont rattachés</td></tr>
+    </tbody>
+  </table>
+  <p class="note ecart">Écart volontaire vs CDC §8.1 : le CDC liste 6 qualités fixes (endurance, force, vitesse, coordination, souplesse, adresse). Décision de groupe : table CRUD administrable plutôt qu'enum figé. Seed initial = qualités des maquettes (Force, Souplesse, Équilibre, Endurance, Vitesse, Détente), pas celles du CDC.</p>
+
+  <h2>TEST <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§8.2)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">nom, description, consignes, matériel</td><td class="type">texte</td><td>§8.2</td></tr>
+      <tr><td class="champ">unité_mesure</td><td class="type">texte</td><td>cm / sec / nbre / kg / m / tour(s)</td></tr>
+      <tr><td class="champ">qualite_physique_id</td><td class="type">FK → QUALITE_PHYSIQUE</td><td>🔀 remplace l'enum qualité_physique</td></tr>
+      <tr><td class="champ">tranches_âge_applicables</td><td class="type">jointure</td><td>§8.2 — tranches officielles uniquement : 6-10 / 11-18 / 19-39 / 40-65 / 65+</td></tr>
+      <tr><td class="champ">sens_lecture</td><td class="type">enum</td><td><code>plus_haut_meilleur</code> / <code>plus_bas_meilleur</code></td></tr>
+      <tr><td class="champ">vidéo_url</td><td class="type">texte</td><td>§9 « voir le test en vidéo »</td></tr>
+      <tr><td class="champ">optionnel</td><td class="type">booléen</td><td>variantes « ET »/« OU » selon tranche d'âge, à confirmer</td></tr>
+    </tbody>
+  </table>
+
+  <h2>NIVEAU <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">ordre</td><td class="type">entier</td><td>1 = résultat le plus faible, n = le meilleur</td></tr>
+      <tr><td class="champ">libellé</td><td class="type">texte</td><td>créable / renommable / supprimable par l'Admin Ligue</td></tr>
+      <tr><td class="champ">badge</td><td class="type">texte</td><td>repère visuel court (Bronze/Argent/Or/Platine), facultatif</td></tr>
+      <tr><td class="champ">couleur</td><td class="type">texte</td><td>pour l'affichage</td></tr>
+      <tr><td class="champ">actif</td><td class="type">booléen</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <p class="note ecart">Écart volontaire vs CDC : le CDC/fiche réelle Gassama décrit 4 niveaux fixes (Bougez votre santé / À développer / Entretenir / À maintenir) ; les maquettes en affichent 3 (Bronze/Argent/Or). Décision de groupe : modèle flexible, nombre de niveaux non figé. Seed initial = fusion à 4 niveaux (1→Bronze/Bougez votre santé, 2→Argent/À développer, 3→Or/Entretenir, 4→Platine/À maintenir).</p>
+
+  <h2>BAREME <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§8.2, §8.3)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">test_id</td><td class="type">FK → TEST</td><td>—</td></tr>
+      <tr><td class="champ">tranche_âge</td><td class="type">enum</td><td>🔀 limité aux 5 tranches officielles CDC — les labels club (U14/U16) ne sont que de l'affichage, voir LABEL_AGE_AFFICHAGE</td></tr>
+      <tr><td class="champ">sexe</td><td class="type">enum</td><td>grilles distinctes homme/femme (§8.2)</td></tr>
+      <tr><td class="champ">niveau_id</td><td class="type">FK → NIVEAU</td><td>🔀 remplace le champ `seuils` (JSON)</td></tr>
+      <tr><td class="champ">seuil_valeur</td><td class="type">décimal</td><td>valeur du seuil pour ce niveau</td></tr>
+      <tr><td class="champ">comparateur</td><td class="type">enum</td><td><code>>=</code> / <code><=</code> — cohérent avec TEST.sens_lecture</td></tr>
+      <tr><td class="champ">recommandations</td><td class="type">texte</td><td>§8.2</td></tr>
+    </tbody>
+  </table>
+
+  <h2>LABEL_AGE_AFFICHAGE <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">label</td><td class="type">texte</td><td>convention club/athlétisme affichée, ex. U14, U16</td></tr>
+      <tr><td class="champ">tranche_age_cdc</td><td class="type">enum</td><td>tranche officielle rattachée (6-10 / 11-18 / 19-39 / 40-65 / 65+)</td></tr>
+      <tr><td class="champ">age_min, age_max</td><td class="type">entier</td><td>bornes précises du label — affinage visuel uniquement, ne redéfinit jamais les seuils de BAREME</td></tr>
+    </tbody>
+  </table>
+  <p class="note ecart">Les maquettes utilisent des catégories club (U14, U16) qui ne correspondent pas directement aux 5 tranches CDC. Décision : les 5 tranches CDC restent la seule référence pour les seuils de BAREME ; les labels club sont une couche d'affichage pure.</p>
+
+  <h2>RESULTAT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§7.3, §8, §10.1)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">participant_id</td><td class="type">FK → PARTICIPANT</td><td>—</td></tr>
+      <tr><td class="champ">test_id</td><td class="type">FK → TEST</td><td>—</td></tr>
+      <tr><td class="champ">session_id</td><td class="type">FK → SESSION</td><td>dénormalisé pour les requêtes stats</td></tr>
+      <tr><td class="champ">performance</td><td class="type">décimal</td><td>valeur brute saisie</td></tr>
+      <tr><td class="champ">niveau_obtenu_id</td><td class="type">FK → NIVEAU</td><td>🔀 calculé via BAREME</td></tr>
+      <tr><td class="champ">potentiel_progrès</td><td class="type">enum</td><td>indispensable / nécessaire / possible / atteint</td></tr>
+      <tr><td class="champ">statut</td><td class="type">enum</td><td>en_attente_validation / validé / corrigé / refusé</td></tr>
+      <tr><td class="champ">saisi_par</td><td class="type">enum</td><td>intervenant / participant</td></tr>
+      <tr><td class="champ">validé_par_id</td><td class="type">FK → UTILISATEUR</td><td>nullable tant que non validé</td></tr>
+      <tr><td class="champ">date_saisie, date_validation</td><td class="type">date</td><td>traçabilité §16.3</td></tr>
+    </tbody>
+  </table>
+
+  <h2>FICHE_RESULTAT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§10)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">participant_id</td><td class="type">FK → PARTICIPANT</td><td>—</td></tr>
+      <tr><td class="champ">session_id</td><td class="type">FK → SESSION</td><td>—</td></tr>
+      <tr><td class="champ">date_génération</td><td class="type">date</td><td>§10.1</td></tr>
+      <tr><td class="champ">synthèse_globale</td><td class="type">texte</td><td>§10.1</td></tr>
+      <tr><td class="champ">note_étoiles</td><td class="type">entier (1-5)</td><td>fiche réelle Gassama</td></tr>
+      <tr><td class="champ">pdf_url, image_url</td><td class="type">texte</td><td>§10.2</td></tr>
+      <tr><td class="champ">qr_code</td><td class="type">texte</td><td>§10.2</td></tr>
+      <tr><td class="champ">envoyé_le</td><td class="type">date</td><td>nullable — génération ≠ envoi</td></tr>
+    </tbody>
+  </table>
+
+  <h2>FACTURE <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§14.2, §14.3)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">structure_id</td><td class="type">FK → STRUCTURE</td><td>—</td></tr>
+      <tr><td class="champ">période</td><td class="type">date début/fin</td><td>§14.2</td></tr>
+      <tr><td class="champ">nb_sessions_réalisées, nb_participants_testés</td><td class="type">entier</td><td>§14.2</td></tr>
+      <tr><td class="champ">montant_estimé</td><td class="type">décimal</td><td>§14.2</td></tr>
+      <tr><td class="champ">statut</td><td class="type">enum</td><td>non_facturé / à_facturer / facture_envoyée / payé / relance_à_prévoir / annulé</td></tr>
+    </tbody>
+  </table>
+
+  <h2>CONSENTEMENT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§12, §16.2)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">participant_id</td><td class="type">FK → PARTICIPANT</td><td>—</td></tr>
+      <tr><td class="champ">type</td><td class="type">enum</td><td>résultat / newsletter</td></tr>
+      <tr><td class="champ">accepté</td><td class="type">booléen</td><td>—</td></tr>
+      <tr><td class="champ">date</td><td class="type">date</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h2>JOURNAL_ACTION <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§16.3, traçabilité)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">utilisateur_id</td><td class="type">FK → UTILISATEUR</td><td>nullable si action système</td></tr>
+      <tr><td class="champ">action</td><td class="type">enum</td><td>connexion / création_session / import_participants / validation_résultat / export / envoi_mail / modification_comptable / modification_test_barème</td></tr>
+      <tr><td class="champ">détail</td><td class="type">JSON</td><td>—</td></tr>
+      <tr><td class="champ">date</td><td class="type">date</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Remarques</h2>
+  <p class="note ecart">🔀 <strong>Qualités physiques</strong> — table CRUD plutôt qu'enum fixe, seed = qualités des maquettes (pas celles du CDC).</p>
+  <p class="note ecart">🔀 <strong>Niveaux de barème</strong> — table CRUD flexible, seed = fusion à 4 niveaux (badge mockup + libellé CDC).</p>
+  <p class="note ecart">🔀 <strong>Labels d'âge d'affichage</strong> — les 5 tranches CDC restent la seule référence pour les seuils de BAREME ; les labels club sont un habillage visuel sans impact sur le calcul.</p>
+  <p class="note warn">⚠️ Champs participant obligatoires (nom, naissance, sexe, taille, poids) absents de la maquette liste "Participants" — à vérifier dans le formulaire de création, non maquetté à ce stade.</p>
+  <p class="note warn">⚠️ Écart de catégorisation non résolu : la catégorie Événementiel/Groupe/Éducation est portée par SESSION (§4), pas par STRUCTURE, alors que l'ancienne appli catégorisait plutôt les structures (Éducation, Professionnel, Événementiel, Association). Point à trancher avec la Ligue.</p>
+  <p class="note">Le <code>token_accès</code> sur PARTICIPANT n'est écrit nulle part dans le CDC — déduction de sécurité pour l'« accès actif » sans compte classique (voir User Stories / Flow).</p>
+  <p class="note">Les statuts de RESULTAT et de FACTURE sont repris mot pour mot des énumérations du CDC (§7.3 et §14.3).</p>
+  <p class="note">Le champ <code>optionnel</code> sur TEST (variantes "ET"/"OU" par tranche d'âge, présentation concept 2021) n'est pas mentionné dans le CDC 2026 — hypothèse à vérifier.</p>
+  <p class="note">La structure exacte des droits d'accès de l'Admin (§5.1) n'est pas encore modélisée — trop peu détaillée dans le CDC pour en déduire un schéma.</p>
+
+</main>
+
+<footer>
+  Généré à partir de la page Notion "AFLC — Bibliothèque de données" — projet TESTAFORM / BVAN, Zone01 Rouen.
+</footer>
+
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'default' });
+</script>
+
+</body>
+</html>
