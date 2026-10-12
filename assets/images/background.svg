@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="100%" height="100%">
+  <defs>
+    <!-- Gradients -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="var(--bg-top)" />
+      <stop offset="50%" stop-color="var(--bg-mid)" />
+      <stop offset="100%" stop-color="var(--bg-bot)" />
+    </linearGradient>
+    <linearGradient id="trackGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--track-top)" />
+      <stop offset="100%" stop-color="var(--track-bot)" />
+    </linearGradient>
+    <linearGradient id="bandTop" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="var(--band-blue)" />
+      <stop offset="40%" stop-color="var(--band-red)" />
+      <stop offset="70%" stop-color="var(--band-orange)" />
+      <stop offset="100%" stop-color="var(--band-yellow)" />
+    </linearGradient>
+    <linearGradient id="bandBot" x1="1" y1="1" x2="0" y2="0.5">
+      <stop offset="0%" stop-color="var(--band-blue)" />
+      <stop offset="40%" stop-color="var(--band-red)" />
+      <stop offset="70%" stop-color="var(--band-orange)" />
+      <stop offset="100%" stop-color="var(--band-yellow)" />
+    </linearGradient>
+    <linearGradient id="runnerGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="var(--runner-light)" />
+      <stop offset="100%" stop-color="var(--runner-dark)" />
+    </linearGradient>
+    <linearGradient id="hurdlerGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="var(--runner-light)" />
+      <stop offset="100%" stop-color="var(--runner-dark)" />
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="softGlow">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    :root {
+      /* Thème sombre par défaut */
+      --bg-top: #0a0e27;
+      --bg-mid: #0d1333;
+      --bg-bot: #111a40;
+      --track-top: #1a2560;
+      --track-bot: #0f1740;
+      --track-line: #4a7aff;
+      --track-line-glow: #6a9aff;
+      --band-blue: #1a4fd4;
+      --band-red: #d42020;
+      --band-orange: #e87020;
+      --band-yellow: #f0c030;
+      --runner-light: #5a8aff;
+      --runner-dark: #2a4faa;
+      --speed-line: #3a6aff;
+      --hurdle-color: #3a6aff;
+      --ambient-glow: rgba(212, 32, 32, 0.15);
+    }
+
+    .theme-light {
+      --bg-top: #e8f0ff;
+      --bg-mid: #f5f8ff;
+      --bg-bot: #ffffff;
+      --track-top: #2a5abf;
+      --track-bot: #1a3a8a;
+      --track-line: #ffffff;
+      --track-line-glow: #d0e0ff;
+      --band-blue: #2a6af0;
+      --band-red: #e03030;
+      --band-orange: #f08830;
+      --band-yellow: #f8d040;
+      --runner-light: #8ab0e8;
+      --runner-dark: #5a88c8;
+      --speed-line: #a0c0e8;
+      --hurdle-color: #6a9ae0;
+      --ambient-glow: rgba(224, 48, 48, 0.08);
+    }
+
+    .theme-dark {
+      /* valeurs par défaut déjà définies dans :root */
+    }
+
+    .track-line {
+      stroke: var(--track-line);
+      stroke-width: 3;
+      fill: none;
+      filter: url(#glow);
+    }
+
+    .band {
+      opacity: 0.9;
+    }
+
+    .runner {
+      fill: url(#runnerGrad);
+    }
+
+    .hurdler {
+      fill: url(#hurdlerGrad);
+    }
+
+    .speed-line {
+      stroke: var(--speed-line);
+      stroke-width: 3;
+      fill: none;
+      opacity: 0.6;
+    }
+  </style>
+
+  <!-- Fond -->
+  <rect width="1200" height="675" fill="url(#bgGrad)" />
+
+  <!-- Lueur ambiante rouge en haut à droite (thème sombre) -->
+  <ellipse cx="1100" cy="100" rx="250" ry="200" fill="var(--ambient-glow)" filter="url(#softGlow)" />
+
+  <!-- Bandes colorées en haut à gauche -->
+  <path class="band" d="M 0,0 L 350,0 Q 200,60 100,120 Q 50,100 0,80 Z" fill="url(#bandTop)" />
+  <path class="band" d="M 0,20 Q 150,80 250,140 Q 180,100 0,60 Z" fill="var(--band-red)" opacity="0.85" />
+  <path class="band" d="M 0,40 Q 120,100 200,160 Q 140,120 0,80 Z" fill="var(--band-orange)" opacity="0.8" />
+  <path class="band" d="M 0,55 Q 100,110 170,170 Q 120,130 0,95 Z" fill="var(--band-yellow)" opacity="0.75" />
+
+  <!-- Bandes colorées en bas à droite -->
+  <path class="band" d="M 1200,675 L 700,675 Q 850,600 950,540 Q 1050,580 1200,620 Z" fill="url(#bandBot)" />
+  <path class="band" d="M 1200,655 Q 1000,600 850,560 Q 950,590 1200,640 Z" fill="var(--band-red)" opacity="0.85" />
+  <path class="band" d="M 1200,635 Q 980,590 830,555 Q 930,580 1200,620 Z" fill="var(--band-orange)" opacity="0.8" />
+  <path class="band" d="M 1200,620 Q 960,580 820,550 Q 910,570 1200,605 Z" fill="var(--band-yellow)" opacity="0.75" />
+
+  <!-- Piste d'athlétisme -->
+  <path d="M 0,420 Q 200,400 400,430 Q 600,470 800,530 Q 950,580 1100,640 L 1200,675 L 0,675 Z" fill="url(#trackGrad)" />
+
+  <!-- Lignes de la piste -->
+  <path class="track-line" d="M 0,430 Q 200,410 400,440 Q 600,480 800,540 Q 950,590 1100,650" />
+  <path class="track-line" d="M 0,455 Q 200,435 400,465 Q 600,505 800,565 Q 950,615 1100,675" />
+  <path class="track-line" d="M 0,485 Q 200,465 400,495 Q 600,535 800,595 Q 950,645 1100,700" stroke-opacity="0.7" />
+  <path class="track-line" d="M 0,520 Q 200,500 400,530 Q 600,570 800,630 Q 950,680 1100,740" stroke-opacity="0.5" />
+
+  <!-- Haie (hurdle) -->
+  <g transform="translate(130, 340)">
+    <rect x="0" y="0" width="6" height="70" fill="var(--hurdle-color)" rx="2" />
+    <rect x="54" y="0" width="6" height="70" fill="var(--hurdle-color)" rx="2" />
+    <rect x="0" y="0" width="60" height="6" fill="var(--hurdle-color)" rx="2" />
+  </g>
+
+  <!-- Athlète sautant la haie (gauche) -->
+  <g class="hurdler" transform="translate(60, 240) scale(0.85)">
+    <!-- Corps en position de saut -->
+    <ellipse cx="70" cy="50" rx="18" ry="14" />
+    <!-- Tête -->
+    <circle cx="95" cy="30" r="14" />
+    <!-- Bras avant tendu -->
+    <path d="M 80,45 Q 110,35 130,40" stroke="url(#hurdlerGrad)" stroke-width="10" fill="none" stroke-linecap="round" />
+    <!-- Bras arrière -->
+    <path d="M 60,50 Q 40,55 25,65" stroke="url(#hurdlerGrad)" stroke-width="10" fill="none" stroke-linecap="round" />
+    <!-- Jambe avant tendue -->
+    <path d="M 75,60 Q 100,70 130,75" stroke="url(#hurdlerGrad)" stroke-width="12" fill="none" stroke-linecap="round" />
+    <!-- Jambe arrière repliée -->
+    <path d="M 65,60 Q 50,80 30,90" stroke="url(#hurdlerGrad)" stroke-width="12" fill="none" stroke-linecap="round" />
+  </g>
+
+  <!-- Athlète courant (droite) -->
+  <g class="runner" transform="translate(870, 160) scale(1.1)">
+    <!-- Tête -->
+    <circle cx="180" cy="30" r="16" />
+    <!-- Torse -->
+    <ellipse cx="150" cy="70" rx="22" ry="16" transform="rotate(-20, 150, 70)" />
+    <!-- Bras avant (levé) -->
+    <path d="M 160,60 Q 180,40 195,25" stroke="url(#runnerGrad)" stroke-width="11" fill="none" stroke-linecap="round" />
+    <!-- Bras arrière -->
+    <path d="M 140,75 Q 120,85 105,95" stroke="url(#runnerGrad)" stroke-width="11" fill="none" stroke-linecap="round" />
+    <!-- Jambe avant (en avant) -->
+    <path d="M 155,85 Q 170,110 185,140 Q 190,155 180,170" stroke="url(#runnerGrad)" stroke-width="13" fill="none" stroke-linecap="round" />
+    <!-- Jambe arrière (en arrière) -->
+    <path d="M 140,80 Q 120,100 100,120 Q 85,135 75,155" stroke="url(#runnerGrad)" stroke-width="13" fill="none" stroke-linecap="round" />
+  </g>
+
+  <!-- Lignes de vitesse derrière le coureur -->
+  <g transform="translate(720, 230)">
+    <path class="speed-line" d="M 0,20 Q 40,18 80,15" stroke-width="4" />
+    <path class="speed-line" d="M 10,40 Q 50,38 90,36" stroke-width="3" />
+    <path class="speed-line" d="M 20,60 Q 55,58 85,57" stroke-width="2.5" />
+  </g>
+
+  <!-- Lueur sur la piste (thème sombre) -->
+  <ellipse cx="400" cy="500" rx="300" ry="60" fill="var(--track-line)" opacity="0.08" filter="url(#softGlow)" />
+</svg>

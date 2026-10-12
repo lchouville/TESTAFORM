@@ -1,0 +1,1 @@
+recupere les info sur le notion https://app.notion.com/p/Z01-Projet-Annonceur-3db5df8dd71f80ef9995ebd7123b24d0
