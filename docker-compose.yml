@@ -1,0 +1,73 @@
+services:
+  database:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: Main2026    # Mot de passe root (obligatoire)
+      MYSQL_USER: testaform                   # Utilisateur personnalisé
+      MYSQL_PASSWORD: Main2026           # Mot de passe de l'utilisateur
+      MYSQL_DATABASE: testaform
+    ports: 
+      - 3374:3374
+    networks:
+      - app_network
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myuser -d mydatabase"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend  # Dossier contenant le Dockerfile du backend
+      dockerfile: Dockerfile
+    container_name: app_backend
+    environment:
+      DB_HOST: db          # Nom du service de la DB (résolu via Docker DNS)
+      DB_PORT: 5432
+      DB_USER: myuser
+      DB_PASSWORD: mypassword
+      DB_NAME: mydatabase
+      NODE_ENV: development
+    ports:
+      - "3001:3001"        # Expose le port de l'API
+    depends_on:
+      database:
+        condition: service_healthy  # Attend que la DB soit prête
+    networks:
+      - app_network
+    volumes:
+      - ./backend:/app     # Montage du code local pour le hot-reload (dev)
+      - /app/node_modules  # Évite de écraser node_modules dans le conteneur
+      
+  frontend:
+    build:
+      context: ./frontend # Dossier contenant le Dockerfile du frontend
+      dockerfile: Dockerfile
+    container_name: app_frontend
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=http://backend:3001  # URL du backend (nom du service)
+    ports:
+      - "3000:3000"        # Expose le port du frontend
+    depends_on:
+      - backend
+    networks:
+      - app_network
+    volumes:
+      - ./frontend:/app    # Montage du code local
+      - /app/node_modules  # Évite de écraser node_modules
+
+
+volumes:
+  db_data:
+
+networks:
+  app_network:
+    driver: bridge
