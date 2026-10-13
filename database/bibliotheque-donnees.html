@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AFLC — Bibliothèque de données — TESTAFORM / BVAN</title>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
 
@@ -91,14 +90,6 @@
     color: var(--tag-ecart-text);
   }
 
-  .mermaid{
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 18px;
-    margin-bottom: 8px;
-    box-shadow: 0 18px 40px -24px rgba(20,20,15,.22);
-  }
 
   table{
     width: 100%;
@@ -174,6 +165,155 @@
     border-radius: 4px;
     font-size: 12.5px;
   }
+
+  /* ---------- modélisation interactive (MCD / MLD / MPD) ---------- */
+  .modeler{
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1440px, calc(100vw - 32px));
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px -24px rgba(20,20,15,.22);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .mod-toolbar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #fafafa;
+  }
+  .mod-tabs{ display:flex; border:1px solid var(--border); border-radius:10px; overflow:hidden; background: var(--surface); }
+  .mod-tabs button{
+    border:none; background:transparent; padding: 8px 14px; cursor:pointer;
+    font: 600 13px 'Space Grotesk', sans-serif; color: var(--text-dim);
+  }
+  .mod-tabs button + button{ border-left: 1px solid var(--border); }
+  .mod-tabs button[aria-selected="true"]{ background: var(--navy); color:#fff; }
+  .mod-tabs small{ display:block; font: 500 10px 'Inter', sans-serif; opacity:.8; }
+  .mod-toolbar input[type="search"], .mod-toolbar select{
+    border:1px solid var(--border); border-radius:8px; padding: 7px 10px;
+    font: 13px 'Inter', sans-serif; background: var(--surface); color: var(--text);
+    min-width: 0;
+  }
+  .mod-toolbar input[type="search"]{ flex: 1 1 160px; max-width: 260px; }
+  .mod-spacer{ flex:1; }
+  .mod-btn{
+    border:1px solid var(--border); border-radius:8px; background: var(--surface);
+    padding: 7px 10px; cursor:pointer; font: 600 12.5px 'Inter', sans-serif; color: var(--text);
+    min-width: 34px;
+  }
+  .mod-btn:hover{ border-color: var(--blue); }
+  .mod-btn.primary{ background: var(--red); border-color: var(--red); color:#fff; }
+  .mod-btn[hidden]{ display:none; }
+
+  .mod-body{ display:grid; grid-template-columns: minmax(0,1fr) 340px; }
+  @media (max-width: 900px){ .mod-body{ grid-template-columns: 1fr; } }
+
+  .mod-canvas{
+    position:relative;
+    height: min(74vh, 760px);
+    min-height: 420px;
+    background-color: #fbfbfa;
+    background-image: radial-gradient(#e6e6e2 1px, transparent 1px);
+    background-size: 18px 18px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .mod-canvas.is-panning{ cursor: grabbing; }
+  .mod-canvas svg{ width:100%; height:100%; display:block; }
+  .mod-hint{
+    position:absolute; left:10px; bottom:8px;
+    font-size: 11.5px; color: var(--text-dim);
+    background: rgba(255,255,255,.9); padding: 3px 8px; border-radius: 6px;
+    pointer-events:none;
+  }
+
+  .mod-inspector{
+    border-left: 1px solid var(--border);
+    padding: 16px;
+    max-height: min(74vh, 760px);
+    min-height: 420px;
+    overflow:auto;
+    font-size: 13px;
+  }
+  @media (max-width: 900px){
+    .mod-inspector{ border-left:none; border-top:1px solid var(--border); max-height:none; min-height:0; }
+  }
+  .mod-inspector h3{ font: 700 17px 'Space Grotesk', sans-serif; margin-bottom: 4px; word-break: break-word; }
+  .mod-inspector h4{
+    font-size: 11px; letter-spacing:.06em; text-transform:uppercase; color: var(--text-dim);
+    margin: 16px 0 6px;
+  }
+  .mod-inspector p{ margin-bottom: 8px; }
+  .mod-inspector ul{ list-style:none; display:flex; flex-direction:column; gap:5px; }
+  .mod-inspector li{ padding: 6px 8px; border-radius: 8px; background:#fafafa; border:1px solid var(--border); }
+  .mod-inspector .muted{ color: var(--text-dim); }
+  .mod-inspector .pk{ text-decoration: underline; font-weight:700; }
+  .mod-inspector .todo-tag{
+    display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:10px;
+    background:#ececea; color: var(--text-dim); margin-left:4px;
+  }
+  .mod-inspector .link{ color: var(--navy); font-weight:600; cursor:pointer; text-decoration:underline; background:none; border:none; font-size:inherit; padding:0; }
+  .mod-inspector pre{
+    background:#14140f; color:#f0f0ea; border-radius:10px; padding:12px;
+    font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow:auto; white-space: pre; max-height: 420px;
+  }
+  .mod-inspector .actions{ display:flex; gap:8px; margin: 8px 0; flex-wrap:wrap; }
+  .mod-stats{ display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; margin: 10px 0; }
+  .mod-stats div{ background:#fafafa; border:1px solid var(--border); border-radius:10px; padding:8px 10px; }
+  .mod-stats b{ display:block; font: 700 20px 'Space Grotesk', sans-serif; }
+  .mod-stats span{ font-size: 11.5px; color: var(--text-dim); }
+
+  .mod-legend{
+    display:flex; flex-wrap:wrap; gap: 6px 18px; align-items:center;
+    padding: 10px 14px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--text-dim);
+  }
+  .mod-legend i{ display:inline-block; width:22px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:6px; }
+  .lg-done{ background:#fff; border:2px solid #1a7a3c; }
+  .lg-partial{ background:#fff; border:2px solid #c98a00; }
+  .lg-todo{ background:#fff; border:2px dashed #a3a39d; }
+  .lg-ecart{ background:#fff3cd; border:1px solid #e0c46c; }
+
+  /* --- SVG --- */
+  .node{ cursor: pointer; }
+  .node:focus{ outline:none; }
+  .node:focus-visible .node-box{ stroke: var(--blue); stroke-width: 3; }
+  .node-box{ fill:#fff; stroke:#a3a39d; stroke-width:1.5; stroke-dasharray: 5 4; }
+  .node.st-done .node-box{ stroke:#1a7a3c; stroke-width:2; stroke-dasharray:none; }
+  .node.st-partial .node-box{ stroke:#c98a00; stroke-width:2; stroke-dasharray:none; }
+  .node-head{ fill: #ececea; }
+  .node.st-done .node-head{ fill:#d7f0df; }
+  .node.st-partial .node-head{ fill:#fbe9c2; }
+  .node.is-ecart .node-head{ fill:#fff3cd; }
+  .node.is-join .node-box{ fill:#f6f8fd; }
+  .node-title{ font: 700 13px 'Space Grotesk', sans-serif; fill: var(--text); }
+  .node-sub{ font: 600 9.5px 'Inter', sans-serif; fill: var(--text-dim); letter-spacing:.04em; }
+  .node-line{ font: 12px 'Inter', sans-serif; fill: var(--text); }
+  .node-line.pk{ font-weight:700; text-decoration: underline; }
+  .node-line.fk{ fill: var(--navy); }
+  .node-line.todo{ fill:#a3a39d; font-style: italic; }
+  .node-type{ font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: var(--text-dim); }
+  .node-sep{ stroke: var(--border); }
+
+  .assoc-shape{ fill:#fff; stroke: var(--navy); stroke-width:1.5; }
+  .assoc.st-todo .assoc-shape{ stroke:#8d93c9; stroke-dasharray: 5 4; }
+  .assoc-label{ font: 600 12px 'Inter', sans-serif; fill: var(--navy); }
+
+  .edge{ fill:none; stroke:#8a8a84; stroke-width:1.4; }
+  .edge.st-todo{ stroke-dasharray: 6 5; }
+  .edge.denorm{ stroke-dasharray: 2 4; }
+  .card{ font: 700 11px 'Inter', sans-serif; fill: var(--red); paint-order: stroke; stroke:#fbfbfa; stroke-width:4px; }
+
+  .is-selected .node-box, .is-selected .assoc-shape{ stroke: var(--red) !important; stroke-width: 3 !important; stroke-dasharray:none !important; }
+  .edge.hl{ stroke: var(--red); stroke-width: 2.4; }
+  .dim{ opacity: .18; }
+  .match .node-box, .match .assoc-shape{ stroke: var(--blue) !important; stroke-width: 3 !important; }
 </style>
 </head>
 <body>
@@ -188,33 +328,72 @@
   <div class="callout info">
     <span class="icon">🔧</span>
     <div>
-      <strong>Statut d'implémentation</strong> — seules <code>STRUCTURE</code> et <code>UTILISATEUR</code> sont dans <code>schema.sql</code> à ce stade (nécessaires à la connexion). Le reste de ce document décrit le modèle <strong>cible</strong> : les autres tables seront intégrées progressivement, au fur et à mesure de l'avancement du projet, et ce fichier sera mis à jour en conséquence.
+      <strong>Statut d'implémentation</strong> — seules <code>ROLE</code>, <code>STRUCTURE</code> (version minimale), <code>UTILISATEUR</code> et la table technique <code>SESSION_CONNEXION</code> sont dans <code>schema.sql</code> à ce stade (nécessaires à la connexion). Le reste de ce document décrit le modèle <strong>cible</strong> : les autres tables seront intégrées progressivement, au fur et à mesure de l'avancement du projet, et ce fichier sera mis à jour en conséquence.
     </div>
   </div>
 
-  <h2>Schéma relationnel — vue d'ensemble</h2>
-  <div class="mermaid">
-erDiagram
-    STRUCTURE ||--o| FORFAIT : "a"
-    STRUCTURE ||--o{ UTILISATEUR : "emploie"
-    STRUCTURE ||--o{ SESSION : "organise"
-    STRUCTURE ||--o{ FACTURE : "recoit"
-    SESSION ||--o{ GROUPE : "contient"
-    SESSION ||--o{ PARTICIPANT : "concerne"
-    GROUPE ||--o{ PARTICIPANT : "regroupe"
-    PARTICIPANT ||--o{ RESULTAT : "obtient"
-    PARTICIPANT ||--o{ CONSENTEMENT : "donne"
-    PARTICIPANT ||--o| FICHE_RESULTAT : "genere"
-    TEST ||--o{ RESULTAT : "mesure"
-    TEST ||--o{ BAREME : "possede"
-    QUALITE_PHYSIQUE ||--o{ TEST : "qualifie"
-    NIVEAU ||--o{ BAREME : "note"
-    UTILISATEUR ||--o{ RESULTAT : "valide"
-    UTILISATEUR ||--o{ TEST : "administre"
-  </div>
-  <p class="note">Tables déjà implémentées dans <code>schema.sql</code> : <span class="status-badge status-done">STRUCTURE</span> <span class="status-badge status-done">UTILISATEUR</span>. Le reste est <span class="status-badge status-pending">à venir</span>.</p>
+  <h2 id="modele">Modélisation — MCD, MLD, MPD</h2>
+  <p class="note" style="margin-bottom:14px">Les trois niveaux sont générés depuis un seul modèle (le MLD et le MPD sont dérivés du MCD par les règles de passage Merise), ils restent donc cohérents entre eux et avec le dictionnaire ci-dessous.</p>
+  <section class="modeler" aria-label="Modélisation interactive">
+    <div class="mod-toolbar">
+      <div class="mod-tabs" role="tablist">
+        <button type="button" role="tab" data-view="mcd" aria-selected="true">MCD<small>conceptuel</small></button>
+        <button type="button" role="tab" data-view="mld" aria-selected="false">MLD<small>logique</small></button>
+        <button type="button" role="tab" data-view="mpd" aria-selected="false">MPD<small>physique</small></button>
+      </div>
+      <input type="search" id="mod-search" placeholder="Rechercher une table, un champ…" aria-label="Rechercher dans le modèle">
+      <select id="mod-filter" aria-label="Filtrer par statut">
+        <option value="all">Tout le modèle</option>
+        <option value="done">Implémenté</option>
+        <option value="todo">À venir</option>
+      </select>
+      <span class="mod-spacer"></span>
+      <button type="button" class="mod-btn" id="mod-zoom-out" aria-label="Dézoomer">−</button>
+      <button type="button" class="mod-btn" id="mod-zoom-in" aria-label="Zoomer">+</button>
+      <button type="button" class="mod-btn" id="mod-fit">Ajuster</button>
+      <button type="button" class="mod-btn" id="mod-reset" title="Remettre la disposition par défaut">Réinitialiser</button>
+      <button type="button" class="mod-btn primary" id="mod-sql" hidden>SQL complet</button>
+    </div>
+    <div class="mod-body">
+      <div class="mod-canvas" id="mod-canvas">
+        <span class="mod-hint">Molette : zoom · glisser : déplacer · clic : détail</span>
+      </div>
+      <aside class="mod-inspector" id="mod-inspector" aria-live="polite"></aside>
+    </div>
+    <div class="mod-legend">
+      <span><i class="lg-done"></i>implémenté</span>
+      <span><i class="lg-partial"></i>partiel</span>
+      <span><i class="lg-todo"></i>à venir</span>
+      <span><i class="lg-ecart"></i>écart volontaire / choix de modélisation</span>
+      <span><b style="color:var(--red)">0,n</b> cardinalités (MCD)</span>
+      <span>○──▶ clé étrangère → table référencée (MLD/MPD)</span>
+      <span>┄ ┄ clé dénormalisée</span>
+    </div>
+  </section>
 
-  <h2>UTILISATEUR <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
+  <h2 id="dict-ROLE">ROLE <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">id</td><td class="type">UUID</td><td>—</td></tr>
+      <tr><td class="champ">nom</td><td class="type">texte unique</td><td><code>league_admin</code> / <code>delegate_user</code> / <code>participant</code> / <code>accountant_reader</code> (seed)</td></tr>
+      <tr><td class="champ">description</td><td class="type">texte</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Le rôle de UTILISATEUR, décrit comme un enum, est implémenté en table de référence (<code>role</code>) : ajouter un rôle ne demande pas de migration de colonne.</p>
+
+  <h2 id="dict-SESSION_CONNEXION">SESSION_CONNEXION <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (technique)</h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">jeton_hash</td><td class="type">texte (64)</td><td>SHA-256 du jeton envoyé en cookie HttpOnly — le jeton brut n'est jamais stocké</td></tr>
+      <tr><td class="champ">utilisateur_id</td><td class="type">FK → UTILISATEUR</td><td>suppression en cascade</td></tr>
+      <tr><td class="champ">date_création, expire_le</td><td class="type">date</td><td>durée de vie 12 h ; supprimer la ligne révoque la session (déconnexion)</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Table technique de l'authentification (<code>user_session</code>) : pas une entité métier, elle n'apparaît que dans le MLD et le MPD.</p>
+
+  <h2 id="dict-UTILISATEUR">UTILISATEUR <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -230,7 +409,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>STRUCTURE <span class="status-badge status-done" style="margin-left:8px;">implémenté (version minimale)</span></h2>
+  <h2 id="dict-STRUCTURE">STRUCTURE <span class="status-badge status-done" style="margin-left:8px;">implémenté (version minimale)</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -244,7 +423,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>FORFAIT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§14.1)</h2>
+  <h2 id="dict-FORFAIT">FORFAIT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§14.1)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -258,7 +437,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>SESSION <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§4, §6.2, §7)</h2>
+  <h2 id="dict-SESSION">SESSION <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§4, §6.2, §7)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -274,7 +453,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>GROUPE <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§6.2 étape 5)</h2>
+  <h2 id="dict-GROUPE">GROUPE <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§6.2 étape 5)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -284,7 +463,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>PARTICIPANT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§7.1, §7.2, §16.1)</h2>
+  <h2 id="dict-PARTICIPANT">PARTICIPANT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§7.1, §7.2, §16.1)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -306,7 +485,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>QUALITE_PHYSIQUE <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <h2 id="dict-QUALITE_PHYSIQUE">QUALITE_PHYSIQUE <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -319,7 +498,7 @@ erDiagram
   </table>
   <p class="note ecart">Écart volontaire vs CDC §8.1 : le CDC liste 6 qualités fixes (endurance, force, vitesse, coordination, souplesse, adresse). Décision de groupe : table CRUD administrable plutôt qu'enum figé. Seed initial = qualités des maquettes (Force, Souplesse, Équilibre, Endurance, Vitesse, Détente), pas celles du CDC.</p>
 
-  <h2>TEST <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§8.2)</h2>
+  <h2 id="dict-TEST">TEST <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§8.2)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -334,7 +513,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>NIVEAU <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <h2 id="dict-NIVEAU">NIVEAU <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -348,7 +527,7 @@ erDiagram
   </table>
   <p class="note ecart">Écart volontaire vs CDC : le CDC/fiche réelle Gassama décrit 4 niveaux fixes (Bougez votre santé / À développer / Entretenir / À maintenir) ; les maquettes en affichent 3 (Bronze/Argent/Or). Décision de groupe : modèle flexible, nombre de niveaux non figé. Seed initial = fusion à 4 niveaux (1→Bronze/Bougez votre santé, 2→Argent/À développer, 3→Or/Entretenir, 4→Platine/À maintenir).</p>
 
-  <h2>BAREME <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§8.2, §8.3)</h2>
+  <h2 id="dict-BAREME">BAREME <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§8.2, §8.3)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -363,7 +542,17 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>LABEL_AGE_AFFICHAGE <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <h2 id="dict-TRANCHE_AGE">TRANCHE_AGE <span class="tag">🔀 choix de modélisation</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <table>
+    <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="champ">code</td><td class="type">texte (identifiant)</td><td><code>6-10</code> / <code>11-18</code> / <code>19-39</code> / <code>40-65</code> / <code>65+</code></td></tr>
+      <tr><td class="champ">âge_min, âge_max</td><td class="type">entier</td><td>âge_max vide pour 65+</td></tr>
+    </tbody>
+  </table>
+  <p class="note ecart">Les 5 tranches officielles étaient décrites comme un enum répété (TEST, BAREME, LABEL_AGE_AFFICHAGE). Pour le MCD, elles deviennent une entité de référence : TEST « s'applique à » 1 à n tranches (table de jointure), BAREME et LABEL_AGE_AFFICHAGE y sont rattachés par clé étrangère. Les valeurs ne changent pas.</p>
+
+  <h2 id="dict-LABEL_AGE_AFFICHAGE">LABEL_AGE_AFFICHAGE <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -375,7 +564,7 @@ erDiagram
   </table>
   <p class="note ecart">Les maquettes utilisent des catégories club (U14, U16) qui ne correspondent pas directement aux 5 tranches CDC. Décision : les 5 tranches CDC restent la seule référence pour les seuils de BAREME ; les labels club sont une couche d'affichage pure.</p>
 
-  <h2>RESULTAT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§7.3, §8, §10.1)</h2>
+  <h2 id="dict-RESULTAT">RESULTAT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§7.3, §8, §10.1)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -393,7 +582,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>FICHE_RESULTAT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§10)</h2>
+  <h2 id="dict-FICHE_RESULTAT">FICHE_RESULTAT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§10)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -409,7 +598,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>FACTURE <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§14.2, §14.3)</h2>
+  <h2 id="dict-FACTURE">FACTURE <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§14.2, §14.3)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -422,7 +611,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>CONSENTEMENT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§12, §16.2)</h2>
+  <h2 id="dict-CONSENTEMENT">CONSENTEMENT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§12, §16.2)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -434,7 +623,7 @@ erDiagram
     </tbody>
   </table>
 
-  <h2>JOURNAL_ACTION <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§16.3, traçabilité)</h2>
+  <h2 id="dict-JOURNAL_ACTION">JOURNAL_ACTION <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§16.3, traçabilité)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -456,6 +645,8 @@ erDiagram
   <p class="note">Les statuts de RESULTAT et de FACTURE sont repris mot pour mot des énumérations du CDC (§7.3 et §14.3).</p>
   <p class="note">Le champ <code>optionnel</code> sur TEST (variantes "ET"/"OU" par tranche d'âge, présentation concept 2021) n'est pas mentionné dans le CDC 2026 — hypothèse à vérifier.</p>
   <p class="note">La structure exacte des droits d'accès de l'Admin (§5.1) n'est pas encore modélisée — trop peu détaillée dans le CDC pour en déduire un schéma.</p>
+  <p class="note">La relation « UTILISATEUR administre TEST » de l'ancien schéma d'ensemble n'est portée par aucun champ du dictionnaire : elle n'est pas dans le MCD (les droits viennent du rôle, les modifications sont tracées dans JOURNAL_ACTION).</p>
+  <p class="note">La saisie ouverte « à certains groupes » (§7.3) est modélisée comme dans le dictionnaire (jointure SESSION–GROUPE). Un groupe appartenant déjà à une seule session, un simple booléen sur GROUPE suffirait — à trancher au moment de coder.</p>
 
 </main>
 
@@ -464,7 +655,947 @@ erDiagram
 </footer>
 
 <script>
-  mermaid.initialize({ startOnLoad: true, theme: 'default' });
+(function(){
+'use strict';
+
+/* ==========================================================================
+   Modèle unique : entités + associations (niveau conceptuel, Merise).
+   Le MLD et le MPD sont DÉRIVÉS de ces données (règles de passage :
+   association x,1 → clé étrangère côté x,1 ; association n,n → table de
+   jointure), ce qui garantit que les trois vues restent cohérentes.
+   Noms physiques : ceux de database/schema.sql pour les tables existantes,
+   proposition dans la même convention (anglais) pour les autres.
+   status : done = dans schema.sql, partial = en partie, todo = à venir.
+   ========================================================================== */
+var UUID = { t: 'CHAR(36)', def: '(UUID())' };
+function id(){ return { n: 'id', p: 'id', t: UUID.t, def: UUID.def, pk: true, nn: true }; }
+
+var ENTITIES = [
+  { id: 'ROLE', table: 'role', status: 'done', ref: 'CDC §5, §6',
+    desc: "Rôles applicatifs. Table de référence (le dictionnaire décrit un enum).",
+    attrs: [ id(),
+      { n: 'nom', p: 'name', t: 'VARCHAR(50)', nn: true, uq: true },
+      { n: 'description', p: 'description', t: 'VARCHAR(255)' } ] },
+
+  { id: 'STRUCTURE', table: 'organization', status: 'partial', ref: 'CDC §2, §14.2',
+    desc: "Club, entreprise, école… qui organise des sessions. Version minimale en base : forfait, droits d'export et date de conventionnement arrivent avec le module comptabilité.",
+    attrs: [ id(),
+      { n: 'nom', p: 'name', t: 'VARCHAR(150)', nn: true },
+      { n: 'type', p: 'type', t: "ENUM('club','company','school','local_authority','association','other')" },
+      { n: 'référent', p: 'contact_name', t: 'VARCHAR(150)' },
+      { n: 'email_contact', p: 'contact_email', t: 'VARCHAR(150)' },
+      { n: 'téléphone', p: 'phone', t: 'VARCHAR(30)' },
+      { n: 'droits_export', p: 'export_allowed', t: 'BOOLEAN', nn: true, def: 'FALSE', todo: true },
+      { n: 'date_conventionnement', p: 'agreement_date', t: 'DATE', todo: true } ] },
+
+  { id: 'FORFAIT', table: 'plan', status: 'todo', ref: 'CDC §14.1',
+    attrs: [ id(),
+      { n: 'nom', p: 'name', t: 'VARCHAR(100)', nn: true },
+      { n: 'période_validité_début', p: 'valid_from', t: 'DATE', nn: true },
+      { n: 'période_validité_fin', p: 'valid_to', t: 'DATE', nn: true },
+      { n: 'nb_sessions_incluses', p: 'included_sessions', t: 'INT UNSIGNED', nn: true },
+      { n: 'nb_participants_inclus', p: 'included_participants', t: 'INT UNSIGNED', nn: true },
+      { n: 'tarif_session_supplémentaire', p: 'extra_session_price', t: 'DECIMAL(10,2)' },
+      { n: 'tarif_participant_supplémentaire', p: 'extra_participant_price', t: 'DECIMAL(10,2)' } ] },
+
+  { id: 'UTILISATEUR', table: 'app_user', status: 'done', ref: 'CDC §5, §6.1, §6.2',
+    desc: "Comptes avec mot de passe (admin Ligue, délégué, lecteur comptable). « app_user » car USER est réservé en SQL.",
+    attrs: [ id(),
+      { n: 'nom', p: 'last_name', t: 'VARCHAR(100)', nn: true },
+      { n: 'prénom', p: 'first_name', t: 'VARCHAR(100)', nn: true },
+      { n: 'email', p: 'email', t: 'VARCHAR(150)', nn: true, uq: true },
+      { n: 'mot_de_passe_hash', p: 'password_hash', t: 'VARCHAR(255)', note: 'NULL pour les participants (accès lien/QR)' },
+      { n: 'actif', p: 'is_active', t: 'BOOLEAN', nn: true, def: 'TRUE' },
+      { n: 'droits', p: 'permissions', t: 'JSON', note: 'granularité à définir (§5.1)' },
+      { n: 'date_création', p: 'created_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' },
+      { n: 'dernière_connexion', p: 'last_login_at', t: 'DATETIME' } ] },
+
+  { id: 'SESSION_CONNEXION', table: 'user_session', status: 'done', tech: true, ref: 'technique',
+    desc: "Table technique de l'authentification (pas d'entité métier, absente du MCD). Seul le hash SHA-256 du jeton est stocké ; supprimer la ligne révoque la session.",
+    attrs: [
+      { n: 'jeton_hash', p: 'token_hash', t: 'CHAR(64)', pk: true, nn: true },
+      { n: 'date_création', p: 'created_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' },
+      { n: 'expire_le', p: 'expires_at', t: 'DATETIME', nn: true } ],
+    indexes: [ { name: 'idx_user_session_user', cols: ['user_id'] }, { name: 'idx_user_session_expires', cols: ['expires_at'] } ] },
+
+  { id: 'SESSION', table: 'test_session', status: 'todo', ref: 'CDC §4, §6.2, §7',
+    desc: "Session de tests. « test_session » pour ne pas la confondre avec la session de connexion (user_session).",
+    attrs: [ id(),
+      { n: 'nom', p: 'name', t: 'VARCHAR(150)', nn: true },
+      { n: 'date', p: 'session_date', t: 'DATE', nn: true },
+      { n: 'lieu', p: 'location', t: 'VARCHAR(200)' },
+      { n: 'catégorie', p: 'category', t: "ENUM('event','group','education')", nn: true },
+      { n: 'intervenants', p: 'staff', t: 'TEXT' },
+      { n: 'statut', p: 'status', t: "ENUM('draft','in_progress','closed')", nn: true, def: "'draft'" },
+      { n: 'saisie_participants_active', p: 'participant_entry_enabled', t: 'BOOLEAN', nn: true, def: 'FALSE' } ],
+    indexes: [ { name: 'idx_test_session_date', cols: ['session_date'] } ] },
+
+  { id: 'GROUPE', table: 'participant_group', status: 'todo', ref: 'CDC §6.2 étape 5',
+    desc: "Classe, équipe… « participant_group » car GROUP est réservé en SQL.",
+    attrs: [ id(), { n: 'nom', p: 'name', t: 'VARCHAR(100)', nn: true } ] },
+
+  { id: 'PARTICIPANT', table: 'participant', status: 'todo', ref: 'CDC §7.1, §7.2, §16.1',
+    desc: "Personne testée, sans compte classique : accès par lien/QR sécurisé par un jeton unique (stocké haché, comme les sessions).",
+    attrs: [ id(),
+      { n: 'nom', p: 'last_name', t: 'VARCHAR(100)', nn: true },
+      { n: 'prénom', p: 'first_name', t: 'VARCHAR(100)', nn: true },
+      { n: 'date_naissance', p: 'birth_date', t: 'DATE', nn: true },
+      { n: 'sexe', p: 'sex', t: "ENUM('F','M')", nn: true },
+      { n: 'email', p: 'email', t: 'VARCHAR(150)' },
+      { n: 'taille', p: 'height_cm', t: 'DECIMAL(5,1)', nn: true },
+      { n: 'poids', p: 'weight_kg', t: 'DECIMAL(5,1)', nn: true },
+      { n: 'imc', p: 'bmi', t: 'DECIMAL(4,1)', gen: 'ROUND(weight_kg / POW(height_cm / 100, 2), 1)', note: 'calculé (§10.1)' },
+      { n: 'structure_texte', p: 'organization_label', t: 'VARCHAR(150)' },
+      { n: 'groupe_classe', p: 'class_label', t: 'VARCHAR(100)' },
+      { n: 'licencié', p: 'is_licensed', t: 'BOOLEAN' },
+      { n: 'sport_pratiqué', p: 'sport', t: 'VARCHAR(100)' },
+      { n: 'statut_infos', p: 'info_status', t: "ENUM('pending_validation','validated')", nn: true, def: "'validated'" },
+      { n: 'token_accès', p: 'access_token_hash', t: 'CHAR(64)', nn: true, uq: true, note: 'hash du jeton du lien/QR' },
+      { n: 'origine_saisie', p: 'entry_source', t: "ENUM('excel_import','manual','participant_form')", nn: true } ] },
+
+  { id: 'QUALITE_PHYSIQUE', table: 'physical_quality', status: 'todo', ecart: true, ref: 'CDC §8.1',
+    desc: "Écart volontaire : table administrable plutôt qu'enum figé.",
+    attrs: [ id(),
+      { n: 'nom', p: 'name', t: 'VARCHAR(100)', nn: true, uq: true },
+      { n: 'description', p: 'description', t: 'TEXT' },
+      { n: 'ordre', p: 'display_order', t: 'INT', nn: true, def: '0' },
+      { n: 'actif', p: 'is_active', t: 'BOOLEAN', nn: true, def: 'TRUE' } ] },
+
+  { id: 'TEST', table: 'physical_test', status: 'todo', ref: 'CDC §8.2, §9',
+    attrs: [ id(),
+      { n: 'nom', p: 'name', t: 'VARCHAR(150)', nn: true },
+      { n: 'description', p: 'description', t: 'TEXT' },
+      { n: 'consignes', p: 'instructions', t: 'TEXT' },
+      { n: 'matériel', p: 'equipment', t: 'TEXT' },
+      { n: 'unité_mesure', p: 'unit', t: 'VARCHAR(20)', nn: true, note: 'cm / sec / nbre / kg / m / tour(s)' },
+      { n: 'sens_lecture', p: 'direction', t: "ENUM('higher_is_better','lower_is_better')", nn: true },
+      { n: 'vidéo_url', p: 'video_url', t: 'VARCHAR(500)' },
+      { n: 'optionnel', p: 'is_optional', t: 'BOOLEAN', nn: true, def: 'FALSE', note: 'hypothèse à vérifier' } ] },
+
+  { id: 'TRANCHE_AGE', table: 'age_band', status: 'todo', ecart: true, ref: 'CDC §8.2',
+    desc: "Choix de modélisation : les 5 tranches officielles (6-10, 11-18, 19-39, 40-65, 65+) deviennent une table de référence au lieu d'un enum répété, pour porter l'association n,n « s'appliquer à » avec TEST.",
+    attrs: [
+      { n: 'code', p: 'code', t: 'VARCHAR(5)', pk: true, nn: true },
+      { n: 'âge_min', p: 'age_min', t: 'TINYINT UNSIGNED', nn: true },
+      { n: 'âge_max', p: 'age_max', t: 'TINYINT UNSIGNED', note: 'NULL pour 65+' } ] },
+
+  { id: 'NIVEAU', table: 'level', status: 'todo', ecart: true, ref: 'fiche réelle + maquettes',
+    desc: "Écart volontaire : nombre de niveaux non figé (seed à 4 niveaux).",
+    attrs: [ id(),
+      { n: 'ordre', p: 'level_order', t: 'TINYINT UNSIGNED', nn: true, uq: true, note: '1 = le plus faible ; « rank » est réservé en MySQL 8' },
+      { n: 'libellé', p: 'label', t: 'VARCHAR(100)', nn: true },
+      { n: 'badge', p: 'badge', t: 'VARCHAR(50)' },
+      { n: 'couleur', p: 'color', t: 'CHAR(7)' },
+      { n: 'actif', p: 'is_active', t: 'BOOLEAN', nn: true, def: 'TRUE' } ] },
+
+  { id: 'BAREME', table: 'scoring_grid', status: 'todo', ref: 'CDC §8.2, §8.3',
+    desc: "Un seuil par (test, tranche d'âge, sexe, niveau).",
+    attrs: [ id(),
+      { n: 'sexe', p: 'sex', t: "ENUM('F','M')", nn: true },
+      { n: 'seuil_valeur', p: 'threshold', t: 'DECIMAL(10,2)', nn: true },
+      { n: 'comparateur', p: 'comparator', t: "ENUM('>=','<=')", nn: true },
+      { n: 'recommandations', p: 'recommendations', t: 'TEXT' } ],
+    indexes: [ { name: 'uq_scoring_grid', cols: ['test_id', 'age_band_code', 'sex', 'level_id'], unique: true } ] },
+
+  { id: 'LABEL_AGE_AFFICHAGE', table: 'age_display_label', status: 'todo', ecart: true, ref: 'maquettes',
+    desc: "Labels club (U14, U16…) : affichage uniquement, ne redéfinit jamais les seuils.",
+    attrs: [ id(),
+      { n: 'label', p: 'label', t: 'VARCHAR(20)', nn: true, uq: true },
+      { n: 'âge_min', p: 'age_min', t: 'TINYINT UNSIGNED', nn: true },
+      { n: 'âge_max', p: 'age_max', t: 'TINYINT UNSIGNED', nn: true } ] },
+
+  { id: 'RESULTAT', table: 'result', status: 'todo', ref: 'CDC §7.3, §8, §10.1',
+    attrs: [ id(),
+      { n: 'performance', p: 'performance', t: 'DECIMAL(10,2)', nn: true },
+      { n: 'potentiel_progrès', p: 'progress_potential', t: "ENUM('essential','necessary','possible','reached')" },
+      { n: 'statut', p: 'status', t: "ENUM('pending_validation','validated','corrected','rejected')", nn: true, def: "'pending_validation'" },
+      { n: 'saisi_par', p: 'entered_by', t: "ENUM('staff','participant')", nn: true },
+      { n: 'date_saisie', p: 'entered_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' },
+      { n: 'date_validation', p: 'validated_at', t: 'DATETIME' } ],
+    extraFks: [ { n: 'session_id', p: 'session_id', ref: 'SESSION', nn: true, del: 'CASCADE', denorm: true } ],
+    indexes: [ { name: 'uq_result_participant_test', cols: ['participant_id', 'test_id'], unique: true } ] },
+
+  { id: 'FICHE_RESULTAT', table: 'result_sheet', status: 'todo', ref: 'CDC §10',
+    attrs: [ id(),
+      { n: 'date_génération', p: 'generated_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' },
+      { n: 'synthèse_globale', p: 'summary', t: 'TEXT', note: 'formule encore à acter avec la Ligue' },
+      { n: 'note_étoiles', p: 'stars', t: 'TINYINT UNSIGNED', check: 'stars BETWEEN 1 AND 5' },
+      { n: 'pdf_url', p: 'pdf_url', t: 'VARCHAR(500)' },
+      { n: 'image_url', p: 'image_url', t: 'VARCHAR(500)' },
+      { n: 'qr_code', p: 'qr_code', t: 'VARCHAR(500)' },
+      { n: 'envoyé_le', p: 'sent_at', t: 'DATETIME' } ],
+    extraFks: [ { n: 'session_id', p: 'session_id', ref: 'SESSION', nn: true, del: 'CASCADE', denorm: true } ] },
+
+  { id: 'FACTURE', table: 'invoice', status: 'todo', ref: 'CDC §14.2, §14.3',
+    attrs: [ id(),
+      { n: 'période_début', p: 'period_start', t: 'DATE', nn: true },
+      { n: 'période_fin', p: 'period_end', t: 'DATE', nn: true },
+      { n: 'nb_sessions_réalisées', p: 'sessions_count', t: 'INT UNSIGNED', nn: true, def: '0' },
+      { n: 'nb_participants_testés', p: 'participants_count', t: 'INT UNSIGNED', nn: true, def: '0' },
+      { n: 'montant_estimé', p: 'estimated_amount', t: 'DECIMAL(10,2)', nn: true, def: '0' },
+      { n: 'statut', p: 'status', t: "ENUM('not_invoiced','to_invoice','sent','paid','reminder_due','cancelled')", nn: true, def: "'not_invoiced'" } ] },
+
+  { id: 'CONSENTEMENT', table: 'consent', status: 'todo', ref: 'CDC §12, §16.2',
+    attrs: [ id(),
+      { n: 'type', p: 'consent_type', t: "ENUM('result','newsletter')", nn: true },
+      { n: 'accepté', p: 'accepted', t: 'BOOLEAN', nn: true },
+      { n: 'date', p: 'consented_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' } ] },
+
+  { id: 'JOURNAL_ACTION', table: 'action_log', status: 'todo', ref: 'CDC §16.3',
+    attrs: [ id(),
+      { n: 'action', p: 'action', t: "ENUM('login','session_created','participants_imported','result_validated','export','email_sent','accounting_change','test_grid_change')", nn: true },
+      { n: 'détail', p: 'detail', t: 'JSON' },
+      { n: 'date', p: 'created_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' } ],
+    indexes: [ { name: 'idx_action_log_created', cols: ['created_at'] } ] }
+];
+
+/* Associations. a/b : { e: entité, c: cardinalité côté entité }.
+   fk : clé étrangère portée par l'entité `in` (côté x,1).
+   join : table de jointure (associations n,n). */
+var ASSOCS = [
+  { id: 'souscrire', verb: 'souscrire', status: 'todo', a: { e: 'STRUCTURE', c: '0,1' }, b: { e: 'FORFAIT', c: '0,n' },
+    fk: { in: 'STRUCTURE', n: 'forfait_id', p: 'plan_id', del: 'SET NULL', todo: true } },
+  { id: 'employer', verb: 'employer', status: 'done', a: { e: 'UTILISATEUR', c: '0,1' }, b: { e: 'STRUCTURE', c: '0,n' },
+    fk: { in: 'UTILISATEUR', n: 'structure_id', p: 'organization_id', del: 'SET NULL' } },
+  { id: 'avoir', verb: 'avoir', status: 'done', a: { e: 'UTILISATEUR', c: '1,1' }, b: { e: 'ROLE', c: '0,n' },
+    fk: { in: 'UTILISATEUR', n: 'role_id', p: 'role_id', nn: true, del: 'RESTRICT' } },
+  { id: 'ouvrir', verb: 'ouvrir', status: 'done', tech: true, a: { e: 'SESSION_CONNEXION', c: '1,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
+    fk: { in: 'SESSION_CONNEXION', n: 'utilisateur_id', p: 'user_id', nn: true, del: 'CASCADE' } },
+  { id: 'organiser', verb: 'organiser', status: 'todo', a: { e: 'SESSION', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
+    fk: { in: 'SESSION', n: 'structure_id', p: 'organization_id', nn: true, del: 'RESTRICT' } },
+  { id: 'contenir', verb: 'contenir', status: 'todo', a: { e: 'GROUPE', c: '1,1' }, b: { e: 'SESSION', c: '0,n' },
+    fk: { in: 'GROUPE', n: 'session_id', p: 'session_id', nn: true, del: 'CASCADE' } },
+  { id: 'ouvrir_saisie', verb: 'ouvrir la saisie', status: 'todo', a: { e: 'SESSION', c: '0,n' }, b: { e: 'GROUPE', c: '0,n' },
+    join: { id: 'SAISIE_GROUPE', table: 'session_entry_group', cols: [ { n: 'session_id', p: 'session_id' }, { n: 'groupe_id', p: 'group_id' } ] },
+    note: "§7.3 « ouverte à tous ou uniquement à certains groupes »" },
+  { id: 'concerner', verb: 'concerner', status: 'todo', a: { e: 'PARTICIPANT', c: '1,1' }, b: { e: 'SESSION', c: '0,n' },
+    fk: { in: 'PARTICIPANT', n: 'session_id', p: 'session_id', nn: true, del: 'CASCADE' } },
+  { id: 'regrouper', verb: 'regrouper', status: 'todo', a: { e: 'PARTICIPANT', c: '0,1' }, b: { e: 'GROUPE', c: '0,n' },
+    fk: { in: 'PARTICIPANT', n: 'groupe_id', p: 'group_id', del: 'SET NULL' } },
+  { id: 'limiter_saisie', verb: 'limiter la saisie', status: 'todo', a: { e: 'SESSION', c: '0,n' }, b: { e: 'TEST', c: '0,n' },
+    join: { id: 'SAISIE_TEST', table: 'session_entry_test', cols: [ { n: 'session_id', p: 'session_id' }, { n: 'test_id', p: 'test_id' } ] },
+    note: "§7.3 « limitée à certains tests »" },
+  { id: 'qualifier', verb: 'qualifier', status: 'todo', a: { e: 'TEST', c: '1,1' }, b: { e: 'QUALITE_PHYSIQUE', c: '0,n' },
+    fk: { in: 'TEST', n: 'qualite_physique_id', p: 'physical_quality_id', nn: true, del: 'RESTRICT' } },
+  { id: 'appliquer', verb: "s'appliquer à", status: 'todo', a: { e: 'TEST', c: '1,n' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
+    join: { id: 'TEST_TRANCHE', table: 'test_age_band', cols: [ { n: 'test_id', p: 'test_id' }, { n: 'tranche_code', p: 'age_band_code' } ] } },
+  { id: 'posseder', verb: 'posséder', status: 'todo', a: { e: 'BAREME', c: '1,1' }, b: { e: 'TEST', c: '0,n' },
+    fk: { in: 'BAREME', n: 'test_id', p: 'test_id', nn: true, del: 'CASCADE' } },
+  { id: 'noter', verb: 'noter', status: 'todo', a: { e: 'BAREME', c: '1,1' }, b: { e: 'NIVEAU', c: '0,n' },
+    fk: { in: 'BAREME', n: 'niveau_id', p: 'level_id', nn: true, del: 'RESTRICT' } },
+  { id: 'cibler', verb: 'cibler', status: 'todo', a: { e: 'BAREME', c: '1,1' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
+    fk: { in: 'BAREME', n: 'tranche_code', p: 'age_band_code', nn: true, del: 'RESTRICT' } },
+  { id: 'rattacher', verb: 'rattacher', status: 'todo', a: { e: 'LABEL_AGE_AFFICHAGE', c: '1,1' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
+    fk: { in: 'LABEL_AGE_AFFICHAGE', n: 'tranche_code', p: 'age_band_code', nn: true, del: 'RESTRICT' } },
+  { id: 'obtenir', verb: 'obtenir', status: 'todo', a: { e: 'RESULTAT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,n' },
+    fk: { in: 'RESULTAT', n: 'participant_id', p: 'participant_id', nn: true, del: 'CASCADE' } },
+  { id: 'mesurer', verb: 'mesurer', status: 'todo', a: { e: 'RESULTAT', c: '1,1' }, b: { e: 'TEST', c: '0,n' },
+    fk: { in: 'RESULTAT', n: 'test_id', p: 'test_id', nn: true, del: 'RESTRICT' } },
+  { id: 'situer', verb: 'situer', status: 'todo', a: { e: 'RESULTAT', c: '0,1' }, b: { e: 'NIVEAU', c: '0,n' },
+    fk: { in: 'RESULTAT', n: 'niveau_obtenu_id', p: 'level_id', del: 'SET NULL' }, note: 'niveau obtenu, calculé via le barème' },
+  { id: 'valider', verb: 'valider', status: 'todo', a: { e: 'RESULTAT', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
+    fk: { in: 'RESULTAT', n: 'validé_par_id', p: 'validated_by_id', del: 'SET NULL' } },
+  { id: 'generer', verb: 'générer', status: 'todo', a: { e: 'FICHE_RESULTAT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,1' },
+    fk: { in: 'FICHE_RESULTAT', n: 'participant_id', p: 'participant_id', nn: true, uq: true, del: 'CASCADE' } },
+  { id: 'donner', verb: 'donner', status: 'todo', a: { e: 'CONSENTEMENT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,n' },
+    fk: { in: 'CONSENTEMENT', n: 'participant_id', p: 'participant_id', nn: true, del: 'CASCADE' } },
+  { id: 'recevoir', verb: 'recevoir', status: 'todo', a: { e: 'FACTURE', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
+    fk: { in: 'FACTURE', n: 'structure_id', p: 'organization_id', nn: true, del: 'RESTRICT' } },
+  { id: 'tracer', verb: 'tracer', status: 'todo', a: { e: 'JOURNAL_ACTION', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
+    fk: { in: 'JOURNAL_ACTION', n: 'utilisateur_id', p: 'user_id', del: 'SET NULL' }, note: 'NULL si action système' }
+];
+
+/* Disposition par défaut (colonne, ligne), commune aux trois vues. */
+var GRID = {
+  FORFAIT: [0, 0], STRUCTURE: [1, 0], FACTURE: [2, 0], ROLE: [3, 0], SESSION_CONNEXION: [4, 0],
+  SAISIE_GROUPE: [0, 1], SESSION: [1, 1], SAISIE_TEST: [2, 1], UTILISATEUR: [3, 1], JOURNAL_ACTION: [4, 1],
+  GROUPE: [0, 2], PARTICIPANT: [1, 2], RESULTAT: [2, 2], TEST: [3, 2], QUALITE_PHYSIQUE: [4, 2],
+  CONSENTEMENT: [0, 3], NIVEAU: [2, 3], BAREME: [3, 3], TRANCHE_AGE: [4, 3],
+  FICHE_RESULTAT: [0, 4], LABEL_AGE_AFFICHAGE: [3, 4], TEST_TRANCHE: [4, 4]
+};
+
+/* ---------- dérivation MLD / MPD ---------- */
+var byId = {};
+ENTITIES.forEach(function(e){ byId[e.id] = e; });
+
+function pkOf(e){ return e.attrs.filter(function(a){ return a.pk; }); }
+
+// Tables relationnelles : une par entité + une par association n,n.
+function buildTables(){
+  var tables = ENTITIES.map(function(e){
+    return { id: e.id, table: e.table, status: e.status, ecart: e.ecart, tech: e.tech, ref: e.ref, desc: e.desc,
+      from: 'entité ' + e.id, cols: e.attrs.slice(), fks: [], indexes: e.indexes || [] };
+  });
+  var tById = {};
+  tables.forEach(function(t){ tById[t.id] = t; });
+
+  ASSOCS.forEach(function(as){
+    if (as.fk) {
+      var other = as.fk.in === as.a.e ? as.b.e : as.a.e;
+      var refPk = pkOf(byId[other])[0];
+      tById[as.fk.in].fks.push({ n: as.fk.n, p: as.fk.p, ref: other, refCol: refPk.p, t: refPk.t, nn: !!as.fk.nn,
+        uq: !!as.fk.uq, del: as.fk.del, todo: !!as.fk.todo, assoc: as.id });
+    }
+    if (as.join) {
+      var cols = [as.a.e, as.b.e].map(function(eid, i){
+        var refPk = pkOf(byId[eid])[0];
+        return { n: as.join.cols[i].n, p: as.join.cols[i].p, ref: eid, refCol: refPk.p, t: refPk.t, nn: true, del: 'CASCADE', pk: true, assoc: as.id };
+      });
+      var jt = { id: as.join.id, table: as.join.table, status: as.status, join: true, ref: as.note || '',
+        desc: "Table de jointure issue de l'association n,n « " + as.verb + " » (" + as.a.e + ' — ' + as.b.e + ').',
+        from: 'association ' + as.verb, cols: [], fks: cols, indexes: [] };
+      tables.push(jt);
+      tById[jt.id] = jt;
+    }
+  });
+  ENTITIES.forEach(function(e){
+    (e.extraFks || []).forEach(function(f){
+      var refPk = pkOf(byId[f.ref])[0];
+      tById[e.id].fks.push({ n: f.n, p: f.p, ref: f.ref, refCol: refPk.p, t: refPk.t, nn: f.nn, del: f.del, denorm: true });
+    });
+  });
+  return tables;
+}
+var TABLES = buildTables();
+var tableById = {};
+TABLES.forEach(function(t){ tableById[t.id] = t; });
+
+/* ---------- SQL (MPD) ---------- */
+function colSql(c){
+  var s = c.p + ' ' + c.t;
+  if (c.gen) s += ' GENERATED ALWAYS AS (' + c.gen + ') STORED';
+  s += c.nn || c.pk ? ' NOT NULL' : ' NULL';
+  if (c.def && !c.gen) s += ' DEFAULT ' + c.def;
+  return s;
+}
+function ddl(t){
+  var items = [];
+  var pad = 0;
+  var all = t.cols.concat(t.fks);
+  all.forEach(function(c){ pad = Math.max(pad, c.p.length); });
+  function padName(c){ return c.p + new Array(pad - c.p.length + 2).join(' '); }
+  t.cols.forEach(function(c){
+    items.push({ sql: colSql(c).replace(c.p + ' ', padName(c)), note: c.todo ? 'à venir' : '' });
+  });
+  t.fks.forEach(function(f){
+    items.push({ sql: padName(f) + f.t + (f.nn ? ' NOT NULL' : ' NULL'),
+      note: f.todo ? 'à venir' : (f.denorm ? 'dénormalisé (requêtes stats)' : '') });
+  });
+  var pks = t.cols.filter(function(c){ return c.pk; }).concat(t.fks.filter(function(f){ return f.pk; }))
+    .map(function(c){ return c.p; });
+  items.push({ sql: 'PRIMARY KEY (' + pks.join(', ') + ')' });
+  t.cols.concat(t.fks).forEach(function(c){
+    if (c.uq) items.push({ sql: 'UNIQUE KEY uq_' + t.table + '_' + c.p + ' (' + c.p + ')', note: c.todo ? 'à venir' : '' });
+  });
+  t.indexes.forEach(function(ix){
+    items.push({ sql: (ix.unique ? 'UNIQUE KEY ' : 'KEY ') + ix.name + ' (' + ix.cols.join(', ') + ')' });
+  });
+  t.cols.forEach(function(c){
+    if (c.check) items.push({ sql: 'CONSTRAINT chk_' + t.table + '_' + c.p + ' CHECK (' + c.check + ')' });
+  });
+  t.fks.forEach(function(f){
+    items.push({ sql: 'CONSTRAINT fk_' + t.table + '_' + f.p.replace(/_id$/, '') + ' FOREIGN KEY (' + f.p + ') REFERENCES ' +
+      tableById[f.ref].table + '(' + f.refCol + ') ON DELETE ' + f.del, note: f.todo ? 'à venir' : '' });
+  });
+  var body = items.map(function(it, i){
+    return '  ' + it.sql + (i < items.length - 1 ? ',' : '') + (it.note ? ' -- ' + it.note : '');
+  }).join('\n');
+  return 'CREATE TABLE ' + t.table + ' (\n' + body + '\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;';
+}
+// Ordre de création : une table après celles qu'elle référence.
+function fullDdl(){
+  var done = {}, out = [];
+  function visit(t){
+    if (done[t.id]) return;
+    done[t.id] = true;
+    t.fks.forEach(function(f){ if (f.ref !== t.id) visit(tableById[f.ref]); });
+    out.push(t);
+  }
+  TABLES.forEach(visit);
+  return '-- TESTAFORM / BVAN — MPD cible (MySQL 8), généré depuis la bibliothèque de données.\n' +
+    '-- Déjà dans database/schema.sql : role, organization (partiel), app_user, user_session.\n' +
+    '-- Les lignes marquées « à venir » ne sont pas encore en base.\n\n' +
+    'SET NAMES utf8mb4;\n\n' + out.map(ddl).join('\n\n') + '\n';
+}
+
+/* ---------- rendu ---------- */
+var SVGNS = 'http://www.w3.org/2000/svg';
+var STORE_KEY = 'aflc-modeler-v1';
+var measureCtx = document.createElement('canvas').getContext('2d');
+function textW(txt, font){ measureCtx.font = font; return measureCtx.measureText(txt).width; }
+var F_TITLE = "700 13px 'Space Grotesk', sans-serif";
+var F_LINE = "12px Inter, sans-serif";
+var F_TYPE = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+var LINE_H = 18, HEAD_H = 30, PAD = 10;
+
+var VIEWS = {
+  mcd: { gapX: 150, gapY: 110 },
+  mld: { gapX: 120, gapY: 80 },
+  mpd: { gapX: 120, gapY: 80 }
+};
+
+var state = loadState();
+var svg, viewport, canvasEl, inspector, searchEl, filterEl;
+var nodes = {}, edges = [];
+
+function loadState(){
+  var s = { view: 'mcd', pos: { mcd: {}, mld: {}, mpd: {} }, selected: null, search: '', filter: 'all', t: null };
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      var saved = JSON.parse(raw);
+      if (saved.view && VIEWS[saved.view]) s.view = saved.view;
+      if (saved.pos) ['mcd', 'mld', 'mpd'].forEach(function(v){ s.pos[v] = saved.pos[v] || {}; });
+    }
+  } catch (e) { /* stockage indisponible : on garde les valeurs par défaut */ }
+  return s;
+}
+function saveState(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ view: state.view, pos: state.pos })); } catch (e) { /* ignoré */ }
+}
+
+function el(name, attrs, parent){
+  var n = document.createElementNS(SVGNS, name);
+  for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+}
+
+// Nœuds à afficher pour la vue courante, avec leurs lignes et leur taille.
+function buildNodes(view){
+  var list = [];
+  if (view === 'mcd') {
+    ENTITIES.forEach(function(e){
+      if (e.tech) return;
+      var lines = e.attrs.map(function(a){ return { text: a.n, cls: (a.pk ? 'pk' : '') + (a.todo ? ' todo' : '') }; });
+      list.push(sizeBox({ id: e.id, kind: 'entity', title: e.id, sub: e.status === 'done' ? 'IMPLÉMENTÉ' : e.status === 'partial' ? 'PARTIEL' : 'À VENIR',
+        status: e.status, ecart: e.ecart, lines: lines }, false));
+    });
+    ASSOCS.forEach(function(as){
+      if (as.tech) return;
+      var w = textW(as.verb, "600 12px Inter, sans-serif") + 30;
+      list.push({ id: 'A:' + as.id, kind: 'assoc', title: as.verb, status: as.status, w: Math.max(w, 70), h: 34, assoc: as });
+    });
+  } else {
+    TABLES.forEach(function(t){
+      var phys = view === 'mpd';
+      var lines = t.cols.map(function(c){
+        return { text: phys ? c.p : c.n, type: phys ? c.t.replace(/^ENUM\(.*\)$/, 'ENUM(…)') + (c.nn || c.pk ? '' : ' ∅') : null,
+          cls: (c.pk ? 'pk' : '') + (c.todo ? ' todo' : '') };
+      }).concat(t.fks.map(function(f){
+        return { text: phys ? f.p : '#' + f.n, type: phys ? f.t + (f.nn ? '' : ' ∅') : null,
+          cls: 'fk' + (f.pk ? ' pk' : '') + (f.todo ? ' todo' : '') };
+      }));
+      list.push(sizeBox({ id: t.id, kind: 'table', title: phys ? t.table : t.id,
+        sub: t.join ? 'JOINTURE' : t.tech ? 'TECHNIQUE' : t.status === 'done' ? 'IMPLÉMENTÉ' : t.status === 'partial' ? 'PARTIEL' : 'À VENIR',
+        status: t.status, ecart: t.ecart, join: t.join, lines: lines }, phys));
+    });
+  }
+  return list;
+}
+function sizeBox(n, phys){
+  var wName = 0, wType = 0;
+  n.lines.forEach(function(l){
+    wName = Math.max(wName, textW(l.text, l.cls.indexOf('pk') >= 0 ? '700 ' + F_LINE : F_LINE));
+    if (l.type) wType = Math.max(wType, textW(l.type, F_TYPE));
+  });
+  var wTitle = Math.max(textW(n.title, F_TITLE), textW(n.sub, "600 9.5px Inter, sans-serif") + 4);
+  n.colX = wName + 22;
+  n.w = Math.ceil(Math.max(wTitle + 2 * PAD, wName + (phys ? wType + 34 : 0) + 2 * PAD, 140));
+  n.h = HEAD_H + 12 + n.lines.length * LINE_H + 6;
+  return n;
+}
+
+// Positions : sauvegardées par l'utilisateur, sinon calculées sur la grille.
+function layout(list, view){
+  var cfg = VIEWS[view];
+  var colW = {}, rowH = {};
+  list.forEach(function(n){
+    var g = GRID[n.id];
+    if (!g) return;
+    colW[g[0]] = Math.max(colW[g[0]] || 0, n.w);
+    rowH[g[1]] = Math.max(rowH[g[1]] || 0, n.h);
+  });
+  function offset(map, idx, gap){
+    var s = 0;
+    for (var i = 0; i < idx; i++) s += (map[i] || 0) + (map[i] ? gap : 0);
+    return s;
+  }
+  var saved = state.pos[view];
+  list.forEach(function(n){
+    var g = GRID[n.id];
+    if (!g) return;
+    var x = offset(colW, g[0], cfg.gapX) + (colW[g[0]] - n.w) / 2;
+    var y = offset(rowH, g[1], cfg.gapY) + (rowH[g[1]] - n.h) / 2;
+    n.x = saved[n.id] ? saved[n.id][0] : x;
+    n.y = saved[n.id] ? saved[n.id][1] : y;
+  });
+  // associations (MCD) : au milieu de leurs deux entités, décalées si plusieurs
+  var pairCount = {}, pairIdx = {};
+  list.forEach(function(n){
+    if (n.kind !== 'assoc') return;
+    var k = [n.assoc.a.e, n.assoc.b.e].sort().join('|');
+    pairCount[k] = (pairCount[k] || 0) + 1;
+  });
+  var map = {};
+  list.forEach(function(n){ map[n.id] = n; });
+  list.forEach(function(n){
+    if (n.kind !== 'assoc') return;
+    if (saved[n.id]) { n.x = saved[n.id][0]; n.y = saved[n.id][1]; return; }
+    var A = map[n.assoc.a.e], B = map[n.assoc.b.e];
+    var k = [n.assoc.a.e, n.assoc.b.e].sort().join('|');
+    pairIdx[k] = (pairIdx[k] || 0) + 1;
+    var i = pairIdx[k] - 1, c = pairCount[k];
+    var ax = A.x + A.w / 2, ay = A.y + A.h / 2, bx = B.x + B.w / 2, by = B.y + B.h / 2;
+    var dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    var off = (i - (c - 1) / 2) * 46;
+    var cx = (ax + bx) / 2 - dy / len * off, cy = (ay + by) / 2 + dx / len * off;
+    n.x = cx - n.w / 2; n.y = cy - n.h / 2;
+  });
+}
+
+function buildEdges(view, map){
+  var list = [];
+  if (view === 'mcd') {
+    ASSOCS.forEach(function(as){
+      if (as.tech) return;
+      [as.a, as.b].forEach(function(side){
+        list.push({ from: 'A:' + as.id, to: side.e, card: side.c, status: as.status, key: as.id });
+      });
+    });
+  } else {
+    TABLES.forEach(function(t){
+      t.fks.forEach(function(f){
+        list.push({ from: t.id, to: f.ref, status: f.todo || t.status === 'todo' ? 'todo' : 'done', denorm: f.denorm, fk: true, key: t.id + '.' + f.p });
+      });
+    });
+  }
+  return list.filter(function(e){ return map[e.from] && map[e.to]; });
+}
+
+function center(n){ return [n.x + n.w / 2, n.y + n.h / 2]; }
+// Point où le segment centre→cible sort de la boîte (rectangle ou ellipse).
+function exitPoint(n, tx, ty){
+  var c = center(n), dx = tx - c[0], dy = ty - c[1];
+  if (!dx && !dy) return c;
+  if (n.kind === 'assoc') {
+    var rx = n.w / 2, ry = n.h / 2, k = 1 / Math.sqrt((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry));
+    return [c[0] + dx * k, c[1] + dy * k];
+  }
+  var sx = (n.w / 2) / Math.abs(dx || 1e-9), sy = (n.h / 2) / Math.abs(dy || 1e-9), s = Math.min(sx, sy);
+  return [c[0] + dx * s, c[1] + dy * s];
+}
+
+function render(){
+  var view = state.view;
+  var list = buildNodes(view);
+  layout(list, view);
+  nodes = {};
+  list.forEach(function(n){ nodes[n.id] = n; });
+  edges = buildEdges(view, nodes);
+
+  while (viewport.firstChild) viewport.removeChild(viewport.firstChild);
+  var gEdges = el('g', {}, viewport);
+  var gCards = el('g', {}, viewport);
+  var gNodes = el('g', {}, viewport);
+
+  edges.forEach(function(e){
+    var A = nodes[e.from], B = nodes[e.to];
+    var cb = center(B), ca = center(A);
+    var p1 = exitPoint(A, cb[0], cb[1]), p2 = exitPoint(B, ca[0], ca[1]);
+    e.el = el('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
+      'class': 'edge' + (e.status === 'todo' ? ' st-todo' : '') + (e.denorm ? ' denorm' : ''),
+      'marker-end': e.fk ? 'url(#m-one)' : null, 'marker-start': e.fk ? 'url(#m-many)' : null }, gEdges);
+    if (e.card) {
+      var dx = p1[0] - p2[0], dy = p1[1] - p2[1], len = Math.hypot(dx, dy) || 1;
+      var px = p2[0] + dx / len * 20 - dy / len * 11, py = p2[1] + dy / len * 20 + dx / len * 11;
+      e.cardEl = el('text', { x: px, y: py + 4, 'text-anchor': 'middle', 'class': 'card' }, gCards);
+      e.cardEl.textContent = e.card;
+    }
+  });
+
+  Object.keys(nodes).forEach(function(k){ drawNode(nodes[k], gNodes, view); });
+  applyHighlight();
+}
+
+function drawNode(n, parent, view){
+  var g = el('g', { 'class': 'node' + (n.kind === 'assoc' ? ' assoc' : '') + ' st-' + n.status + (n.ecart ? ' is-ecart' : '') + (n.join ? ' is-join' : ''),
+    transform: 'translate(' + n.x + ',' + n.y + ')', tabindex: 0, role: 'button', 'data-id': n.id,
+    'aria-label': (n.kind === 'assoc' ? 'Association ' : '') + n.title }, parent);
+  n.el = g;
+  if (n.kind === 'assoc') {
+    el('ellipse', { cx: n.w / 2, cy: n.h / 2, rx: n.w / 2, ry: n.h / 2, 'class': 'assoc-shape' }, g);
+    var t = el('text', { x: n.w / 2, y: n.h / 2 + 4, 'text-anchor': 'middle', 'class': 'assoc-label' }, g);
+    t.textContent = n.title;
+    return;
+  }
+  el('rect', { width: n.w, height: n.h, rx: 8, 'class': 'node-box' }, g);
+  el('path', { d: 'M0,8 a8,8 0 0 1 8,-8 h' + (n.w - 16) + ' a8,8 0 0 1 8,8 v' + (HEAD_H - 8) + ' h-' + n.w + 'z', 'class': 'node-head' }, g);
+  el('line', { x1: 0, y1: HEAD_H, x2: n.w, y2: HEAD_H, 'class': 'node-sep' }, g);
+  var title = el('text', { x: PAD, y: 14, 'class': 'node-title' }, g);
+  title.textContent = n.title;
+  var sub = el('text', { x: PAD, y: 25, 'class': 'node-sub' }, g);
+  sub.textContent = n.sub;
+  n.lines.forEach(function(l, i){
+    var y = HEAD_H + 12 + i * LINE_H + 9;
+    var t = el('text', { x: PAD, y: y, 'class': 'node-line ' + l.cls }, g);
+    t.textContent = l.text;
+    if (l.type) {
+      var ty = el('text', { x: n.w - PAD, y: y, 'text-anchor': 'end', 'class': 'node-type' }, g);
+      ty.textContent = l.type;
+    }
+  });
+  var tip = el('title', {}, g);
+  tip.textContent = n.title + ' — cliquer pour le détail, glisser pour déplacer';
+}
+
+/* ---------- surbrillance : sélection, recherche, filtre ---------- */
+function neighbours(id){
+  var set = {};
+  set[id] = true;
+  edges.forEach(function(e){
+    if (e.from === id) set[e.to] = true;
+    if (e.to === id) set[e.from] = true;
+  });
+  // en MCD, sélectionner une entité montre aussi les entités au bout de ses associations
+  if (state.view === 'mcd' && nodes[id] && nodes[id].kind === 'entity') {
+    edges.forEach(function(e){ if (set[e.from] && nodes[e.from].kind === 'assoc') set[e.to] = true; });
+  }
+  return set;
+}
+function statusOf(n){ return n.status; }
+function matchesFilter(n){
+  if (state.filter === 'all') return true;
+  if (state.filter === 'done') return statusOf(n) === 'done' || statusOf(n) === 'partial';
+  return statusOf(n) === 'todo' || statusOf(n) === 'partial';
+}
+function matchesSearch(n){
+  var q = state.search.trim().toLowerCase();
+  if (!q) return true;
+  var hay = [n.title, n.id].concat((n.lines || []).map(function(l){ return l.text; })).join(' ').toLowerCase();
+  if (n.kind === 'table' && tableById[n.id]) hay += ' ' + tableById[n.id].table + ' ' + n.id.toLowerCase();
+  return hay.indexOf(q) >= 0;
+}
+function applyHighlight(){
+  var sel = state.selected && nodes[state.selected] ? state.selected : null;
+  var near = sel ? neighbours(sel) : null;
+  var q = state.search.trim();
+  Object.keys(nodes).forEach(function(k){
+    var n = nodes[k];
+    var on = matchesFilter(n) && matchesSearch(n) && (!near || near[k]);
+    n.el.classList.toggle('dim', !on);
+    n.el.classList.toggle('is-selected', k === sel);
+    n.el.classList.toggle('match', !!q && matchesSearch(n) && matchesFilter(n));
+  });
+  edges.forEach(function(e){
+    var hl = sel && (e.from === sel || e.to === sel || (near && near[e.from] && near[e.to] && nodes[e.from].kind === 'assoc'));
+    var visible = !nodes[e.from].el.classList.contains('dim') && !nodes[e.to].el.classList.contains('dim');
+    e.el.classList.toggle('hl', !!hl);
+    e.el.classList.toggle('dim', !visible);
+    if (e.cardEl) e.cardEl.classList.toggle('dim', !visible);
+  });
+}
+
+/* ---------- inspecteur ---------- */
+var CARD_TXT = { '0,1': '0 ou 1 fois', '1,1': 'exactement 1 fois', '0,n': '0 à n fois', '1,n': 'au moins 1 fois' };
+var STATUS_TXT = { done: 'implémenté', partial: 'partiel', todo: 'à venir' };
+function statusBadge(s){
+  var cls = s === 'done' ? 'status-done' : 'status-pending';
+  var style = s === 'partial' ? ' style="background:#fbe9c2;color:#8a6100"' : '';
+  return '<span class="status-badge ' + cls + '"' + style + '>' + STATUS_TXT[s] + '</span>';
+}
+function linkTo(id, label){ return '<button type="button" class="link" data-goto="' + esc(id) + '">' + esc(label || id) + '</button>'; }
+function dictLink(id){
+  return document.getElementById('dict-' + id) ? '<p><a href="#dict-' + esc(id) + '">Voir dans le dictionnaire ↓</a></p>' : '';
+}
+
+function inspect(){
+  var id = state.selected;
+  var view = state.view;
+  if (!id || !nodes[id]) { inspector.innerHTML = overview(); return; }
+  var n = nodes[id], html = '';
+  if (n.kind === 'assoc') {
+    var as = n.assoc;
+    html += '<h3>Association « ' + esc(as.verb) + ' »</h3>' + statusBadge(as.status);
+    html += '<h4>Cardinalités</h4><ul>';
+    [as.a, as.b].forEach(function(s){
+      html += '<li>Chaque ' + linkTo(s.e) + ' participe <b>' + CARD_TXT[s.c] + '</b> <span class="muted">(' + s.c + ')</span></li>';
+    });
+    html += '</ul>';
+    if (as.note) html += '<p class="muted">' + esc(as.note) + '</p>';
+    html += '<h4>Passage au MLD</h4><p>';
+    html += as.fk
+      ? 'Clé étrangère <b>#' + esc(as.fk.n) + '</b> dans ' + linkTo(as.fk.in) + ' (côté ' + (as.fk.in === as.a.e ? as.a.c : as.b.c) + ').'
+      : 'Association n,n → table de jointure <b>' + esc(as.join.id) + '</b> (<code>' + esc(as.join.table) + '</code>).';
+    html += '</p>';
+  } else if (view === 'mcd') {
+    var e = byId[id];
+    html += '<h3>' + esc(e.id) + '</h3>' + statusBadge(e.status) + (e.ecart ? ' <span class="status-badge" style="background:var(--tag-ecart-bg);color:var(--tag-ecart-text)">🔀 écart</span>' : '');
+    html += '<p class="muted" style="margin-top:6px">' + esc(e.ref) + '</p>';
+    if (e.desc) html += '<p>' + esc(e.desc) + '</p>';
+    html += '<h4>Propriétés</h4><ul>' + e.attrs.map(function(a){
+      return '<li><span class="' + (a.pk ? 'pk' : '') + '">' + esc(a.n) + '</span>' + (a.pk ? ' <span class="muted">identifiant</span>' : '') +
+        (a.todo ? '<span class="todo-tag">à venir</span>' : '') + (a.note ? '<br><span class="muted">' + esc(a.note) + '</span>' : '') + '</li>';
+    }).join('') + '</ul>';
+    var rel = ASSOCS.filter(function(as){ return !as.tech && (as.a.e === id || as.b.e === id); });
+    html += '<h4>Associations (' + rel.length + ')</h4><ul>' + rel.map(function(as){
+      var me = as.a.e === id ? as.a : as.b, other = as.a.e === id ? as.b : as.a;
+      return '<li>' + linkTo('A:' + as.id, as.verb) + ' ' + linkTo(other.e) + '<br><span class="muted">' + esc(id) + ' : ' + me.c + ' — ' + esc(other.e) + ' : ' + other.c + '</span></li>';
+    }).join('') + '</ul>' + dictLink(id);
+  } else {
+    var t = tableById[id], phys = view === 'mpd';
+    html += '<h3>' + esc(phys ? t.table : t.id) + '</h3>' + statusBadge(t.status);
+    html += '<p class="muted" style="margin-top:6px">' + (phys ? 'Table <code>' + esc(t.table) + '</code> · ' : '') + 'issue de l\'' + esc(t.from) + (t.ref ? ' · ' + esc(t.ref) : '') + '</p>';
+    if (t.desc) html += '<p>' + esc(t.desc) + '</p>';
+    if (!phys) {
+      html += '<h4>Schéma relationnel</h4><p><code style="white-space:normal">' + esc(t.id) + ' (' +
+        t.cols.map(function(c){ return c.pk ? '<u>' + esc(c.n) + '</u>' : esc(c.n); })
+          .concat(t.fks.map(function(f){ return f.pk ? '<u>#' + esc(f.n) + '</u>' : '#' + esc(f.n); })).join(', ') + ')</code></p>';
+      html += '<h4>Clés étrangères</h4>' + (t.fks.length ? '<ul>' + t.fks.map(function(f){
+        return '<li><b>#' + esc(f.n) + '</b> → ' + linkTo(f.ref) + (f.nn ? '' : ' <span class="muted">(facultative)</span>') +
+          (f.denorm ? ' <span class="muted">dénormalisée</span>' : '') + (f.todo ? '<span class="todo-tag">à venir</span>' : '') + '</li>';
+      }).join('') + '</ul>' : '<p class="muted">Aucune.</p>');
+    } else {
+      html += '<div class="actions"><button type="button" class="mod-btn" data-copy="one">Copier le SQL</button></div>';
+      html += '<pre>' + esc(ddl(t)) + '</pre>';
+      var refs = TABLES.filter(function(o){ return o.fks.some(function(f){ return f.ref === id; }); });
+      html += '<h4>Référencée par</h4>' + (refs.length ? '<ul>' + refs.map(function(o){ return '<li>' + linkTo(o.id, o.table) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Aucune table.</p>');
+    }
+    if (!t.join) html += dictLink(id);
+  }
+  inspector.innerHTML = html;
+}
+
+function overview(){
+  var v = state.view;
+  var counts = { entities: ENTITIES.filter(function(e){ return !e.tech; }).length,
+    assocs: ASSOCS.filter(function(a){ return !a.tech; }).length,
+    tables: TABLES.length,
+    done: TABLES.filter(function(t){ return t.status === 'done'; }).length,
+    partial: TABLES.filter(function(t){ return t.status === 'partial'; }).length };
+  var intro = {
+    mcd: "<b>MCD</b> (Merise) : entités, associations et cardinalités <code>(min,max)</code>, sans aucun choix technique. Les identifiants sont soulignés.",
+    mld: "<b>MLD</b> : traduction relationnelle. Une association <code>x,1</code> devient une clé étrangère <code>#</code> du côté <code>x,1</code> ; une association <code>n,n</code> devient une table de jointure.",
+    mpd: "<b>MPD</b> : tables MySQL 8 avec types, contraintes et index. Les noms suivent <code>schema.sql</code>. <code>∅</code> = colonne NULL autorisée."
+  }[v];
+  var html = '<h3>Vue d\'ensemble</h3><p>' + intro + '</p><div class="mod-stats">' +
+    '<div><b>' + counts.entities + '</b><span>entités (MCD)</span></div>' +
+    '<div><b>' + counts.assocs + '</b><span>associations</span></div>' +
+    '<div><b>' + counts.tables + '</b><span>tables (MLD/MPD)</span></div>' +
+    '<div><b>' + counts.done + ' + ' + counts.partial + '</b><span>implémentées + partielle</span></div></div>' +
+    '<p class="muted">Cliquez sur un élément pour son détail, glissez-le pour le déplacer (disposition mémorisée dans ce navigateur). Molette : zoom · glisser le fond : déplacement.</p>';
+  if (v === 'mpd') html += '<div class="actions"><button type="button" class="mod-btn primary" data-sql="full">Voir le SQL complet</button></div>';
+  return html;
+}
+
+function showFullSql(){
+  state.selected = null;
+  applyHighlight();
+  inspector.innerHTML = '<h3>SQL complet (cible)</h3><p class="muted">Généré depuis ce modèle, dans l\'ordre des dépendances. Les tables existantes correspondent à <code>schema.sql</code> ; les éléments marqués « à venir » n\'y sont pas encore.</p>' +
+    '<div class="actions"><button type="button" class="mod-btn" data-copy="full">Copier</button><button type="button" class="mod-btn" data-download="full">Télécharger .sql</button>' +
+    '<button type="button" class="mod-btn" data-back="1">← Retour</button></div><pre>' + esc(fullDdl()) + '</pre>';
+}
+
+function copyText(txt, btn){
+  function ok(){ var old = btn.textContent; btn.textContent = 'Copié ✓'; setTimeout(function(){ btn.textContent = old; }, 1500); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(ok, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { /* ignoré */ }
+    document.body.removeChild(ta);
+  }
+}
+
+/* ---------- caméra : zoom / déplacement ---------- */
+var cam = { x: 0, y: 0, k: 1 };
+function applyCam(){ viewport.setAttribute('transform', 'translate(' + cam.x + ',' + cam.y + ') scale(' + cam.k + ')'); }
+function bbox(){
+  var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  Object.keys(nodes).forEach(function(k){
+    var n = nodes[k];
+    x1 = Math.min(x1, n.x); y1 = Math.min(y1, n.y); x2 = Math.max(x2, n.x + n.w); y2 = Math.max(y2, n.y + n.h);
+  });
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+function fit(){
+  // marge basse plus grande : la bulle d'aide occupe le coin inférieur
+  var r = svg.getBoundingClientRect(), b = bbox(), m = 24, mb = 40;
+  if (!r.width || !isFinite(b.w)) return;
+  cam.k = Math.min((r.width - 2 * m) / b.w, (r.height - m - mb) / b.h, 1.4);
+  cam.x = (r.width - b.w * cam.k) / 2 - b.x * cam.k;
+  cam.y = m + (r.height - m - mb - b.h * cam.k) / 2 - b.y * cam.k;
+  applyCam();
+}
+function zoomAt(f, px, py){
+  var k = Math.max(0.15, Math.min(3, cam.k * f));
+  cam.x = px - (px - cam.x) * (k / cam.k);
+  cam.y = py - (py - cam.y) * (k / cam.k);
+  cam.k = k;
+  applyCam();
+}
+function centerOn(id){
+  var n = nodes[id], r = svg.getBoundingClientRect();
+  if (!n) return;
+  cam.x = r.width / 2 - (n.x + n.w / 2) * cam.k;
+  cam.y = r.height / 2 - (n.y + n.h / 2) * cam.k;
+  applyCam();
+}
+
+function select(id, center){
+  state.selected = id;
+  applyHighlight();
+  inspect();
+  if (center && id) centerOn(id);
+}
+
+/* ---------- interactions ---------- */
+function bind(){
+  var drag = null;
+  svg.addEventListener('pointerdown', function(ev){
+    var g = ev.target.closest('.node');
+    var r = svg.getBoundingClientRect();
+    if (g) {
+      var n = nodes[g.getAttribute('data-id')];
+      drag = { type: 'node', n: n, sx: ev.clientX, sy: ev.clientY, ox: n.x, oy: n.y, moved: false };
+    } else {
+      drag = { type: 'pan', sx: ev.clientX, sy: ev.clientY, ox: cam.x, oy: cam.y, moved: false };
+      canvasEl.classList.add('is-panning');
+    }
+    try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* pointeur synthétique */ }
+  });
+  svg.addEventListener('pointermove', function(ev){
+    if (!drag) return;
+    var dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (!drag.moved) return;
+    if (drag.type === 'pan') { cam.x = drag.ox + dx; cam.y = drag.oy + dy; applyCam(); return; }
+    drag.n.x = drag.ox + dx / cam.k;
+    drag.n.y = drag.oy + dy / cam.k;
+    state.pos[state.view][drag.n.id] = [drag.n.x, drag.n.y];
+    redrawGeometry();
+  });
+  function end(){
+    if (!drag) return;
+    canvasEl.classList.remove('is-panning');
+    if (drag.type === 'node') {
+      if (drag.moved) saveState();
+      else select(state.selected === drag.n.id ? null : drag.n.id);
+    } else if (!drag.moved) select(null);
+    drag = null;
+  }
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+  svg.addEventListener('wheel', function(ev){
+    ev.preventDefault();
+    var r = svg.getBoundingClientRect();
+    zoomAt(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top);
+  }, { passive: false });
+  svg.addEventListener('keydown', function(ev){
+    var g = ev.target.closest && ev.target.closest('.node');
+    if (g && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); select(g.getAttribute('data-id')); }
+    if (ev.key === 'Escape') select(null);
+  });
+
+  document.querySelectorAll('.mod-tabs button').forEach(function(b){
+    b.addEventListener('click', function(){ switchView(b.getAttribute('data-view')); });
+  });
+  searchEl.addEventListener('input', function(){ state.search = searchEl.value; applyHighlight(); });
+  searchEl.addEventListener('keydown', function(ev){
+    if (ev.key !== 'Enter') return;
+    var hit = Object.keys(nodes).filter(function(k){ return matchesSearch(nodes[k]) && matchesFilter(nodes[k]); })[0];
+    if (hit) select(hit, true);
+  });
+  filterEl.addEventListener('change', function(){ state.filter = filterEl.value; applyHighlight(); });
+  document.getElementById('mod-zoom-in').addEventListener('click', function(){ var r = svg.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); });
+  document.getElementById('mod-zoom-out').addEventListener('click', function(){ var r = svg.getBoundingClientRect(); zoomAt(0.8, r.width / 2, r.height / 2); });
+  document.getElementById('mod-fit').addEventListener('click', fit);
+  document.getElementById('mod-reset').addEventListener('click', function(){
+    state.pos[state.view] = {};
+    saveState();
+    render(); fit();
+  });
+  document.getElementById('mod-sql').addEventListener('click', showFullSql);
+
+  inspector.addEventListener('click', function(ev){
+    var t = ev.target;
+    if (t.getAttribute('data-goto')) { select(t.getAttribute('data-goto'), true); return; }
+    if (t.getAttribute('data-sql')) { showFullSql(); return; }
+    if (t.getAttribute('data-back')) { select(null); return; }
+    if (t.getAttribute('data-copy')) {
+      copyText(t.getAttribute('data-copy') === 'full' ? fullDdl() : ddl(tableById[state.selected]), t);
+      return;
+    }
+    if (t.getAttribute('data-download')) {
+      var blob = new Blob([fullDdl()], { type: 'text/plain;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'testaform-mpd.sql';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    }
+  });
+  window.addEventListener('resize', function(){ fit(); });
+}
+
+// Pendant un glisser : on ne recalcule que la géométrie (pas tout le DOM).
+function redrawGeometry(){
+  Object.keys(nodes).forEach(function(k){
+    var n = nodes[k];
+    n.el.setAttribute('transform', 'translate(' + n.x + ',' + n.y + ')');
+  });
+  edges.forEach(function(e){
+    var A = nodes[e.from], B = nodes[e.to], cb = center(B), ca = center(A);
+    var p1 = exitPoint(A, cb[0], cb[1]), p2 = exitPoint(B, ca[0], ca[1]);
+    e.el.setAttribute('x1', p1[0]); e.el.setAttribute('y1', p1[1]);
+    e.el.setAttribute('x2', p2[0]); e.el.setAttribute('y2', p2[1]);
+    if (e.cardEl) {
+      var dx = p1[0] - p2[0], dy = p1[1] - p2[1], len = Math.hypot(dx, dy) || 1;
+      e.cardEl.setAttribute('x', p2[0] + dx / len * 20 - dy / len * 11);
+      e.cardEl.setAttribute('y', p2[1] + dy / len * 20 + dx / len * 11 + 4);
+    }
+  });
+}
+
+function switchView(v){
+  // garde la sélection si l'élément existe dans la nouvelle vue
+  state.view = v;
+  saveState();
+  document.querySelectorAll('.mod-tabs button').forEach(function(b){
+    b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false');
+  });
+  document.getElementById('mod-sql').hidden = v !== 'mpd';
+  render();
+  if (state.selected && !nodes[state.selected]) state.selected = null;
+  applyHighlight();
+  inspect();
+  fit();
+}
+
+function init(){
+  canvasEl = document.getElementById('mod-canvas');
+  inspector = document.getElementById('mod-inspector');
+  searchEl = document.getElementById('mod-search');
+  filterEl = document.getElementById('mod-filter');
+  svg = el('svg', { role: 'group', 'aria-label': 'Diagramme du modèle de données' }, canvasEl);
+  var defs = el('defs', {}, svg);
+  var mOne = el('marker', { id: 'm-one', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, orient: 'auto-start-reverse' }, defs);
+  el('path', { d: 'M0,1 L9,5 L0,9 z', fill: '#8a8a84' }, mOne);
+  var mMany = el('marker', { id: 'm-many', viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: 7, markerHeight: 7 }, defs);
+  el('circle', { cx: 5, cy: 5, r: 3.5, fill: '#fff', stroke: '#8a8a84', 'stroke-width': 1.6 }, mMany);
+  viewport = el('g', {}, svg);
+  bind();
+  switchView(state.view);
+}
+
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(init, init);
+else init();
+})();
 </script>
 
 </body>
