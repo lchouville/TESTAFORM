@@ -20,6 +20,17 @@ func main() {
 	}
 	defer conn.Close()
 
+	// First league admin, only when ADMIN_EMAIL/ADMIN_PASSWORD are provided.
+	if email, password := os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD"); email != "" && password != "" {
+		created, err := auth.EnsureAdmin(conn, email, password)
+		if err != nil {
+			log.Fatalf("admin bootstrap failed: %v", err)
+		}
+		if created {
+			log.Printf("league admin account created: %s", email)
+		}
+	}
+
 	allowedOrigin := os.Getenv("ALLOWED_ORIGIN")
 	if allowedOrigin == "" {
 		log.Fatal("ALLOWED_ORIGIN must be set (the frontend's exact origin, e.g. http://localhost:5173)")

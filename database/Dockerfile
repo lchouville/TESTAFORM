@@ -1,24 +1,14 @@
-# Image officielle MySQL 8 (léger avec Alpine si tu préfères : mysql:8-alpine)
+# Image officielle MySQL 8 (schema.sql demande MySQL 8.0.13+ ou MariaDB 10.5+)
 FROM mysql:8
 
-# --- Variables d'environnement par défaut ---
-# ⚠️ Ces valeurs seront écrasées par celles de docker-compose.yml
-
-# --- Optimisations ---
-# 1. Volume pour la persistance des données
-VOLUME /var/lib/mysql
-
-# 2. Configuration des caractères (évite les erreurs d'encodage)
+# Encodage par défaut (évite les erreurs d'accents)
 ENV MYSQL_INITDB_CHARSET=utf8mb4
 ENV MYSQL_INITDB_COLLATION=utf8mb4_unicode_ci
 
-# 3. (Optionnel) Copie des scripts SQL pour initialiser la DB
-#    Place tes fichiers .sql dans ./docker-entrypoint-initdb.d/
-#    Ils seront exécutés au 1er démarrage du conteneur.
-# COPY ./init-sql/ /docker-entrypoint-initdb.d/
+# Scripts exécutés au 1er démarrage (volume vide) uniquement, par ordre alphabétique
+COPY schema.sql /docker-entrypoint-initdb.d/01-schema.sql
+COPY seed.sql   /docker-entrypoint-initdb.d/02-seed.sql
 
-# --- Port par défaut ---
-EXPOSE 3374
+EXPOSE 3306
 
-# --- Commande de démarrage (utilise le script d'entrée de MySQL) ---
-CMD ["mysqld"]
+CMD ["mysqld", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
