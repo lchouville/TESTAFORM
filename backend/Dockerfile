@@ -2,10 +2,12 @@
 FROM golang:1.22-alpine AS builder
 
 # Définir le répertoire de travail
-WORKDIR /app
+WORKDIR  /TESTAFORM/backend
 
 # Copier les fichiers de dépendances
-COPY go.mod go.sum ./
+COPY go.mod ./
+
+RUN go mod tidy
 
 # Télécharger les dépendances
 RUN go mod download
@@ -14,7 +16,7 @@ RUN go mod download
 COPY . .
 
 # Builder l'application
-RUN CGO_ENABLED=0 GOOS=linux go build -o /app/backend ./...
+RUN CGO_ENABLED=0 GOOS=linux go build -o /TESTAFORM/backend/ ./...
 
 # ---- Étape 2 : Image finale légère ----
 FROM alpine:3.20
@@ -23,16 +25,16 @@ FROM alpine:3.20
 RUN apk --no-cache add ca-certificates
 
 # Copier le binaire depuis l'étape de build
-COPY --from=builder /app/backend /app/backend
+COPY --from=builder /TESTAFORM/backend /TESTAFORM/backend
 
 # Copier les fichiers de configuration (si nécessaire)
 # COPY config.yml /app/config.yml
 
 # Définir le répertoire de travail
-WORKDIR /app
+WORKDIR /TESTAFORM/backend
 
 # Exposer le port (ex: 8080)
 EXPOSE 8080
 
 # Commande de démarrage
-CMD ["/app/backend"]
+CMD ["/TESTAFORM/backend"]
