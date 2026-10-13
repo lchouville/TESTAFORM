@@ -30,8 +30,8 @@ type loginResponse struct {
 }
 
 // LoginHandler returns an http.HandlerFunc for POST /api/login.
-// It only checks credentials for now — session/JWT handling is the next
-// increment, not implemented yet.
+// On success it opens a server-side session and sends its token in an
+// HttpOnly cookie (see session.go).
 //
 // Security notes:
 //   - SQL injection: Login() (service.go) only ever talks to the database
@@ -45,7 +45,7 @@ type loginResponse struct {
 //   - CSRF: this endpoint requires application/json (enforced by the
 //     httpx.RequireJSON middleware), which a cross-site HTML form cannot
 //     send — see that middleware's comment for the full reasoning.
-func LoginHandler(db *sql.DB) http.HandlerFunc {
+func LoginHandler(db *sql.DB, cookies CookieOptions) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			httpx.WriteJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -72,12 +72,54 @@ func LoginHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		httpx.WriteJSON(w, http.StatusOK, loginResponse{
-			ID:        user.ID,
-			FirstName: user.FirstName,
-			LastName:  user.LastName,
-			Email:     user.Email,
-			Role:      user.Role,
-		})
+		token, expires, err := CreateSession(db, user.ID)
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		cookies.SetSessionCookie(w, token, expires)
+
+		httpx.WriteJSON(w, http.StatusOK, toResponse(user))
+	}
+}
+
+// MeHandler returns the logged-in user (GET /api/me), so the frontend can
+// restore the session after a page reload. Wrap it with RequireSession.
+func MeHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			httpx.WriteJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, toResponse(CurrentUser(r)))
+	}
+}
+
+// LogoutHandler revokes the current session (POST /api/logout). It always
+// clears the cookie, even when the session was already gone.
+func LogoutHandler(db *sql.DB, cookies CookieOptions) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			httpx.WriteJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		if c, err := r.Cookie(SessionCookie); err == nil && c.Value != "" {
+			if err := DeleteSession(db, c.Value); err != nil {
+				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+				return
+			}
+		}
+		cookies.ClearSessionCookie(w)
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func toResponse(user User) loginResponse {
+	return loginResponse{
+		ID:        user.ID,
+		FirstName: user.FirstName,
+		LastName:  user.LastName,
+		Email:     user.Email,
+		Role:      user.Role,
 	}
 }

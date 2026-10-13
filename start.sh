@@ -15,6 +15,23 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
+DB_VOLUME=testaform_db_data
+
+# MySQL ne lit MYSQL_PASSWORD qu'à l'initialisation du volume : un nouveau
+# .env face à une base déjà initialisée donne « Access denied ».
+if [ ! -f .env ] && docker volume inspect "$DB_VOLUME" >/dev/null 2>&1; then
+  cat >&2 <<MSG
+Une base existe déjà (volume $DB_VOLUME) mais il n'y a pas de .env :
+de nouveaux mots de passe ne correspondraient pas à ceux de cette base.
+
+  - Repartir d'une base vide (données supprimées) :
+      docker volume rm $DB_VOLUME && ./start.sh
+  - Ou garder la base : cp .env.example .env, puis y mettre les mots de
+    passe utilisés à sa création (DB_PASSWORD, DB_ROOT_PASSWORD).
+MSG
+  exit 1
+fi
+
 # Premier lancement : .env à partir du modèle, avec des mots de passe aléatoires
 if [ ! -f .env ]; then
   cp .env.example .env
@@ -28,11 +45,13 @@ set -a; . ./.env; set +a
 
 case "${1:-up}" in
   up)
+    started=$(date +%s)
     docker compose up -d --build
     echo "Attente de l'API (la base s'initialise au premier lancement)..."
     for _ in $(seq 1 60); do
-      if [ "$(docker inspect -f '{{.State.Running}}' testaform_backend 2>/dev/null)" = "true" ] &&
-         curl -s -o /dev/null "http://localhost:${FRONT_PORT:-8080}/api/login"; then
+      # /api/me répond 401 quand le backend tourne ; nginx renvoie 502 sinon
+      code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${FRONT_PORT:-8080}/api/me" || true)
+      if [ "$code" = "401" ] || [ "$code" = "200" ]; then
         echo
         echo "TESTAFORM est lancé :"
         echo "  Frontend : http://localhost:${FRONT_PORT:-8080}"
@@ -40,6 +59,16 @@ case "${1:-up}" in
         echo "  MySQL    : localhost:${DB_HOST_PORT:-3374}"
         echo "  Admin    : ${ADMIN_EMAIL:-} (mot de passe : ADMIN_PASSWORD dans .env)"
         exit 0
+      fi
+      if docker compose logs --since "$started" backend 2>/dev/null | grep -q "Access denied"; then
+        cat >&2 <<MSG
+
+La base refuse les identifiants du .env : elle a été initialisée avec
+d'autres mots de passe (MySQL ne les lit qu'à la création du volume).
+  - Repartir d'une base vide (données supprimées) : ./start.sh reset && ./start.sh
+  - Ou remettre dans .env les mots de passe d'origine de la base.
+MSG
+        exit 1
       fi
       sleep 2
     done

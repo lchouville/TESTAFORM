@@ -34,9 +34,9 @@ func SecurityHeaders(next http.Handler) http.Handler {
 
 // CORS restricts cross-origin requests to the single configured frontend
 // origin (ALLOWED_ORIGIN) instead of "*". We deliberately do not set
-// Access-Control-Allow-Credentials: the API does not use cookies, so a
-// malicious page cannot ride the user's session even if it guessed the
-// right origin — there is no session to ride yet.
+// Access-Control-Allow-Credentials: the frontend reaches the API on the
+// same origin (nginx in Docker, the Vite proxy in dev), so the session
+// cookie never has to travel on a cross-origin request.
 func CORS(allowedOrigin string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -67,9 +67,8 @@ func CORS(allowedOrigin string) func(http.Handler) http.Handler {
 // cross-site form post never reaches a handler. A fetch() call that sets
 // application/json explicitly triggers a CORS preflight, which CORS above
 // already blocks for any origin other than ALLOWED_ORIGIN.
-// There is no session cookie yet (see auth.LoginHandler) — once one is
-// added, pair it with SameSite=Strict/Lax and this check stays as a second
-// layer.
+// The session cookie is also SameSite=Strict (see auth.SetSessionCookie),
+// so this check is a second layer.
 func RequireJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {

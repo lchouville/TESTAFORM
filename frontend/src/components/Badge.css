@@ -1,0 +1,13 @@
+.badge{
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: .719rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge--blue{ background: color-mix(in srgb, var(--blue) 22%, transparent); color: #0c5fb3; }
+.badge--gold{ background: color-mix(in srgb, var(--gold) 28%, transparent); color: #8a6100; }
+.badge--navy{ background: color-mix(in srgb, var(--navy) 14%, transparent); color: var(--navy); }
+.badge--red{ background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+.badge--grey{ background: #ececea; color: var(--text-dim); }

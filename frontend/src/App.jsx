@@ -1,19 +1,36 @@
-import { useState } from 'react'
-import Login from './pages/Login'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { currentUser, logout } from './api/auth'
+
+// Chaque page est un chunk séparé : l'écran de connexion ne télécharge
+// pas le code du tableau de bord, et inversement.
+const Login = lazy(() => import('./pages/Login'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
 
 export default function App() {
-  const [user, setUser] = useState(null)
+  // undefined = session en cours de vérification, null = non connecté
+  const [user, setUser] = useState(undefined)
 
-  if (!user) {
-    return <Login onLoggedIn={setUser} />
+  // Restaure la session au chargement : le jeton est dans un cookie
+  // HttpOnly, seul le backend peut le lire, on lui demande donc qui on est.
+  useEffect(() => {
+    currentUser()
+      .then(setUser)
+      .catch(() => setUser(null))
+  }, [])
+
+  async function handleLogout() {
+    try {
+      await logout()
+    } finally {
+      setUser(null)
+    }
   }
 
-  // Placeholder post-login screen — the real dashboard (per role) will
-  // replace this as the rest of the app is built.
+  if (user === undefined) return null
+
   return (
-    <main style={{ padding: 32, fontFamily: 'Inter, sans-serif' }}>
-      <h1>Bienvenue, {user.first_name} {user.last_name}</h1>
-      <p>Rôle : {user.role}</p>
-    </main>
+    <Suspense fallback={null}>
+      {user ? <Dashboard user={user} onLogout={handleLogout} /> : <Login onLoggedIn={setUser} />}
+    </Suspense>
   )
 }

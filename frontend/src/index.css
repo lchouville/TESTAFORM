@@ -1,7 +1,43 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+/* Polices auto-hébergées (green IT : pas de requête vers un tiers, pas de
+   CSS bloquant). Seul le sous-ensemble latin (couvre le français, œ et €
+   compris) est déclaré : un seul fichier woff2 variable par famille. */
+@font-face{
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face{
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format('woff2-variations');
+}
 
 :root{
   color-scheme: light;
+
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-glass: rgba(255,255,255,.94);
+  --surface-muted: #fafafa;
+  --border: #e3e3e0;
+  --text: #14140f;
+  --text-dim: #55554f;
+
+  --blue: #66b4fa;
+  --gold: #eebe2c;
+  --red: #db1d25;
+  --navy: #192996;
+  --blue-contrast: #145a99;
+  --gold-contrast: #8a6608;
+
+  --gradient-brand: linear-gradient(90deg, var(--blue), var(--gold), var(--red), var(--navy));
+
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-title: 'Space Grotesk', system-ui, sans-serif;
 }
 
 *{ box-sizing: border-box; margin: 0; padding: 0; }
@@ -9,11 +45,23 @@
 html{ font-size: 100%; }
 
 body{
-  font-family: 'Inter', sans-serif;
-  color: #14140f;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--bg);
   line-height: 1.5;
 }
 
 img{ max-width: 100%; }
+button, input{ font: inherit; }
 
 #root{ min-height: 100dvh; }
+
+.visually-hidden{
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Green IT + accessibilité : pas d'animations si l'utilisateur les refuse */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ transition: none !important; animation: none !important; }
+}

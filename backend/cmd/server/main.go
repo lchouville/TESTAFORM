@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/lchouville/testaform/backend/internal/auth"
+	"github.com/lchouville/testaform/backend/internal/dashboard"
 	"github.com/lchouville/testaform/backend/internal/db"
 	"github.com/lchouville/testaform/backend/internal/httpx"
 )
@@ -36,8 +37,14 @@ func main() {
 		log.Fatal("ALLOWED_ORIGIN must be set (the frontend's exact origin, e.g. http://localhost:5173)")
 	}
 
+	// Secure cookies by default; COOKIE_SECURE=false only for local http://.
+	cookies := auth.CookieOptions{Secure: os.Getenv("COOKIE_SECURE") != "false"}
+
 	mux := http.NewServeMux()
-	mux.Handle("/api/login", auth.LoginHandler(conn))
+	mux.Handle("/api/login", auth.LoginHandler(conn, cookies))
+	mux.Handle("/api/logout", auth.LogoutHandler(conn, cookies))
+	mux.Handle("/api/me", auth.RequireSession(conn, auth.MeHandler()))
+	mux.Handle("/api/dashboard", auth.RequireRole(conn, dashboard.Handler(conn), "league_admin"))
 
 	handler := httpx.Chain(mux,
 		httpx.SecurityHeaders,

@@ -1,6 +1,9 @@
 # Lancement : ./start.sh (crée .env à partir de .env.example si besoin)
 # Les secrets viennent du fichier .env à la racine (ignoré par git).
 
+# Nom fixe : les volumes s'appellent testaform_* quel que soit le dossier.
+name: testaform
+
 services:
   database:
     build:
@@ -42,6 +45,7 @@ services:
       ALLOWED_ORIGIN: http://localhost:${FRONT_PORT:-8080}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "${BACK_PORT:-8081}:8081"
     depends_on:

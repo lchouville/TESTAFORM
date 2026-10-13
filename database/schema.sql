@@ -69,4 +69,20 @@ CREATE TABLE app_user (
   CONSTRAINT fk_app_user_organization FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ============================================================
+-- USER_SESSION -- login sessions (opaque token sent as an HttpOnly cookie)
+-- Only the SHA-256 of the token is stored: a database leak does not give
+-- usable session tokens. Deleting the row revokes the session (logout).
+-- ============================================================
+CREATE TABLE user_session (
+  token_hash  CHAR(64)  NOT NULL,
+  user_id     CHAR(36)  NOT NULL,
+  created_at  DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at  DATETIME  NOT NULL,
+  PRIMARY KEY (token_hash),
+  KEY idx_user_session_user (user_id),
+  KEY idx_user_session_expires (expires_at),
+  CONSTRAINT fk_user_session_user FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 SET FOREIGN_KEY_CHECKS = 1;

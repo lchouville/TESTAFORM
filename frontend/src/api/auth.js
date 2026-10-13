@@ -1,24 +1,28 @@
-const API_URL = import.meta.env.VITE_API_URL
+import { apiFetch, ApiError } from './client'
 
-export class AuthError extends Error {}
-
-/**
- * Calls POST /api/login on the backend.
- * Always sends application/json: the backend's CSRF defense (RequireJSON
- * middleware) rejects anything else, so this is not optional.
- */
+/** POST /api/login : ouvre la session (cookie HttpOnly posé par le backend). */
 export async function login(email, password) {
-  const response = await fetch(`${API_URL}/api/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
-
-  const data = await response.json().catch(() => ({}))
-
-  if (!response.ok) {
-    throw new AuthError(data.error || 'Identifiants invalides')
+  try {
+    return await apiFetch('/api/login', { method: 'POST', body: { email, password } })
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 400 || err.status === 401)) {
+      throw new ApiError('Identifiants invalides', err.status)
+    }
+    throw err
   }
+}
 
-  return data
+/** GET /api/me : utilisateur de la session en cours, ou null s'il n'y en a pas. */
+export async function currentUser() {
+  try {
+    return await apiFetch('/api/me')
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return null
+    throw err
+  }
+}
+
+/** POST /api/logout : révoque la session côté serveur. */
+export function logout() {
+  return apiFetch('/api/logout', { method: 'POST' })
 }
