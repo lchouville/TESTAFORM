@@ -1,1 +1,13 @@
+# Secrets / environnement local
 .env
+.env_db
+
+# Artefacts de build
+builds/
+dist/
+node_modules/
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store

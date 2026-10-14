@@ -16,6 +16,6 @@ cd TESTAFORM
 Si vous avez déjà une copie locale, passez simplement sur la branche de travail et mettez-la à jour :
 
 ```bash
-git checkout documents
+git checkout develop
 git pull
 ```
