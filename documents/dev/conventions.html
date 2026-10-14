@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conventions &amp; Git — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Conventions &amp; Git</h1>
+<p class="lead">Les règles qu'on suit déjà dans le code, écrites ici pour qu'elles restent les mêmes d'un développeur à l'autre.</p>
+
+<h2>Langues</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Élément</th><th>Langue</th><th>Exemple</th></tr></thead>
+  <tbody>
+    <tr><td>Identifiants, tables, colonnes, valeurs d'enum, routes</td><td>anglais</td><td><code>test_session</code>, <code>delegate_user</code>, <code>/api/participants</code></td></tr>
+    <tr><td>Commentaires Go et SQL</td><td>anglais</td><td><code>// CreateParticipant handles POST /api/participants…</code></td></tr>
+    <tr><td>Commentaires React / CSS / scripts shell</td><td>français</td><td><code>// Fenêtre modale (élément &lt;dialog&gt; natif…)</code></td></tr>
+    <tr><td>Textes affichés, messages d'erreur destinés à l'utilisateur</td><td>français</td><td><code>"Cette session est terminée"</code></td></tr>
+    <tr><td>Messages de commit, documentation</td><td>français</td><td>voir plus bas</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Style de code</h2>
+<ul>
+  <li><strong>Go</strong> : formaté avec <code>gofmt</code>. Chaque fonction exportée a un commentaire qui commence par son nom et indique la route et les rôles concernés.</li>
+  <li><strong>JavaScript</strong> : pas de point-virgule, guillemets simples, indentation de 2 espaces, composants en <code>PascalCase.jsx</code>, un composant par fichier (avec ses petits sous-composants exportés à côté).</li>
+  <li><strong>Commentaires</strong> : expliquer le <em>pourquoi</em> (contrainte de sécurité, de navigateur, du cahier des charges), pas le <em>quoi</em>. Citer la section du CDC quand une règle en vient (<code>CDC §5.4</code>).</li>
+  <li><strong>Pas de dépendance ajoutée sans raison</strong> : le projet n'en a presque aucune, c'est un choix (sécurité, poids, green IT).</li>
+</ul>
+
+<h2>Branches</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Branche</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>main</code></td><td>Version stable, présentée à la Ligue. On y fusionne <code>develop</code> avant les démonstrations.</td></tr>
+    <tr><td><code>develop</code></td><td>Branche de travail courante.</td></tr>
+    <tr><td>branches de sujet</td><td>Pour un travail long ou à plusieurs (ex. <code>documents</code> pour les maquettes), fusionnées dans <code>develop</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Messages de commit</h2>
+<p>Format : <code>&lt;zone&gt;/ &lt;résumé en minuscules&gt;</code>, puis, si besoin, une ligne vide et le détail par zone.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Préfixe</th><th>Pour</th></tr></thead>
+  <tbody>
+    <tr><td><code>backend/</code></td><td>API Go</td></tr>
+    <tr><td><code>frontend/</code></td><td>interface React</td></tr>
+    <tr><td><code>db/</code></td><td>schéma, données, bibliothèque de données</td></tr>
+    <tr><td><code>documents/</code></td><td>Docker, maquettes, documentation</td></tr>
+    <tr><td><code>chore/</code></td><td>ménage, configuration, <code>.gitignore</code></td></tr>
+    <tr><td><code>a+b/</code></td><td>commit qui touche plusieurs zones (ex. <code>db+app/</code>)</td></tr>
+  </tbody>
+</table></div>
+<pre><code>db+app/ schéma complet, données de démo, pages sessions, participants et tests
+
+- database : schema.sql régénéré depuis la bibliothèque de données (22 tables)
+- backend : /api/sessions, /api/participants, /api/tests en lecture seule
+- frontend : routage par hash, pages Sessions, Participants, Tests</code></pre>
+
+<h2>Secrets</h2>
+<ul>
+  <li><code>.env</code> n'est <strong>jamais</strong> committé (il est dans <code>.gitignore</code>). Seuls les modèles <code>.env.example</code> sont versionnés.</li>
+  <li>Aucun mot de passe réel dans le code, les données SQL ou la documentation. Les comptes de démo ont un mot de passe public, c'est voulu, et ils ne doivent jamais aller en production.</li>
+  <li>Les artefacts de build (<code>dist/</code>, <code>builds/</code>, <code>node_modules/</code>) ne sont pas versionnés.</li>
+</ul>
+
+<h2>Green IT</h2>
+<p>C'est un critère d'évaluation du projet (blocs Green IT). Ce qui est déjà en place, à conserver :</p>
+<ul>
+  <li>pas de police ni de script chargés depuis un tiers ;</li>
+  <li>images en WebP, dans plusieurs tailles (<code>background-light-960.webp</code>) ;</li>
+  <li>une page = un fichier JS séparé (<code>lazy()</code>) ;</li>
+  <li>nginx : compression gzip, cache d'un an pour les fichiers versionnés, <code>no-cache</code> pour <code>index.html</code> ;</li>
+  <li>pas de rafraîchissement automatique en boucle : les données sont rechargées après une action, pas à intervalle fixe ;</li>
+  <li>listes limitées sur le tableau de bord (3 à 5 lignes, avec un lien « voir tout »).</li>
+</ul>
+    </article>
+  </main>
+</div>
+</body>
+</html>

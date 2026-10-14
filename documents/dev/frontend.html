@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontend React — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Frontend React</h1>
+<p class="lead">Une application React 19 sans routeur ni bibliothèque d'état : un petit routeur par hash, un hook pour charger les données de l'API, des composants maison avec leur propre CSS.</p>
+
+<h2>Le démarrage de l'appli</h2>
+<ol>
+  <li><code>main.jsx</code> monte <code>&lt;App /&gt;</code> et importe <code>index.css</code> (couleurs, polices, reset).</li>
+  <li><code>App.jsx</code> appelle <code>GET /api/me</code>. Tant que la réponse n'est pas arrivée, rien ne s'affiche (<code>user === undefined</code>) ; <code>null</code> affiche la page de connexion ; un utilisateur affiche la page demandée.</li>
+  <li><code>useRoute()</code> lit le hash de l'adresse (<code>#/tests/&lt;id&gt;/baremes</code> donne <code>['tests', '&lt;id&gt;', 'baremes']</code>), et le composant <code>Page</code> choisit l'écran à afficher.</li>
+  <li><code>PAGE_ROLES</code> limite les pages selon le rôle : une page interdite affiche le tableau de bord.</li>
+</ol>
+<pre><code>// App.jsx — ajouter une page = un lazy() + une entrée PAGE_ROLES + un cas dans Page
+const Tests = lazy(() =&gt; import('./pages/Tests'))
+const PAGE_ROLES = { tests: ['league_admin', 'delegate_user'], … }</code></pre>
+
+<h2>Le routage par hash</h2>
+<ul>
+  <li>Pour créer un lien, utiliser <code>href('tests', id)</code>, qui donne <code>'#/tests/&lt;id&gt;'</code> et encode les segments.</li>
+  <li>Pour naviguer depuis le code : <code>window.location.hash = href('tests')</code>.</li>
+  <li>Les onglets d'une page sont aussi des routes (<code>PageTabs</code>) : chaque onglet a son adresse et résiste au rechargement.</li>
+</ul>
+
+<h2>Appeler l'API</h2>
+<h3><code>api/client.js</code> : <code>apiFetch</code></h3>
+<p>C'est le seul point d'appel réseau. Il envoie le cookie (<code>credentials: 'same-origin'</code>) et ajoute <code>Content-Type: application/json</code> dès que la méthode n'est pas GET, ce qu'exige la protection CSRF du backend. Il renvoie le JSON, <code>null</code> pour une réponse 204, ou lève une <code>ApiError(message, status)</code> dont le message est le champ <code>error</code> renvoyé par l'API.</p>
+<h3>Un fichier par ressource</h3>
+<pre><code>// api/tests.js
+export function fetchTests() { return apiFetch('/api/tests') }
+export function updateTest(id, test) {
+  return apiFetch(`/api/tests/${encodeURIComponent(id)}`, { method: 'PUT', body: test })
+}</code></pre>
+<h3><code>useApi</code> : charger des données dans une page</h3>
+<pre><code>const { data, error, reload } = useApi(fetchParticipants)
+const { data: test } = useApi(() =&gt; fetchTest(id), [id])   // rechargé quand id change</code></pre>
+<ul>
+  <li><code>data</code> vaut <code>null</code> pendant le premier chargement : on affiche alors « Chargement… ».</li>
+  <li><code>reload()</code> relance la requête en <strong>gardant</strong> les données affichées : la liste ne clignote pas après un ajout.</li>
+  <li>Le deuxième argument (<code>deps</code>) joue le même rôle que dans <code>useEffect</code>.</li>
+</ul>
+
+<h2>Les composants</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Composant</th><th>Usage</th></tr></thead>
+  <tbody>
+    <tr><td><code>AppShell</code></td><td>Gabarit de toutes les pages connectées : en-tête, menu latéral par rôle (<code>MENUS</code>), pied de page. Les entrées dont la page n'existe pas encore sont grisées ; <code>AVAILABLE</code> liste les pages prêtes.</td></tr>
+    <tr><td><code>Panel</code>, <code>PageHead</code></td><td>Bloc blanc (avec titre et actions facultatifs) ; en-tête de page avec titre, sous-titre et boutons.</td></tr>
+    <tr><td><code>ListToolbar</code>, <code>SearchBox</code>, <code>FilterSelect</code>, <code>ListCount</code></td><td>Barre au-dessus des listes (recherche à gauche, filtres et actions à droite) et compteur en dessous.</td></tr>
+    <tr><td><code>ItemCard</code>, <code>ItemGrid</code></td><td>Cartes des pages liste ; avec <code>href</code>, toute la carte devient un lien.</td></tr>
+    <tr><td><code>DataTable</code>, <code>CellTitle</code></td><td>Tableau générique défini par <code>columns = [{ key, label, render? }]</code>, qui défile horizontalement sur mobile.</td></tr>
+    <tr><td><code>StatCard</code>, <code>StatGrid</code></td><td>Chiffres clés du tableau de bord.</td></tr>
+    <tr><td><code>PageTabs</code></td><td>Onglets de page, qui sont de vrais liens.</td></tr>
+    <tr><td><code>Dialog</code>, <code>FieldRow</code>, <code>DialogActions</code></td><td>Fenêtre modale basée sur <code>&lt;dialog&gt;</code> natif (focus piégé, touche Échap, fond assombri). Elle n'est montée que lorsqu'elle est ouverte.</td></tr>
+    <tr><td><code>TextField</code>, <code>PasswordField</code>, <code>SelectField</code>, <code>TextAreaField</code></td><td>Champs de formulaire avec libellé, icône facultative, mêmes styles partout.</td></tr>
+    <tr><td><code>Button</code></td><td>Variantes <code>primary</code> (rouge), <code>secondary</code>, <code>block</code>, <code>icon</code>, <code>ghost</code> ; prop <code>icon</code> facultative.</td></tr>
+    <tr><td><code>Badge</code></td><td>Pastille : <code>tone</code> = <code>blue</code>, <code>gold</code>, <code>navy</code>, <code>red</code> ou <code>grey</code>.</td></tr>
+    <tr><td><code>AgeBadge</code>, <code>ParticipantStatus</code></td><td>Badges propres aux participants (catégorie d'âge, testé ou en attente).</td></tr>
+    <tr><td><code>Alert</code></td><td>Message d'erreur (<code>role="alert"</code>).</td></tr>
+    <tr><td><code>Icon</code></td><td>Icônes SVG inline, nommées dans un objet : en ajouter une = ajouter une entrée.</td></tr>
+    <tr><td><code>AppHeader</code>, <code>Backdrop</code></td><td>Bandeau du haut ; image de fond décorative.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Les pages</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Fichier</th><th>Route</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td><code>Login.jsx</code></td><td>(non connecté)</td><td>Formulaire de connexion.</td></tr>
+    <tr><td><code>Dashboard.jsx</code></td><td><code>#/</code></td><td>Vue admin ou vue délégué selon le rôle.</td></tr>
+    <tr><td><code>Sessions.jsx</code></td><td><code>#/sessions</code></td><td>Liste filtrable des sessions.</td></tr>
+    <tr><td><code>Participants.jsx</code> + <code>NewParticipantDialog.jsx</code></td><td><code>#/participants</code></td><td>Liste filtrable ; ajout manuel (admin, délégué).</td></tr>
+    <tr><td><code>Tests.jsx</code> + <code>TestFormDialog.jsx</code></td><td><code>#/tests</code></td><td>Catalogue ; ajout d'un test (admin).</td></tr>
+    <tr><td><code>TestDetail.jsx</code> + <code>TestFormDialog.jsx</code>, <code>DeleteTestDialog.jsx</code></td><td><code>#/tests/&lt;id&gt;</code>, <code>…/baremes</code></td><td>Fiche (description, barèmes) ; modification et suppression (admin).</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Les formulaires</h2>
+<p>Les formulaires sont <strong>non contrôlés</strong> : pas de <code>useState</code> par champ. Les valeurs sont lues à l'envoi :</p>
+<pre><code>async function handleSubmit(event) {
+  event.preventDefault()
+  const form = Object.fromEntries(new FormData(event.currentTarget))  // { name: '…', unit: 'sec', … }
+  setError(null); setLoading(true)
+  try {
+    await createTest(form)
+    onSaved()
+  } catch (err) {
+    setError(err.message)      // message français renvoyé par l'API
+    setLoading(false)
+  }
+}</code></pre>
+<ul>
+  <li>Le <code>id</code> d'un champ sert aussi de <code>name</code> : il doit correspondre au nom du champ JSON attendu par l'API.</li>
+  <li>Pour pré-remplir un formulaire (modification), on passe <code>defaultValue</code>. Pour un <code>&lt;select&gt;</code> dont les options arrivent de l'API, on ajoute une <code>key</code> qui change quand les options sont chargées : sinon la valeur initiale est perdue (voir <code>TestFormDialog.jsx</code>).</li>
+  <li>Les attributs HTML (<code>required</code>, <code>min</code>, <code>maxLength</code>…) donnent un retour immédiat, mais la vraie validation est faite par le backend.</li>
+</ul>
+
+<h2>Libellés et rôles</h2>
+<p>L'API renvoie des valeurs en anglais (<code>in_progress</code>, <code>lower_is_better</code>…). Les traductions et couleurs de badge sont dans <code>labels.js</code> (statuts, catégories, qualités, unités, sexe, formats de date et de nombre) et dans <code>roles.js</code>. <strong>Jamais de libellé en dur dans une page</strong> pour une valeur qui vient de l'API.</p>
+
+<h2>Styles</h2>
+<ul>
+  <li>Un fichier CSS par composant ou par page, importé par le composant. Les classes suivent le format BEM simplifié <code>bloc__element--variante</code>.</li>
+  <li>Toujours utiliser les variables de <code>index.css</code> (<code>--red</code>, <code>--navy</code>, <code>--border</code>, <code>--text-dim</code>…), jamais une couleur en dur. Ce sont les couleurs de la charte BVAN : bleu, or, rouge, marine.</li>
+  <li>Polices Inter (texte) et Space Grotesk (titres), auto-hébergées.</li>
+  <li>Mobile d'abord : les grilles passent sur une colonne et les tableaux défilent horizontalement.</li>
+  <li>Accessibilité : <code>aria-label</code> sur les boutons à icône seule, <code>aria-current</code> sur l'élément actif, animations coupées si l'utilisateur a choisi <code>prefers-reduced-motion</code>.</li>
+</ul>
+
+<h2>Commandes</h2>
+<pre><code>cd frontend
+npm run dev       # serveur de dev, http://localhost:5173
+npm run lint      # oxlint (règles des hooks React)
+npm run build     # build de production dans dist/</code></pre>
+    </article>
+  </main>
+</div>
+</body>
+</html>

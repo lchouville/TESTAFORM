@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base de données — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Base de données</h1>
+<p class="lead">MySQL 8, 22 tables. Le schéma n'est pas écrit à la main : il est généré depuis la bibliothèque de données, qui reste la seule source de vérité du modèle.</p>
+
+<h2>Les trois fichiers SQL</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Fichier</th><th>Contenu</th><th>Ordre de chargement</th></tr></thead>
+  <tbody>
+    <tr><td><code>schema.sql</code></td><td>Les tables, les clés et les contraintes. <strong>Généré</strong> : ne pas le modifier à la main.</td><td><code>01-schema.sql</code></td></tr>
+    <tr><td><code>seed.sql</code></td><td>Données de référence dont l'appli a besoin partout : rôles, qualités physiques, tranches d'âge, catégories U14 à U18, 4 niveaux de résultat.</td><td><code>02-seed.sql</code></td></tr>
+    <tr><td><code>demo.sql</code></td><td>Données <strong>fictives</strong> : 2 structures, 3 comptes de démo, 8 tests avec barèmes inventés (tranche 11-18), sessions, participants et résultats.</td><td><code>03-demo.sql</code></td></tr>
+  </tbody>
+</table></div>
+<p>Le <code>database/Dockerfile</code> copie ces fichiers dans <code>/docker-entrypoint-initdb.d/</code>. L'image MySQL les exécute dans l'ordre alphabétique, <strong>uniquement au premier démarrage</strong>, quand le volume est vide.</p>
+<div class="callout warn">
+  <strong>Appliquer une modification du SQL</strong>
+  <p>Il n'y a pas encore de système de migrations. Après avoir modifié un des trois fichiers, il faut recréer la base avec <code>./start.sh reset &amp;&amp; ./start.sh</code>, ce qui <strong>efface toutes les données locales</strong>. Une fois l'application en production, il faudra des scripts de migration numérotés.</p>
+</div>
+
+<h2>Modifier le modèle</h2>
+<ol>
+  <li>Ouvrir <a href="../../database/bibliotheque-donnees.html"><code>database/bibliotheque-donnees.html</code></a> et modifier le modèle dans son script : les objets <code>ENTITIES</code> (tables et champs) et <code>ASSOCS</code> (relations). Les onglets dictionnaire, MCD, MLD et MPD se mettent à jour automatiquement.</li>
+  <li>Régénérer le SQL (Node est nécessaire) :
+<pre><code>./database/generate-schema.sh
+# → schema.sql régénéré (22 tables).</code></pre></li>
+  <li>Si besoin, adapter <code>seed.sql</code> ou <code>demo.sql</code>, puis recréer la base.</li>
+  <li>Committer le HTML et <code>schema.sql</code> <strong>ensemble</strong>, préfixe <code>db/</code>.</li>
+</ol>
+
+<h2>Les tables par domaine</h2>
+<h3>Comptes et accès</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Table</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>role</code></td><td>Les 4 rôles (<code>league_admin</code>, <code>delegate_user</code>, <code>accountant_reader</code>, <code>participant</code>).</td></tr>
+    <tr><td><code>app_user</code></td><td>Les comptes : <code>password_hash</code> bcrypt (NULL pour un participant), <code>is_active</code>, structure de rattachement.</td></tr>
+    <tr><td><code>user_session</code></td><td>Les sessions ouvertes : <code>token_hash</code> (SHA-256 du jeton du cookie) et <code>expires_at</code>.</td></tr>
+    <tr><td><code>action_log</code></td><td>Journal des actions sensibles (connexion, import, validation, export…). Pas encore alimenté.</td></tr>
+  </tbody>
+</table></div>
+<h3>Structures et facturation</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Table</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>organization</code></td><td>Structure cliente : club, entreprise, école, collectivité, association.</td></tr>
+    <tr><td><code>plan</code></td><td>Forfait : nombre de sessions et de participants inclus, prix des dépassements.</td></tr>
+    <tr><td><code>invoice</code></td><td>Facturation par période et par structure, avec son statut (à facturer, envoyée, payée…).</td></tr>
+  </tbody>
+</table></div>
+<h3>Sessions et participants</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Table</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>test_session</code></td><td>Une journée de tests : date, lieu, catégorie (<code>event</code>, <code>group</code>, <code>education</code>), statut (<code>draft</code>, <code>in_progress</code>, <code>closed</code>), structure.</td></tr>
+    <tr><td><code>participant_group</code></td><td>Groupes à l'intérieur d'une session (une classe, une équipe…).</td></tr>
+    <tr><td><code>participant</code></td><td>Personne testée : identité, date de naissance, sexe, taille et poids (l'<strong>IMC</strong> est une colonne calculée par MySQL), <code>access_token_hash</code>, origine de la saisie (<code>excel_import</code>, <code>manual</code>, <code>participant_form</code>).</td></tr>
+    <tr><td><code>session_entry_group</code>, <code>session_entry_test</code></td><td>Quels groupes et quels tests sont ouverts à la saisie dans une session.</td></tr>
+    <tr><td><code>consent</code></td><td>Consentements du participant (réception des résultats, newsletter).</td></tr>
+  </tbody>
+</table></div>
+<h3>Tests, barèmes et résultats</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Table</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>physical_quality</code></td><td>Endurance, Force, Vitesse, Coordination, Souplesse, Équilibre.</td></tr>
+    <tr><td><code>physical_test</code></td><td>Un test : unité, sens de notation (<code>higher_is_better</code> ou <code>lower_is_better</code>), protocole, consignes, matériel, vidéo.</td></tr>
+    <tr><td><code>age_band</code></td><td>Les 5 tranches d'âge officielles (6-10, 11-18, 19-39, 40-65, 65+). C'est elles qui choisissent le barème.</td></tr>
+    <tr><td><code>test_age_band</code></td><td>Les tranches d'âge concernées par chaque test.</td></tr>
+    <tr><td><code>age_display_label</code></td><td>Catégories club (U14, U16, U18) : <strong>affichage seulement</strong>, jamais utilisées pour choisir un barème.</td></tr>
+    <tr><td><code>level</code></td><td>Les 4 niveaux de la fiche de résultats, de « Bougez votre santé » (1) à « À maintenir » (4), avec la couleur de badge utilisée par le front.</td></tr>
+    <tr><td><code>scoring_grid</code></td><td>Le barème : pour un test, un sexe, une tranche d'âge et un niveau, un <strong>seuil</strong> et un comparateur (<code>&gt;=</code> ou <code>&lt;=</code>).</td></tr>
+    <tr><td><code>result</code></td><td>La performance d'un participant à un test, le niveau obtenu, le statut de validation et qui l'a saisie.</td></tr>
+    <tr><td><code>result_sheet</code></td><td>La fiche de résultats générée : synthèse, étoiles, PDF, QR code, date d'envoi.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Conventions du schéma</h2>
+<ul>
+  <li>Noms de tables et de colonnes en <strong>anglais</strong>, au singulier, en <code>snake_case</code>.</li>
+  <li>Clés primaires <code>id CHAR(36) DEFAULT (UUID())</code>. Exception : <code>age_band</code>, dont la clé est son code (<code>'11-18'</code>).</li>
+  <li>Les valeurs d'enum sont en anglais ; leur traduction pour l'affichage est dans <code>frontend/src/labels.js</code>.</li>
+  <li>Tout est en <code>utf8mb4</code>. <code>seed.sql</code> et <code>demo.sql</code> commencent par <code>SET NAMES utf8mb4</code>, sans quoi les accents sont mal encodés.</li>
+  <li>Les suppressions en cascade sont réfléchies : supprimer une session supprime ses participants, mais un test qui a des résultats ne peut pas être supprimé (<code>ON DELETE RESTRICT</code> sur <code>result.test_id</code>).</li>
+  <li><code>result.session_id</code> et <code>result_sheet.session_id</code> sont dénormalisés, pour accélérer les statistiques.</li>
+</ul>
+
+<h2>Calculs utiles</h2>
+<pre><code>-- âge d'un participant le jour de sa session (pas à la date du jour)
+TIMESTAMPDIFF(YEAR, p.birth_date, s.session_date)
+
+-- tranche d'âge qui choisit le barème
+SELECT code FROM age_band WHERE ? BETWEEN age_min AND COALESCE(age_max, 255)
+
+-- niveau atteint : pour chaque niveau, comparer la performance au seuil du barème
+-- (comparator '&gt;=' pour higher_is_better, '&lt;=' pour lower_is_better)</code></pre>
+<div class="callout">
+  <strong>Moteur de calcul : à construire (S3-S4)</strong>
+  <p>Les barèmes de <code>demo.sql</code> sont inventés en attendant le « Cahier des charges tests physiques » de la Ligue. La <strong>formule de synthèse du score global</strong> n'est pas encore validée avec la Ligue : elle bloque le moteur de calcul.</p>
+</div>
+    </article>
+  </main>
+</div>
+</body>
+</html>

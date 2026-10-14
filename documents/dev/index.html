@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation de développement — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Documentation de développement</h1>
+<p class="lead">Comment fonctionne TESTAFORM®, comment le lancer et comment y ajouter du code. Pour les futurs développeurs, et pour nous au retour de nos 3 semaines en entreprise.</p>
+
+<h2>L'application en deux phrases</h2>
+<p>TESTAFORM® / <em>Bougez Vous Avec Nous</em> (BVAN) est la plateforme de la <strong>Ligue de Normandie d'Athlétisme</strong> qui organise des sessions de tests physiques (clubs, écoles, entreprises, événements), enregistre les participants et leurs résultats, puis les compare à des barèmes par âge et par sexe pour produire une fiche de résultats.</p>
+<p>Ce dépôt est une recréation complète de l'application, réalisée dans le cadre du projet annonceur Zone01 Rouen (année 2026-2027).</p>
+
+<h2>La pile technique</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Partie</th><th>Technologie</th><th>Dossier</th></tr></thead>
+  <tbody>
+    <tr><td>Interface</td><td>React 19 + Vite 8, JavaScript (pas de TypeScript), CSS par composant</td><td><code>frontend/</code></td></tr>
+    <tr><td>API</td><td>Go 1.22, bibliothèque standard <code>net/http</code> (pas de framework)</td><td><code>backend/</code></td></tr>
+    <tr><td>Base de données</td><td>MySQL 8</td><td><code>database/</code></td></tr>
+    <tr><td>Lancement</td><td>Docker Compose (3 conteneurs) piloté par <code>start.sh</code></td><td>racine</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Par où commencer</h2>
+<div class="cards">
+  <a class="card" href="demarrage.html"><strong>1. Lancer le projet</strong><span>Docker, <code>.env</code>, comptes de démo, dépannage</span></a>
+  <a class="card" href="architecture.html"><strong>2. Architecture</strong><span>Le trajet d'une requête, l'arborescence du dépôt</span></a>
+  <a class="card" href="backend.html"><strong>3. Backend Go</strong><span>Packages, routes, middlewares, forme d'un handler</span></a>
+  <a class="card" href="frontend.html"><strong>4. Frontend React</strong><span>Routage, appels API, composants, styles</span></a>
+  <a class="card" href="base-de-donnees.html"><strong>5. Base de données</strong><span>Schéma généré, données de référence et de démo</span></a>
+  <a class="card" href="recettes.html"><strong>6. Recettes</strong><span>Ajouter une route, une page, un formulaire, une table</span></a>
+</div>
+
+<div class="callout">
+  <strong>Pour la reprise après l'entreprise</strong>
+  <p>Commencez par <a href="feuille-de-route.html">État &amp; feuille de route</a> : ce qui est fait, ce qui reste pour la semaine projet S3 (09/11/2026) et les questions encore ouvertes avec la Ligue. Ensuite, relancez le projet avec <a href="demarrage.html"><code>./start.sh</code></a> pour retrouver vos repères.</p>
+</div>
+
+<h2>Autres ressources du dépôt</h2>
+<ul>
+  <li><a href="../../database/bibliotheque-donnees.html">Bibliothèque de données</a> : dictionnaire de données, MCD, MLD et MPD interactifs. C'est la <strong>source</strong> du schéma SQL.</li>
+  <li><a href="../maquettes/">Maquettes</a> : wireframes (SVG) et mockups HTML haute fidélité de chaque écran.</li>
+  <li><a href="../../readme.md"><code>readme.md</code></a> : l'installation en bref.</li>
+  <li>Notion du projet (cahier des charges, planning, user stories) : lien dans <code>documents/Link.md</code>.</li>
+</ul>
+
+<h2>Consulter cette doc</h2>
+<p>Ce sont des pages HTML statiques, sans dépendance. Trois façons de l'ouvrir :</p>
+<ul>
+  <li><code>./start.sh doc</code> : sert la doc sur <code>http://localhost:8090/documents/dev/</code> et ouvre le navigateur (Python 3 requis, Docker inutile ; port modifiable avec <code>DOC_PORT</code>) ;</li>
+  <li>dans VS Code : clic droit sur <code>documents/dev/index.html</code> puis <em>Open with Live Server</em>, avec le dossier du dépôt comme racine ;</li>
+  <li>ouvrir le fichier directement dans le navigateur.</li>
+</ul>
+<p>Pour ajouter une page : copiez une page existante, changez le contenu de <code>&lt;article&gt;</code>, puis déclarez-la dans la liste <code>PAGES</code> de <code>assets/nav.js</code> (menu et liens précédent / suivant).</p>
+    </article>
+  </main>
+</div>
+</body>
+</html>

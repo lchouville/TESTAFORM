@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backend Go — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Backend Go</h1>
+<p class="lead">Une API JSON en Go standard : un fichier d'entrée qui déclare les routes, un package par domaine, et des handlers qui suivent tous le même schéma.</p>
+
+<h2>Les packages</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Package</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td><code>cmd/server</code></td><td><code>main.go</code> : connexion à la base, création du premier admin, <strong>table des routes</strong>, chaîne de middlewares, écoute sur <code>APP_PORT</code>.</td></tr>
+    <tr><td><code>internal/auth</code></td><td><code>service.go</code> (type <code>User</code>, <code>Login</code>, <code>Scope</code>), <code>session.go</code> (sessions, cookie, <code>RequireSession</code>, <code>RequireRole</code>, <code>CurrentUser</code>), <code>handler.go</code> (login / me / logout), <code>bootstrap.go</code> (premier admin).</td></tr>
+    <tr><td><code>internal/httpx</code></td><td>Outils communs : <code>WriteJSON</code>, <code>WriteJSONError</code>, <code>DecodeJSON</code>, et les middlewares <code>Chain</code>, <code>SecurityHeaders</code>, <code>CORS</code>, <code>RequireJSON</code>.</td></tr>
+    <tr><td><code>internal/db</code></td><td><code>Connect()</code> : ouvre le pool MySQL à partir des variables <code>DB_*</code>.</td></tr>
+    <tr><td><code>internal/dashboard</code></td><td>Chiffres de la page d'accueil, différents selon le rôle.</td></tr>
+    <tr><td><code>internal/sessions</code></td><td>Liste des sessions, liste et création des participants.</td></tr>
+    <tr><td><code>internal/tests</code></td><td>Catalogue des tests (liste, fiche, création, modification, suppression), qualités physiques.</td></tr>
+  </tbody>
+</table></div>
+<p>Dépendances externes : <code>go-sql-driver/mysql</code> et <code>golang.org/x/crypto</code> (bcrypt). Rien d'autre.</p>
+
+<h2>Déclarer les routes : <code>main.go</code></h2>
+<p>Toutes les routes sont au même endroit. Chaque handler est enveloppé par <code>auth.RequireRole</code>, qui liste les rôles autorisés :</p>
+<pre><code>mux.Handle("/api/tests", auth.RequireRole(conn, tests.List(conn), "league_admin", "delegate_user"))
+mux.Handle("POST /api/tests", auth.RequireRole(conn, tests.Create(conn), "league_admin"))
+mux.Handle("PUT /api/tests/{id}", auth.RequireRole(conn, tests.Update(conn), "league_admin"))</code></pre>
+<ul>
+  <li>Un motif <strong>sans méthode</strong> (<code>"/api/tests"</code>) accepte toutes les méthodes. Le handler vérifie alors lui-même <code>r.Method</code>, ce que font les anciens handlers de lecture.</li>
+  <li>Un motif <strong>avec méthode</strong> (<code>"POST /api/tests"</code>) est plus précis et l'emporte sur le motif sans méthode. On l'utilise pour les écritures, qui ont souvent des rôles différents de la lecture.</li>
+  <li><code>{id}</code> se lit avec <code>r.PathValue("id")</code>.</li>
+</ul>
+
+<h2>Les middlewares</h2>
+<p>Ils s'appliquent à toutes les routes, dans cet ordre :</p>
+<pre><code>handler := httpx.Chain(mux,
+    httpx.SecurityHeaders, // nosniff, CSP default-src 'none', X-Frame-Options DENY…
+    httpx.CORS(allowedOrigin),
+    httpx.RequireJSON,     // POST/PUT/PATCH/DELETE sans application/json → 415
+)</code></pre>
+<p>Ensuite, route par route : <code>RequireSession</code> (401 sans session valide), puis <code>RequireRole</code> (403 si le rôle n'est pas dans la liste). Les raisons de chaque protection sont détaillées dans <a href="securite.html">Authentification &amp; sécurité</a>.</p>
+
+<h2>La forme d'un handler</h2>
+<p>Un handler est une fonction qui reçoit <code>*sql.DB</code> et renvoie un <code>http.HandlerFunc</code>. Exemple réel, simplifié (<code>internal/tests/handler.go</code>) :</p>
+<pre><code>// Create handles POST /api/tests: adds a test to the catalog.
+func Create(db *sql.DB) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        var t newTest
+        if !httpx.DecodeJSON(w, r, &amp;t) {        // 400 si JSON invalide / champ inconnu
+            return
+        }
+        if msg := t.validate(); msg != "" {      // message en français pour l'utilisateur
+            httpx.WriteJSONError(w, http.StatusBadRequest, msg)
+            return
+        }
+        // … requêtes paramétrées (?), jamais de concaténation SQL
+        httpx.WriteJSON(w, http.StatusCreated, map[string]string{"id": id})
+    }
+}</code></pre>
+<h3>Règles suivies partout</h3>
+<ul>
+  <li><strong>Toujours répondre en JSON</strong>, avec <code>httpx.WriteJSON</code> / <code>WriteJSONError</code> et jamais <code>http.Error</code>. Les erreurs prennent la forme <code>{"error": "…"}</code>.</li>
+  <li><strong>Messages d'erreur</strong> : en français quand l'utilisateur doit les lire (validation de formulaire, conflit), en anglais court pour les erreurs techniques (<code>"internal error"</code>, <code>"forbidden"</code>, <code>"test not found"</code>). Le front affiche le message tel quel.</li>
+  <li><strong>Ne jamais renvoyer le détail d'une erreur SQL</strong> au client : on répond <code>500 "internal error"</code>.</li>
+  <li><strong>Valider côté serveur</strong>, même si le formulaire le fait déjà : une méthode <code>validate()</code> sur la structure de la requête nettoie les espaces et renvoie le premier problème trouvé.</li>
+  <li><strong>Périmètre</strong> : toute requête sur des sessions ou des participants filtre avec <code>auth.CurrentUser(r).Scope()</code> (voir plus bas).</li>
+  <li><strong>Listes jamais <code>null</code></strong> : on initialise avec <code>[]T{}</code> pour que le front reçoive <code>[]</code>.</li>
+  <li>Après une boucle <code>rows.Next()</code>, toujours vérifier <code>rows.Err()</code>.</li>
+</ul>
+
+<h2>Identifiants (UUID)</h2>
+<p>Les clés primaires sont des <code>CHAR(36)</code> avec <code>DEFAULT (UUID())</code>. Comme MySQL ne renvoie pas un UUID généré par défaut, on le demande d'abord, puis on l'insère explicitement :</p>
+<pre><code>var id string
+db.QueryRow(`SELECT UUID()`).Scan(&amp;id)
+db.Exec(`INSERT INTO physical_test (id, name, …) VALUES (?, ?, …)`, id, t.Name, …)</code></pre>
+
+<h2 id="scope">Le périmètre d'un utilisateur : <code>Scope()</code></h2>
+<p>Un délégué ne voit que les sessions et les participants de sa structure ; l'admin et le comptable voient tout. Plutôt que d'écrire deux requêtes, on utilise un seul filtre :</p>
+<pre><code>limited, orgID := auth.CurrentUser(r).Scope()
+db.Query(`… WHERE (? = FALSE OR s.organization_id = ?)`, limited, orgID)</code></pre>
+<p>Un délégué sans structure obtient <code>limited=true</code> et un identifiant vide, ce qui ne correspond à rien : il ne voit aucune donnée, plutôt que toutes.</p>
+
+<h2>Champs facultatifs : chaîne vide ⇄ NULL</h2>
+<ul>
+  <li>À l'écriture, <code>NULLIF(?, '')</code> transforme une chaîne vide reçue du formulaire en <code>NULL</code>.</li>
+  <li>À la lecture, <code>COALESCE(col, '')</code> renvoie <code>""</code> au lieu de <code>null</code>, ce qui évite les <code>sql.NullString</code> partout.</li>
+</ul>
+
+<h2>Compiler et vérifier</h2>
+<pre><code>cd backend
+gofmt -l .          # doit ne rien afficher
+go vet ./...
+go build ./...</code></pre>
+<p>Sans Go installé, <code>./start.sh</code> compile l'API dans Docker : une erreur de compilation fait échouer la construction de l'image <code>backend</code>.</p>
+<div class="callout warn">
+  <strong>Pas encore de tests automatisés</strong>
+  <p>Le planning prévoit des tests unitaires pour le moteur de calcul (S4). Pour l'instant, on vérifie au <code>curl</code> (voir <a href="demarrage.html">Lancer le projet</a>). Un bon point de départ : des tests de table sur les méthodes <code>validate()</code>, qui n'ont pas besoin de base.</p>
+</div>
+    </article>
+  </main>
+</div>
+</body>
+</html>

@@ -1,13 +1,57 @@
 #!/usr/bin/env bash
 # Lancement de TESTAFORM (base MySQL + backend Go + frontend React/nginx).
 #
-#   ./start.sh          construit les images et démarre tout
+#   ./start.sh          menu de choix (Entrée = up)
+#   ./start.sh up       construit les images et démarre tout
+#   ./start.sh doc      sert la doc de développement (documents/dev)
 #   ./start.sh stop     arrête les conteneurs (données conservées)
 #   ./start.sh logs     suit les logs
 #   ./start.sh reset    arrête et SUPPRIME les données de la base
 set -euo pipefail
 
 cd "$(dirname "$0")"
+
+ACTIONS=(up doc stop logs reset)
+LABELS=(
+  "Démarrer l'application (construit les images)"
+  "Ouvrir la doc de développement"
+  "Arrêter les conteneurs (données conservées)"
+  "Suivre les logs"
+  "Arrêter et SUPPRIMER les données de la base"
+)
+
+action=${1:-}
+# Sans argument dans un terminal : menu, Entrée = up. Hors terminal (CI,
+# script) : up directement, comme avant.
+if [ -z "$action" ]; then
+  action=up
+  if [ -t 0 ]; then
+    echo "TESTAFORM — que veux-tu lancer ?"
+    for i in "${!ACTIONS[@]}"; do
+      printf '  %d) %-6s %s\n' "$((i + 1))" "${ACTIONS[$i]}" "${LABELS[$i]}"
+    done
+    read -r -p "Choix [1] : " choice
+    case "$choice" in
+      "") ;;
+      [1-9]) [ "$choice" -le "${#ACTIONS[@]}" ] && action=${ACTIONS[$((choice - 1))]} || { echo "Choix invalide." >&2; exit 1; } ;;
+      *) action=$choice ;;
+    esac
+  fi
+fi
+
+# La doc est du HTML statique : pas besoin de Docker. On sert la racine du
+# dépôt (comme Live Server) pour que ses liens vers database/ et
+# documents/maquettes/ fonctionnent.
+if [ "$action" = "doc" ]; then
+  port=${DOC_PORT:-8090}
+  url="http://localhost:$port/documents/dev/"
+  command -v python3 >/dev/null || { echo "python3 est nécessaire pour servir la doc (ou ouvre documents/dev/index.html avec Live Server)." >&2; exit 1; }
+  echo "Doc de développement : $url  (Ctrl+C pour arrêter)"
+  if command -v xdg-open >/dev/null; then (sleep 1; xdg-open "$url" >/dev/null 2>&1) &
+  elif command -v open >/dev/null; then (sleep 1; open "$url") &
+  fi
+  exec python3 -m http.server "$port" --bind 127.0.0.1
+fi
 
 if ! docker info >/dev/null 2>&1; then
   echo "Docker n'est pas joignable. Démarre Docker Desktop, ou ajoute ton utilisateur" >&2
@@ -43,7 +87,7 @@ fi
 # shellcheck disable=SC1091
 set -a; . ./.env; set +a
 
-case "${1:-up}" in
+case "$action" in
   up)
     started=$(date +%s)
     docker compose up -d --build
@@ -79,5 +123,5 @@ MSG
   stop)  docker compose down ;;
   logs)  docker compose logs -f ;;
   reset) docker compose down -v ;;
-  *)     echo "Usage : $0 [up|stop|logs|reset]" >&2; exit 1 ;;
+  *)     echo "Usage : $0 [up|doc|stop|logs|reset]" >&2; exit 1 ;;
 esac

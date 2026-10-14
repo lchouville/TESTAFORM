@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>État &amp; feuille de route — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>État &amp; feuille de route</h1>
+<p class="lead">Où en est l'application, ce qu'il reste à faire pour les prochaines semaines projet, et les points à ne pas oublier. À relire en premier au retour d'entreprise, et à <strong>mettre à jour à chaque fin de semaine projet</strong>.</p>
+
+<div class="callout">
+  <strong>État au 14/10/2026 (fin de la semaine projet S2)</strong>
+  <p>Le livrable S2, « schéma de base de données validé et authentification fonctionnelle », est atteint. Prochaine semaine projet : <strong>S3, le 09/11/2026</strong>. Le planning détaillé et le plan d'action sont sur Notion (lien dans <code>documents/Link.md</code>).</p>
+</div>
+
+<h2>Ce qui fonctionne</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Fonctionnalité</th><th>État</th><th>Détail</th></tr></thead>
+  <tbody>
+    <tr><td>Lancement Docker en une commande</td><td><span class="tag done">fait</span></td><td><code>./start.sh</code> : génère les secrets, construit les images, attend que l'API réponde</td></tr>
+    <tr><td>Schéma complet (22 tables) + données de référence et de démo</td><td><span class="tag done">fait</span></td><td>généré depuis la bibliothèque de données</td></tr>
+    <tr><td>Connexion, déconnexion, sessions, rôles</td><td><span class="tag done">fait</span></td><td>cookie HttpOnly, bcrypt, périmètre du délégué</td></tr>
+    <tr><td>Tableau de bord admin et délégué</td><td><span class="tag done">fait</span></td><td>chiffres clés et dernières activités</td></tr>
+    <tr><td>Liste des sessions</td><td><span class="tag done">fait</span></td><td>lecture, recherche, filtre par statut</td></tr>
+    <tr><td>Participants : liste et ajout manuel</td><td><span class="tag done">fait</span></td><td>admin et délégué, uniquement dans une session non terminée</td></tr>
+    <tr><td>Catalogue de tests : liste, fiche, barèmes</td><td><span class="tag done">fait</span></td><td>barèmes en lecture seule</td></tr>
+    <tr><td>Tests : ajout, modification, suppression</td><td><span class="tag done">fait</span></td><td>admin ; suppression refusée si le test a des résultats</td></tr>
+  </tbody>
+</table></div>
+
+<h2>À faire, dans l'ordre du planning</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Semaine</th><th>Objectif</th><th>Ce que ça implique dans le code</th></tr></thead>
+  <tbody>
+    <tr><td><strong>S3</strong><br>09/11/2026</td><td>Parcours complet, de la création de session à l'import des participants</td><td>
+      <ul>
+        <li>Créer et modifier une session (<code>POST</code> / <code>PUT /api/sessions</code>), choisir ses tests (<code>session_entry_test</code>)</li>
+        <li>Groupes de participants (<code>participant_group</code>)</li>
+        <li><strong>Import Excel / CSV</strong> des participants (<code>entry_source = 'excel_import'</code>) : menu « Importer des participants » déjà prévu pour le délégué</li>
+        <li>Modifier et supprimer un participant</li>
+        <li>Commencer le moteur de calcul</li>
+      </ul></td></tr>
+    <tr><td><strong>S4</strong><br>07/12/2026</td><td>Moteur de calcul validé par des tests unitaires</td><td>
+      <ul>
+        <li>Saisie des performances (<code>result</code>)</li>
+        <li>Calcul du niveau : âge à la date de la session → tranche d'âge → ligne de barème → niveau</li>
+        <li>Édition des barèmes (admin)</li>
+        <li>Premiers tests Go (<code>go test ./...</code>)</li>
+      </ul></td></tr>
+    <tr><td><strong>S5</strong><br>04/01/2027</td><td>Fiche de résultats générée automatiquement + export Excel</td><td><code>result_sheet</code>, génération PDF, export</td></tr>
+    <tr><td><strong>S6</strong><br>01/02/2027</td><td><strong>Démo n°1 devant la Ligue</strong></td><td>Toute la priorité 1 doit fonctionner</td></tr>
+    <tr><td>S7 – S8</td><td>Envoi des résultats par e-mail, QR code ; statistiques ; accès participant</td><td>jeton d'accès participant (voir <a href="securite.html#participant">sécurité</a>), <code>consent</code></td></tr>
+    <tr><td>S9 – S12</td><td>Démo n°2, recette, documentation, soutenance (28/06/2027)</td><td>Cette doc fait partie du livrable final</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Écrans prévus mais pas encore créés</h2>
+<p>Ils apparaissent grisés dans le menu (<code>MENUS</code> dans <code>AppShell.jsx</code>) :</p>
+<ul>
+  <li>Admin : <strong>Utilisateurs</strong>, <strong>Rôles &amp; permissions</strong>, <strong>Clubs</strong> (structures), <strong>Paramètres</strong> ;</li>
+  <li>Délégué : <strong>Importer des participants</strong>, <strong>Mon profil</strong> ;</li>
+  <li>Sessions : bouton « Nouvelle session » (désactivé, prévu en S3).</li>
+</ul>
+<p>Les maquettes de référence sont dans <a href="../maquettes/"><code>documents/maquettes/</code></a>.</p>
+
+<h2>Questions ouvertes avec la Ligue</h2>
+<div class="callout danger">
+  <strong>Bloquant pour le moteur de calcul</strong>
+  <p>La <strong>formule de synthèse du score global</strong> devait être actée en S2. Elle ne l'est pas encore : il faut la relancer en priorité.</p>
+</div>
+<ul>
+  <li>Les vrais barèmes : le « Cahier des charges tests physiques », à demander à la Ligue. Ceux de <code>demo.sql</code> sont inventés.</li>
+  <li>Les catégories de structure : le cahier des charges en cite 3 ou 4 selon les passages, alors que la base en prévoit 6 (<code>organization.type</code>).</li>
+</ul>
+
+<h2>Dette technique et points de vigilance</h2>
+<ul>
+  <li>Pas de <strong>migrations</strong> : toute modification du schéma oblige à recréer la base. À mettre en place avant le premier déploiement.</li>
+  <li>Pas de <strong>tests automatisés</strong>, ni côté Go ni côté React.</li>
+  <li>Pas de <strong>limitation des tentatives de connexion</strong>.</li>
+  <li><code>action_log</code> n'est pas encore alimenté (connexions, imports, exports…).</li>
+  <li>Le jeton d'accès des participants est un <strong>provisoire aléatoire</strong> : le vrai lien / QR reste à faire.</li>
+  <li>Les unités de test sont listées à trois endroits (voir <a href="recettes.html#enum">recette enum</a>).</li>
+  <li>Retirer <code>demo.sql</code> du <code>database/Dockerfile</code> avant tout déploiement réel.</li>
+</ul>
+
+<h2>Checklist de reprise après l'entreprise</h2>
+<ol>
+  <li><code>git checkout develop &amp;&amp; git pull</code></li>
+  <li>Lire cette page, puis le plan d'action Notion de la semaine.</li>
+  <li><code>./start.sh</code>. Si la base refuse les identifiants, voir le <a href="demarrage.html">dépannage</a>.</li>
+  <li>Se connecter avec chaque rôle (admin, délégué, comptable) pour revoir l'état de l'appli.</li>
+  <li>Choisir les tâches S3 et les répartir dans le groupe.</li>
+  <li>En fin de semaine : mettre à jour <strong>cette page</strong>, la <a href="api.html">référence de l'API</a> et le plan d'action Notion.</li>
+</ol>
+    </article>
+  </main>
+</div>
+</body>
+</html>
