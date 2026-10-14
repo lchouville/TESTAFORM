@@ -9,3 +9,8 @@ export function fetchSessions() {
 export function fetchParticipants() {
   return apiFetch('/api/participants')
 }
+
+/** POST /api/participants : saisie manuelle d'un participant dans une session. */
+export function createParticipant(participant) {
+  return apiFetch('/api/participants', { method: 'POST', body: participant })
+}

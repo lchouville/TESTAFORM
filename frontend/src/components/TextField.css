@@ -11,7 +11,9 @@
   position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
   width: 18px; height: 18px; color: var(--text-dim); pointer-events: none;
 }
-.field input{
+.field input,
+.field select,
+.field textarea{
   width: 100%;
   min-height: 44px;
   background: var(--surface-muted);
@@ -23,8 +25,15 @@
   outline: none;
   transition: border-color .15s ease, box-shadow .15s ease;
 }
+/* sans icône de tête (listes, zones de texte, champs simples) */
+.field select,
+.field textarea,
+.field input.no-icon{ padding-left: 14px; }
+.field textarea{ resize: vertical; }
 .field input.has-trailing{ padding-right: 46px; }
-.field input:focus{
+.field input:focus,
+.field select:focus,
+.field textarea:focus{
   border-color: var(--navy);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--navy) 20%, transparent);
 }

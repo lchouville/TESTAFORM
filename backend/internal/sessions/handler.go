@@ -1,11 +1,17 @@
-// Package sessions serves test sessions and their participants (read-only
-// for now: creation and import arrive in S3).
+// Package sessions serves test sessions and their participants (manual
+// participant entry; session creation and Excel import arrive in S3).
 package sessions
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
+	"errors"
 	"net/http"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/lchouville/testaform/backend/internal/auth"
 	"github.com/lchouville/testaform/backend/internal/httpx"
@@ -125,5 +131,103 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 		}
 
 		httpx.WriteJSON(w, http.StatusOK, res)
+	}
+}
+
+type newParticipant struct {
+	SessionID string  `json:"session_id"`
+	FirstName string  `json:"first_name"`
+	LastName  string  `json:"last_name"`
+	BirthDate string  `json:"birth_date"`
+	Sex       string  `json:"sex"`
+	HeightCm  float64 `json:"height_cm"`
+	WeightKg  float64 `json:"weight_kg"`
+	Email     string  `json:"email"`
+}
+
+// validate trims the fields and returns a French message for the first
+// invalid one ("" when everything is fine).
+func (p *newParticipant) validate() string {
+	p.FirstName, p.LastName, p.Email = strings.TrimSpace(p.FirstName), strings.TrimSpace(p.LastName), strings.TrimSpace(p.Email)
+	birth, err := time.Parse(dateLayout, p.BirthDate)
+	switch {
+	case p.SessionID == "":
+		return "Choisissez une session"
+	case p.FirstName == "" || p.LastName == "":
+		return "Le nom et le prénom sont obligatoires"
+	case utf8.RuneCountInString(p.FirstName) > 100 || utf8.RuneCountInString(p.LastName) > 100:
+		return "Nom ou prénom trop long (100 caractères maximum)"
+	case err != nil || birth.After(time.Now()) || birth.Year() < 1900:
+		return "Date de naissance invalide"
+	case p.Sex != "F" && p.Sex != "M":
+		return "Sexe invalide"
+	case p.HeightCm < 50 || p.HeightCm > 250:
+		return "La taille doit être comprise entre 50 et 250 cm"
+	case p.WeightKg < 10 || p.WeightKg > 300:
+		return "Le poids doit être compris entre 10 et 300 kg"
+	case len(p.Email) > 150 || (p.Email != "" && !strings.Contains(p.Email, "@")):
+		return "Adresse e-mail invalide"
+	}
+	return ""
+}
+
+// CreateParticipant handles POST /api/participants: manual entry into a
+// session the user can see and that is not closed yet. The access token is
+// a random placeholder, like the demo data: the real one is issued with
+// the link/QR. Wrap it with RequireRole.
+func CreateParticipant(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var p newParticipant
+		if !httpx.DecodeJSON(w, r, &p) {
+			return
+		}
+		if msg := p.validate(); msg != "" {
+			httpx.WriteJSONError(w, http.StatusBadRequest, msg)
+			return
+		}
+
+		limited, orgID := auth.CurrentUser(r).Scope()
+		var status string
+		err := db.QueryRow(`
+			SELECT status FROM test_session
+			WHERE id = ? AND (? = FALSE OR organization_id = ?)
+		`, p.SessionID, limited, orgID).Scan(&status)
+		if errors.Is(err, sql.ErrNoRows) {
+			httpx.WriteJSONError(w, http.StatusBadRequest, "Session introuvable")
+			return
+		}
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		if status == "closed" {
+			httpx.WriteJSONError(w, http.StatusBadRequest, "Cette session est terminée")
+			return
+		}
+
+		token := make([]byte, 32)
+		if _, err := rand.Read(token); err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		tokenHash := sha256.Sum256(token)
+
+		var id string
+		if err := db.QueryRow(`SELECT UUID()`).Scan(&id); err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		_, err = db.Exec(`
+			INSERT INTO participant (id, last_name, first_name, birth_date, sex, email, height_cm, weight_kg,
+			                         access_token_hash, entry_source, session_id)
+			VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, 'manual', ?)
+		`, id, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg,
+			hex.EncodeToString(tokenHash[:]), p.SessionID)
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+
+		httpx.WriteJSON(w, http.StatusCreated, map[string]string{"id": id})
 	}
 }

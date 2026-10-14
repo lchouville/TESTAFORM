@@ -10,7 +10,7 @@ export default function TextField({ id, label, icon, trailing, ...inputProps }) 
       <label htmlFor={id}>{label}</label>
       <div className="field__control">
         {icon && <Icon name={icon} className="field__icon" />}
-        <input id={id} name={id} className={trailing ? 'has-trailing' : undefined} {...inputProps} />
+        <input id={id} name={id} className={[trailing && 'has-trailing', !icon && 'no-icon'].filter(Boolean).join(' ') || undefined} {...inputProps} />
         {trailing && <span className="field__trailing">{trailing}</span>}
       </div>
     </div>
@@ -35,5 +35,40 @@ export function PasswordField(props) {
         />
       }
     />
+  )
+}
+
+// Liste déroulante au style des champs. options = [{ value, label }].
+export function SelectField({ id, label, options, placeholder, ...selectProps }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="field__control">
+        <select id={id} name={id} {...selectProps}>
+          {placeholder && (
+            <option value="" disabled>
+              {placeholder}
+            </option>
+          )}
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  )
+}
+
+// Texte sur plusieurs lignes (description, consignes…).
+export function TextAreaField({ id, label, ...textareaProps }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="field__control">
+        <textarea id={id} name={id} rows={3} {...textareaProps} />
+      </div>
+    </div>
   )
 }

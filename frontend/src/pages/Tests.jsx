@@ -10,11 +10,13 @@ import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/L
 import Panel, { PageHead } from '../components/Panel'
 import { qualityTone } from '../labels'
 import { href } from '../router'
+import TestFormDialog from './TestFormDialog'
 
 export default function Tests({ user, onLogout }) {
   const { data, error } = useApi(fetchTests)
   const [query, setQuery] = useState('')
   const [quality, setQuality] = useState('')
+  const [creating, setCreating] = useState(false)
 
   const qualities = [...new Set((data ?? []).map((t) => t.quality))].map((q) => ({ value: q, label: q }))
   const q = query.trim().toLowerCase()
@@ -35,7 +37,7 @@ export default function Tests({ user, onLogout }) {
               <>
                 <FilterSelect label="Qualité" value={quality} onChange={setQuality} options={qualities} allLabel="Toutes" />
                 {user.role === 'league_admin' && (
-                  <Button icon="plus" disabled title="Bientôt disponible">
+                  <Button icon="plus" onClick={() => setCreating(true)}>
                     Nouveau test
                   </Button>
                 )}
@@ -58,6 +60,14 @@ export default function Tests({ user, onLogout }) {
           </ItemGrid>
           {data && <ListCount count={tests.length} singular="test" plural="tests" />}
         </Panel>
+      )}
+      {creating && (
+        <TestFormDialog
+          onClose={() => setCreating(false)}
+          onSaved={(id) => {
+            window.location.hash = href('tests', id)
+          }}
+        />
       )}
     </AppShell>
   )

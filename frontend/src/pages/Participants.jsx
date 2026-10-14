@@ -9,13 +9,15 @@ import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/L
 import Panel, { PageHead } from '../components/Panel'
 import { AgeBadge, ParticipantStatus } from '../components/ParticipantBadges'
 import { PARTICIPANT_STATUS } from '../labels'
+import NewParticipantDialog from './NewParticipantDialog'
 
 const STATUS_OPTIONS = Object.entries(PARTICIPANT_STATUS).map(([value, s]) => ({ value, label: s.label }))
 
 export default function Participants({ user, onLogout }) {
-  const { data, error } = useApi(fetchParticipants)
+  const { data, error, reload } = useApi(fetchParticipants)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
+  const [creating, setCreating] = useState(false)
 
   const q = query.trim().toLowerCase()
   const participants = (data ?? []).filter(
@@ -43,7 +45,7 @@ export default function Participants({ user, onLogout }) {
               <>
                 <FilterSelect label="Statut" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
                 {user.role !== 'accountant_reader' && (
-                  <Button icon="plus" disabled title="Bientôt disponible (S3)">
+                  <Button icon="plus" onClick={() => setCreating(true)}>
                     Nouveau participant
                   </Button>
                 )}
@@ -66,6 +68,15 @@ export default function Participants({ user, onLogout }) {
           </ItemGrid>
           {data && <ListCount count={participants.length} singular="participant" plural="participants" />}
         </Panel>
+      )}
+      {creating && (
+        <NewParticipantDialog
+          onClose={() => setCreating(false)}
+          onCreated={() => {
+            setCreating(false)
+            reload()
+          }}
+        />
       )}
     </AppShell>
   )

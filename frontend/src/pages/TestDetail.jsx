@@ -12,6 +12,8 @@ import PageTabs from '../components/PageTabs'
 import Panel, { PageHead } from '../components/Panel'
 import { formatNumber, qualityTone, SEX, unitLabel } from '../labels'
 import { href } from '../router'
+import DeleteTestDialog from './DeleteTestDialog'
+import TestFormDialog from './TestFormDialog'
 import './TestDetail.css'
 
 // Une étape / consigne par ligne en base.
@@ -20,8 +22,10 @@ function lines(text) {
 }
 
 export default function TestDetail({ user, onLogout, id, tab }) {
-  const { data: test, error } = useApi(() => fetchTest(id), [id])
+  const { data: test, error, reload } = useApi(() => fetchTest(id), [id])
   const current = tab === 'baremes' ? 'baremes' : 'description'
+  // null, 'edit' ou 'delete' : fenêtre ouverte
+  const [dialog, setDialog] = useState(null)
 
   return (
     <AppShell user={user} current="tests" onLogout={onLogout}>
@@ -37,10 +41,16 @@ export default function TestDetail({ user, onLogout, id, tab }) {
             title={test ? `Test — ${test.name}` : 'Test'}
             subtitle={test && `${test.quality} · ${test.rules} règle${test.rules > 1 ? 's' : ''} de notation`}
             actions={
-              user.role === 'league_admin' && (
-                <Button icon="settings" disabled title="Bientôt disponible">
-                  Modifier le test
-                </Button>
+              user.role === 'league_admin' &&
+              test && (
+                <div className="panel__actions">
+                  <Button variant="secondary" icon="trash" onClick={() => setDialog('delete')}>
+                    Supprimer
+                  </Button>
+                  <Button icon="settings" onClick={() => setDialog('edit')}>
+                    Modifier le test
+                  </Button>
+                </div>
               )
             }
           />
@@ -53,6 +63,25 @@ export default function TestDetail({ user, onLogout, id, tab }) {
           />
           {test && (current === 'baremes' ? <Grids test={test} /> : <Description test={test} />)}
         </>
+      )}
+      {dialog === 'edit' && (
+        <TestFormDialog
+          test={test}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null)
+            reload()
+          }}
+        />
+      )}
+      {dialog === 'delete' && (
+        <DeleteTestDialog
+          test={test}
+          onClose={() => setDialog(null)}
+          onDeleted={() => {
+            window.location.hash = href('tests')
+          }}
+        />
       )}
     </AppShell>
   )

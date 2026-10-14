@@ -1,6 +1,6 @@
 // TESTAFORM backend — JSON API for the React frontend: authentication,
-// dashboard, sessions/participants and the test catalog (read-only for
-// now). The data model is described in database/bibliotheque-donnees.html.
+// dashboard, sessions/participants and the test catalog. The data model
+// is described in database/bibliotheque-donnees.html.
 package main
 
 import (
@@ -52,10 +52,15 @@ func main() {
 	// delegates are limited to their own structure inside the handlers.
 	mux.Handle("/api/sessions", auth.RequireRole(conn, sessions.ListSessions(conn), "league_admin", "delegate_user", "accountant_reader"))
 	mux.Handle("/api/participants", auth.RequireRole(conn, sessions.ListParticipants(conn), "league_admin", "delegate_user", "accountant_reader"))
+	mux.Handle("POST /api/participants", auth.RequireRole(conn, sessions.CreateParticipant(conn), "league_admin", "delegate_user"))
 
 	// Tests and scoring grids: never shown to the accountant (CDC §5.4).
 	mux.Handle("/api/tests", auth.RequireRole(conn, tests.List(conn), "league_admin", "delegate_user"))
 	mux.Handle("/api/tests/{id}", auth.RequireRole(conn, tests.Detail(conn), "league_admin", "delegate_user"))
+	mux.Handle("POST /api/tests", auth.RequireRole(conn, tests.Create(conn), "league_admin"))
+	mux.Handle("PUT /api/tests/{id}", auth.RequireRole(conn, tests.Update(conn), "league_admin"))
+	mux.Handle("DELETE /api/tests/{id}", auth.RequireRole(conn, tests.Delete(conn), "league_admin"))
+	mux.Handle("GET /api/qualities", auth.RequireRole(conn, tests.Qualities(conn), "league_admin"))
 
 	handler := httpx.Chain(mux,
 		httpx.SecurityHeaders,
