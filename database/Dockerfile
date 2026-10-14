@@ -8,6 +8,8 @@ ENV MYSQL_INITDB_COLLATION=utf8mb4_unicode_ci
 # Scripts exécutés au 1er démarrage (volume vide) uniquement, par ordre alphabétique
 COPY schema.sql /docker-entrypoint-initdb.d/01-schema.sql
 COPY seed.sql   /docker-entrypoint-initdb.d/02-seed.sql
+# Données fictives pour le développement : à retirer avant tout déploiement réel
+COPY demo.sql   /docker-entrypoint-initdb.d/03-demo.sql
 
 EXPOSE 3306
 

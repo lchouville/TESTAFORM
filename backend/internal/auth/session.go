@@ -58,17 +58,23 @@ func CreateSession(db *sql.DB, userID string) (string, time.Time, error) {
 
 // UserFromSession returns the active user owning token, or ErrNoSession.
 func UserFromSession(db *sql.DB, token string) (User, error) {
-	var u User
+	var (
+		u       User
+		orgID   sql.NullString
+		orgName sql.NullString
+	)
 	err := db.QueryRow(`
-		SELECT u.id, u.first_name, u.last_name, u.email, r.name
+		SELECT u.id, u.first_name, u.last_name, u.email, r.name, o.id, o.name
 		FROM user_session s
 		JOIN app_user u ON u.id = s.user_id
 		JOIN role r ON r.id = u.role_id
+		LEFT JOIN organization o ON o.id = u.organization_id
 		WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP() AND u.is_active
-	`, hashToken(token)).Scan(&u.ID, &u.FirstName, &u.LastName, &u.Email, &u.Role)
+	`, hashToken(token)).Scan(&u.ID, &u.FirstName, &u.LastName, &u.Email, &u.Role, &orgID, &orgName)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNoSession
 	}
+	u.OrganizationID, u.OrganizationName = orgID.String, orgName.String
 	return u, err
 }
 

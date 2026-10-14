@@ -52,7 +52,7 @@ body{
 }
 
 img{ max-width: 100%; }
-button, input{ font: inherit; }
+button, input, select{ font: inherit; }
 
 #root{ min-height: 100dvh; }
 

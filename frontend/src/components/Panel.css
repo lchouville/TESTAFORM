@@ -25,6 +25,13 @@
 .panel__actions{ display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 
 .page-head{ padding: 16px 18px; }
+.page-head__top{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 .page-head h1{
   font-family: var(--font-title);
   font-weight: 700;
@@ -39,3 +46,7 @@
 }
 
 .panel__body{ padding: 16px 22px; font-size: .875rem; color: var(--text-dim); }
+
+/* lien « voir tout » d'un en-tête de bloc */
+.see-all{ font-size: .8125rem; font-weight: 600; color: var(--red); text-decoration: none; }
+.see-all:hover{ text-decoration: underline; }

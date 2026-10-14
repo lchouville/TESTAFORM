@@ -16,10 +16,13 @@ export default function Panel({ title, actions, children, className = '', as: Ta
   )
 }
 
-export function PageHead({ title, subtitle }) {
+export function PageHead({ title, subtitle, actions }) {
   return (
     <Panel className="page-head" as="div">
-      <h1>{title}</h1>
+      <div className="page-head__top">
+        <h1>{title}</h1>
+        {actions}
+      </div>
       {subtitle && <p>{subtitle}</p>}
     </Panel>
   )

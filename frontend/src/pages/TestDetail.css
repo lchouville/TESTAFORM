@@ -1,0 +1,78 @@
+.back-link{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-decoration: none;
+}
+.back-link svg{ width: 15px; height: 15px; }
+.back-link:hover{ color: var(--red); }
+
+.media-placeholder{
+  margin: 20px 22px;
+  padding: 32px 20px;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  background: var(--surface-muted);
+  text-align: center;
+}
+.media-placeholder svg{ width: 34px; height: 34px; color: var(--text-dim); }
+.media-placeholder__title{ font-size: .844rem; font-weight: 600; }
+.media-placeholder__sub{ font-size: .75rem; color: var(--text-dim); }
+
+.info-grid{ display: grid; grid-template-columns: 1fr; }
+.info-item{ padding: 16px 22px; border-bottom: 1px solid var(--border); }
+.info-item:last-child{ border-bottom: none; }
+.info-item dt{
+  margin-bottom: 6px;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.info-item dd{ font-size: .875rem; font-weight: 600; }
+@media (min-width: 640px){
+  .info-grid{ grid-template-columns: repeat(2, 1fr); }
+  .info-item:nth-child(odd){ border-right: 1px solid var(--border); }
+  .info-item:nth-last-child(-n+2){ border-bottom: none; }
+}
+@media (min-width: 1000px){
+  .info-grid{ grid-template-columns: repeat(4, 1fr); }
+  .info-item{ border-bottom: none; border-right: 1px solid var(--border); }
+  .info-item:last-child{ border-right: none; }
+}
+
+.steps,
+.tips{
+  list-style: none;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: .875rem;
+}
+.steps li,
+.tips li{ display: flex; gap: 14px; align-items: flex-start; }
+.steps__num{
+  flex-shrink: 0;
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  color: var(--red);
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: .8125rem;
+}
+.steps p{ padding-top: 3px; }
+.tips svg{ flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px; color: var(--navy); }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { href } from '../router'
 import { roleLabel } from '../roles'
 import AppHeader from './AppHeader'
 import Backdrop from './Backdrop'
@@ -6,12 +7,14 @@ import Button from './Button'
 import Icon from './Icon'
 import './AppShell.css'
 
-// Menus des maquettes, par rôle. Seul le tableau de bord existe pour
-// l'instant : les autres entrées sont affichées mais désactivées.
+// Menus des maquettes, par rôle. Les entrées dont la page n'existe pas
+// encore sont affichées mais désactivées.
 const MENUS = {
   league_admin: [
     { id: 'dashboard', label: 'Tableau de bord', icon: 'home' },
     { id: 'sessions', label: 'Sessions', icon: 'calendar' },
+    { id: 'participants', label: 'Participants', icon: 'userPlus' },
+    { id: 'tests', label: 'Tests & barèmes', icon: 'clipboard' },
     { id: 'users', label: 'Utilisateurs', icon: 'users' },
     { id: 'roles', label: 'Rôles & permissions', icon: 'shield' },
     { id: 'clubs', label: 'Clubs', icon: 'building' },
@@ -21,12 +24,18 @@ const MENUS = {
     { id: 'dashboard', label: 'Tableau de bord', icon: 'home' },
     { id: 'sessions', label: 'Mes sessions', icon: 'calendar' },
     { id: 'participants', label: 'Participants', icon: 'users' },
+    { id: 'tests', label: 'Tests & barèmes', icon: 'clipboard' },
     { id: 'import', label: 'Importer des participants', icon: 'upload' },
     { id: 'profile', label: 'Mon profil', icon: 'user' },
   ],
+  accountant_reader: [
+    { id: 'dashboard', label: 'Tableau de bord', icon: 'home' },
+    { id: 'sessions', label: 'Sessions', icon: 'calendar' },
+    { id: 'participants', label: 'Participants', icon: 'users' },
+  ],
 }
 const DEFAULT_MENU = [{ id: 'dashboard', label: 'Tableau de bord', icon: 'home' }]
-const AVAILABLE = new Set(['dashboard'])
+const AVAILABLE = new Set(['dashboard', 'sessions', 'participants', 'tests'])
 
 function initials(user) {
   return `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase()
@@ -59,23 +68,25 @@ export default function AppShell({ user, current = 'dashboard', onLogout, childr
           <div className="sidebar__accent" />
           <div className="sidebar__label">Menu</div>
           <nav className="sidebar__menu" aria-label="Menu principal">
-            {menu.map((item) => {
-              const available = AVAILABLE.has(item.id)
-              return (
-                <button
+            {menu.map((item) =>
+              AVAILABLE.has(item.id) ? (
+                <a
                   key={item.id}
-                  type="button"
+                  href={item.id === 'dashboard' ? '#/' : href(item.id)}
                   className={item.id === current ? 'is-active' : undefined}
                   aria-current={item.id === current ? 'page' : undefined}
-                  disabled={!available}
-                  title={available ? undefined : 'Bientôt disponible'}
                   onClick={() => setMenuOpen(false)}
                 >
                   <Icon name={item.icon} />
                   {item.label}
+                </a>
+              ) : (
+                <button key={item.id} type="button" disabled title="Bientôt disponible">
+                  <Icon name={item.icon} />
+                  {item.label}
                 </button>
-              )
-            })}
+              ),
+            )}
           </nav>
 
           <div className="sidebar__footer">

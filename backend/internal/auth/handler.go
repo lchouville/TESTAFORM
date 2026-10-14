@@ -27,6 +27,9 @@ type loginResponse struct {
 	LastName  string `json:"last_name"`
 	Email     string `json:"email"`
 	Role      string `json:"role"`
+
+	// Structure name, shown in page subtitles ("— AC Rouen").
+	Organization string `json:"organization,omitempty"`
 }
 
 // LoginHandler returns an http.HandlerFunc for POST /api/login.
@@ -121,5 +124,7 @@ func toResponse(user User) loginResponse {
 		LastName:  user.LastName,
 		Email:     user.Email,
 		Role:      user.Role,
+
+		Organization: user.OrganizationName,
 	}
 }

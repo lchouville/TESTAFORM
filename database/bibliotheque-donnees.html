@@ -409,7 +409,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-STRUCTURE">STRUCTURE <span class="status-badge status-done" style="margin-left:8px;">implémenté (version minimale)</span></h2>
+  <h2 id="dict-STRUCTURE">STRUCTURE <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -417,13 +417,13 @@
       <tr><td class="champ">nom</td><td class="type">texte</td><td>—</td></tr>
       <tr><td class="champ">type</td><td class="type">enum</td><td>club / entreprise / école / collectivité / association... (§2 — catégorie Événementiel/Groupe/Éducation s'applique à la <strong>session</strong>, pas à la structure — point ouvert, voir Remarques)</td></tr>
       <tr><td class="champ">référent, email_contact, téléphone</td><td class="type">texte</td><td>§14.2</td></tr>
-      <tr><td class="champ">forfait_id</td><td class="type">FK → FORFAIT</td><td><span class="status-badge status-pending">pas encore en base</span> — sera ajouté avec le module comptabilité</td></tr>
-      <tr><td class="champ">droits_export</td><td class="type">booléen</td><td><span class="status-badge status-pending">pas encore en base</span> — §5.2 « si cette option est autorisée »</td></tr>
-      <tr><td class="champ">date_conventionnement</td><td class="type">date</td><td><span class="status-badge status-pending">pas encore en base</span></td></tr>
+      <tr><td class="champ">forfait_id</td><td class="type">FK → FORFAIT</td><td>forfait souscrit (module comptabilité)</td></tr>
+      <tr><td class="champ">droits_export</td><td class="type">booléen</td><td>§5.2 « si cette option est autorisée »</td></tr>
+      <tr><td class="champ">date_conventionnement</td><td class="type">date</td><td>—</td></tr>
     </tbody>
   </table>
 
-  <h2 id="dict-FORFAIT">FORFAIT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§14.1)</h2>
+  <h2 id="dict-FORFAIT">FORFAIT <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§14.1)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -437,7 +437,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-SESSION">SESSION <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§4, §6.2, §7)</h2>
+  <h2 id="dict-SESSION">SESSION <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§4, §6.2, §7)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -453,7 +453,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-GROUPE">GROUPE <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§6.2 étape 5)</h2>
+  <h2 id="dict-GROUPE">GROUPE <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§6.2 étape 5)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -463,7 +463,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-PARTICIPANT">PARTICIPANT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§7.1, §7.2, §16.1)</h2>
+  <h2 id="dict-PARTICIPANT">PARTICIPANT <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§7.1, §7.2, §16.1)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -485,7 +485,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-QUALITE_PHYSIQUE">QUALITE_PHYSIQUE <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <h2 id="dict-QUALITE_PHYSIQUE">QUALITE_PHYSIQUE <span class="tag">🔀 écart</span> <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -498,7 +498,7 @@
   </table>
   <p class="note ecart">Écart volontaire vs CDC §8.1 : le CDC liste 6 qualités fixes (endurance, force, vitesse, coordination, souplesse, adresse). Décision de groupe : table CRUD administrable plutôt qu'enum figé. Seed initial = qualités des maquettes (Force, Souplesse, Équilibre, Endurance, Vitesse, Détente), pas celles du CDC.</p>
 
-  <h2 id="dict-TEST">TEST <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§8.2)</h2>
+  <h2 id="dict-TEST">TEST <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§8.2)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -513,7 +513,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-NIVEAU">NIVEAU <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <h2 id="dict-NIVEAU">NIVEAU <span class="tag">🔀 écart</span> <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -527,7 +527,7 @@
   </table>
   <p class="note ecart">Écart volontaire vs CDC : le CDC/fiche réelle Gassama décrit 4 niveaux fixes (Bougez votre santé / À développer / Entretenir / À maintenir) ; les maquettes en affichent 3 (Bronze/Argent/Or). Décision de groupe : modèle flexible, nombre de niveaux non figé. Seed initial = fusion à 4 niveaux (1→Bronze/Bougez votre santé, 2→Argent/À développer, 3→Or/Entretenir, 4→Platine/À maintenir).</p>
 
-  <h2 id="dict-BAREME">BAREME <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§8.2, §8.3)</h2>
+  <h2 id="dict-BAREME">BAREME <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§8.2, §8.3)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -542,7 +542,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-TRANCHE_AGE">TRANCHE_AGE <span class="tag">🔀 choix de modélisation</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <h2 id="dict-TRANCHE_AGE">TRANCHE_AGE <span class="tag">🔀 choix de modélisation</span> <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -552,7 +552,7 @@
   </table>
   <p class="note ecart">Les 5 tranches officielles étaient décrites comme un enum répété (TEST, BAREME, LABEL_AGE_AFFICHAGE). Pour le MCD, elles deviennent une entité de référence : TEST « s'applique à » 1 à n tranches (table de jointure), BAREME et LABEL_AGE_AFFICHAGE y sont rattachés par clé étrangère. Les valeurs ne changent pas.</p>
 
-  <h2 id="dict-LABEL_AGE_AFFICHAGE">LABEL_AGE_AFFICHAGE <span class="tag">🔀 écart</span> <span class="status-badge status-pending" style="margin-left:8px;">à venir</span></h2>
+  <h2 id="dict-LABEL_AGE_AFFICHAGE">LABEL_AGE_AFFICHAGE <span class="tag">🔀 écart</span> <span class="status-badge status-done" style="margin-left:8px;">implémenté</span></h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -564,7 +564,7 @@
   </table>
   <p class="note ecart">Les maquettes utilisent des catégories club (U14, U16) qui ne correspondent pas directement aux 5 tranches CDC. Décision : les 5 tranches CDC restent la seule référence pour les seuils de BAREME ; les labels club sont une couche d'affichage pure.</p>
 
-  <h2 id="dict-RESULTAT">RESULTAT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§7.3, §8, §10.1)</h2>
+  <h2 id="dict-RESULTAT">RESULTAT <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§7.3, §8, §10.1)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -582,7 +582,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-FICHE_RESULTAT">FICHE_RESULTAT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§10)</h2>
+  <h2 id="dict-FICHE_RESULTAT">FICHE_RESULTAT <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§10)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -598,7 +598,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-FACTURE">FACTURE <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§14.2, §14.3)</h2>
+  <h2 id="dict-FACTURE">FACTURE <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§14.2, §14.3)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -611,7 +611,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-CONSENTEMENT">CONSENTEMENT <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§12, §16.2)</h2>
+  <h2 id="dict-CONSENTEMENT">CONSENTEMENT <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§12, §16.2)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -623,7 +623,7 @@
     </tbody>
   </table>
 
-  <h2 id="dict-JOURNAL_ACTION">JOURNAL_ACTION <span class="status-badge status-pending" style="margin-left:8px;">à venir</span> (§16.3, traçabilité)</h2>
+  <h2 id="dict-JOURNAL_ACTION">JOURNAL_ACTION <span class="status-badge status-done" style="margin-left:8px;">implémenté</span> (§16.3, traçabilité)</h2>
   <table>
     <thead><tr><th>Champ</th><th>Type</th><th>Notes</th></tr></thead>
     <tbody>
@@ -666,6 +666,7 @@
    Noms physiques : ceux de database/schema.sql pour les tables existantes,
    proposition dans la même convention (anglais) pour les autres.
    status : done = dans schema.sql, partial = en partie, todo = à venir.
+   Toutes les tables sont dans schema.sql depuis le 14/10/2026.
    ========================================================================== */
 var UUID = { t: 'CHAR(36)', def: '(UUID())' };
 function id(){ return { n: 'id', p: 'id', t: UUID.t, def: UUID.def, pk: true, nn: true }; }
@@ -677,18 +678,18 @@ var ENTITIES = [
       { n: 'nom', p: 'name', t: 'VARCHAR(50)', nn: true, uq: true },
       { n: 'description', p: 'description', t: 'VARCHAR(255)' } ] },
 
-  { id: 'STRUCTURE', table: 'organization', status: 'partial', ref: 'CDC §2, §14.2',
-    desc: "Club, entreprise, école… qui organise des sessions. Version minimale en base : forfait, droits d'export et date de conventionnement arrivent avec le module comptabilité.",
+  { id: 'STRUCTURE', table: 'organization', status: 'done', ref: 'CDC §2, §14.2',
+    desc: "Club, entreprise, école… qui organise des sessions.",
     attrs: [ id(),
       { n: 'nom', p: 'name', t: 'VARCHAR(150)', nn: true },
       { n: 'type', p: 'type', t: "ENUM('club','company','school','local_authority','association','other')" },
       { n: 'référent', p: 'contact_name', t: 'VARCHAR(150)' },
       { n: 'email_contact', p: 'contact_email', t: 'VARCHAR(150)' },
       { n: 'téléphone', p: 'phone', t: 'VARCHAR(30)' },
-      { n: 'droits_export', p: 'export_allowed', t: 'BOOLEAN', nn: true, def: 'FALSE', todo: true },
-      { n: 'date_conventionnement', p: 'agreement_date', t: 'DATE', todo: true } ] },
+      { n: 'droits_export', p: 'export_allowed', t: 'BOOLEAN', nn: true, def: 'FALSE' },
+      { n: 'date_conventionnement', p: 'agreement_date', t: 'DATE' } ] },
 
-  { id: 'FORFAIT', table: 'plan', status: 'todo', ref: 'CDC §14.1',
+  { id: 'FORFAIT', table: 'plan', status: 'done', ref: 'CDC §14.1',
     attrs: [ id(),
       { n: 'nom', p: 'name', t: 'VARCHAR(100)', nn: true },
       { n: 'période_validité_début', p: 'valid_from', t: 'DATE', nn: true },
@@ -718,7 +719,7 @@ var ENTITIES = [
       { n: 'expire_le', p: 'expires_at', t: 'DATETIME', nn: true } ],
     indexes: [ { name: 'idx_user_session_user', cols: ['user_id'] }, { name: 'idx_user_session_expires', cols: ['expires_at'] } ] },
 
-  { id: 'SESSION', table: 'test_session', status: 'todo', ref: 'CDC §4, §6.2, §7',
+  { id: 'SESSION', table: 'test_session', status: 'done', ref: 'CDC §4, §6.2, §7',
     desc: "Session de tests. « test_session » pour ne pas la confondre avec la session de connexion (user_session).",
     attrs: [ id(),
       { n: 'nom', p: 'name', t: 'VARCHAR(150)', nn: true },
@@ -730,11 +731,11 @@ var ENTITIES = [
       { n: 'saisie_participants_active', p: 'participant_entry_enabled', t: 'BOOLEAN', nn: true, def: 'FALSE' } ],
     indexes: [ { name: 'idx_test_session_date', cols: ['session_date'] } ] },
 
-  { id: 'GROUPE', table: 'participant_group', status: 'todo', ref: 'CDC §6.2 étape 5',
+  { id: 'GROUPE', table: 'participant_group', status: 'done', ref: 'CDC §6.2 étape 5',
     desc: "Classe, équipe… « participant_group » car GROUP est réservé en SQL.",
     attrs: [ id(), { n: 'nom', p: 'name', t: 'VARCHAR(100)', nn: true } ] },
 
-  { id: 'PARTICIPANT', table: 'participant', status: 'todo', ref: 'CDC §7.1, §7.2, §16.1',
+  { id: 'PARTICIPANT', table: 'participant', status: 'done', ref: 'CDC §7.1, §7.2, §16.1',
     desc: "Personne testée, sans compte classique : accès par lien/QR sécurisé par un jeton unique (stocké haché, comme les sessions).",
     attrs: [ id(),
       { n: 'nom', p: 'last_name', t: 'VARCHAR(100)', nn: true },
@@ -753,7 +754,7 @@ var ENTITIES = [
       { n: 'token_accès', p: 'access_token_hash', t: 'CHAR(64)', nn: true, uq: true, note: 'hash du jeton du lien/QR' },
       { n: 'origine_saisie', p: 'entry_source', t: "ENUM('excel_import','manual','participant_form')", nn: true } ] },
 
-  { id: 'QUALITE_PHYSIQUE', table: 'physical_quality', status: 'todo', ecart: true, ref: 'CDC §8.1',
+  { id: 'QUALITE_PHYSIQUE', table: 'physical_quality', status: 'done', ecart: true, ref: 'CDC §8.1',
     desc: "Écart volontaire : table administrable plutôt qu'enum figé.",
     attrs: [ id(),
       { n: 'nom', p: 'name', t: 'VARCHAR(100)', nn: true, uq: true },
@@ -761,7 +762,7 @@ var ENTITIES = [
       { n: 'ordre', p: 'display_order', t: 'INT', nn: true, def: '0' },
       { n: 'actif', p: 'is_active', t: 'BOOLEAN', nn: true, def: 'TRUE' } ] },
 
-  { id: 'TEST', table: 'physical_test', status: 'todo', ref: 'CDC §8.2, §9',
+  { id: 'TEST', table: 'physical_test', status: 'done', ref: 'CDC §8.2, §9',
     attrs: [ id(),
       { n: 'nom', p: 'name', t: 'VARCHAR(150)', nn: true },
       { n: 'description', p: 'description', t: 'TEXT' },
@@ -772,14 +773,14 @@ var ENTITIES = [
       { n: 'vidéo_url', p: 'video_url', t: 'VARCHAR(500)' },
       { n: 'optionnel', p: 'is_optional', t: 'BOOLEAN', nn: true, def: 'FALSE', note: 'hypothèse à vérifier' } ] },
 
-  { id: 'TRANCHE_AGE', table: 'age_band', status: 'todo', ecart: true, ref: 'CDC §8.2',
+  { id: 'TRANCHE_AGE', table: 'age_band', status: 'done', ecart: true, ref: 'CDC §8.2',
     desc: "Choix de modélisation : les 5 tranches officielles (6-10, 11-18, 19-39, 40-65, 65+) deviennent une table de référence au lieu d'un enum répété, pour porter l'association n,n « s'appliquer à » avec TEST.",
     attrs: [
       { n: 'code', p: 'code', t: 'VARCHAR(5)', pk: true, nn: true },
       { n: 'âge_min', p: 'age_min', t: 'TINYINT UNSIGNED', nn: true },
       { n: 'âge_max', p: 'age_max', t: 'TINYINT UNSIGNED', note: 'NULL pour 65+' } ] },
 
-  { id: 'NIVEAU', table: 'level', status: 'todo', ecart: true, ref: 'fiche réelle + maquettes',
+  { id: 'NIVEAU', table: 'level', status: 'done', ecart: true, ref: 'fiche réelle + maquettes',
     desc: "Écart volontaire : nombre de niveaux non figé (seed à 4 niveaux).",
     attrs: [ id(),
       { n: 'ordre', p: 'level_order', t: 'TINYINT UNSIGNED', nn: true, uq: true, note: '1 = le plus faible ; « rank » est réservé en MySQL 8' },
@@ -788,7 +789,7 @@ var ENTITIES = [
       { n: 'couleur', p: 'color', t: 'CHAR(7)' },
       { n: 'actif', p: 'is_active', t: 'BOOLEAN', nn: true, def: 'TRUE' } ] },
 
-  { id: 'BAREME', table: 'scoring_grid', status: 'todo', ref: 'CDC §8.2, §8.3',
+  { id: 'BAREME', table: 'scoring_grid', status: 'done', ref: 'CDC §8.2, §8.3',
     desc: "Un seuil par (test, tranche d'âge, sexe, niveau).",
     attrs: [ id(),
       { n: 'sexe', p: 'sex', t: "ENUM('F','M')", nn: true },
@@ -797,14 +798,14 @@ var ENTITIES = [
       { n: 'recommandations', p: 'recommendations', t: 'TEXT' } ],
     indexes: [ { name: 'uq_scoring_grid', cols: ['test_id', 'age_band_code', 'sex', 'level_id'], unique: true } ] },
 
-  { id: 'LABEL_AGE_AFFICHAGE', table: 'age_display_label', status: 'todo', ecart: true, ref: 'maquettes',
+  { id: 'LABEL_AGE_AFFICHAGE', table: 'age_display_label', status: 'done', ecart: true, ref: 'maquettes',
     desc: "Labels club (U14, U16…) : affichage uniquement, ne redéfinit jamais les seuils.",
     attrs: [ id(),
       { n: 'label', p: 'label', t: 'VARCHAR(20)', nn: true, uq: true },
       { n: 'âge_min', p: 'age_min', t: 'TINYINT UNSIGNED', nn: true },
       { n: 'âge_max', p: 'age_max', t: 'TINYINT UNSIGNED', nn: true } ] },
 
-  { id: 'RESULTAT', table: 'result', status: 'todo', ref: 'CDC §7.3, §8, §10.1',
+  { id: 'RESULTAT', table: 'result', status: 'done', ref: 'CDC §7.3, §8, §10.1',
     attrs: [ id(),
       { n: 'performance', p: 'performance', t: 'DECIMAL(10,2)', nn: true },
       { n: 'potentiel_progrès', p: 'progress_potential', t: "ENUM('essential','necessary','possible','reached')" },
@@ -815,7 +816,7 @@ var ENTITIES = [
     extraFks: [ { n: 'session_id', p: 'session_id', ref: 'SESSION', nn: true, del: 'CASCADE', denorm: true } ],
     indexes: [ { name: 'uq_result_participant_test', cols: ['participant_id', 'test_id'], unique: true } ] },
 
-  { id: 'FICHE_RESULTAT', table: 'result_sheet', status: 'todo', ref: 'CDC §10',
+  { id: 'FICHE_RESULTAT', table: 'result_sheet', status: 'done', ref: 'CDC §10',
     attrs: [ id(),
       { n: 'date_génération', p: 'generated_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' },
       { n: 'synthèse_globale', p: 'summary', t: 'TEXT', note: 'formule encore à acter avec la Ligue' },
@@ -826,7 +827,7 @@ var ENTITIES = [
       { n: 'envoyé_le', p: 'sent_at', t: 'DATETIME' } ],
     extraFks: [ { n: 'session_id', p: 'session_id', ref: 'SESSION', nn: true, del: 'CASCADE', denorm: true } ] },
 
-  { id: 'FACTURE', table: 'invoice', status: 'todo', ref: 'CDC §14.2, §14.3',
+  { id: 'FACTURE', table: 'invoice', status: 'done', ref: 'CDC §14.2, §14.3',
     attrs: [ id(),
       { n: 'période_début', p: 'period_start', t: 'DATE', nn: true },
       { n: 'période_fin', p: 'period_end', t: 'DATE', nn: true },
@@ -835,13 +836,13 @@ var ENTITIES = [
       { n: 'montant_estimé', p: 'estimated_amount', t: 'DECIMAL(10,2)', nn: true, def: '0' },
       { n: 'statut', p: 'status', t: "ENUM('not_invoiced','to_invoice','sent','paid','reminder_due','cancelled')", nn: true, def: "'not_invoiced'" } ] },
 
-  { id: 'CONSENTEMENT', table: 'consent', status: 'todo', ref: 'CDC §12, §16.2',
+  { id: 'CONSENTEMENT', table: 'consent', status: 'done', ref: 'CDC §12, §16.2',
     attrs: [ id(),
       { n: 'type', p: 'consent_type', t: "ENUM('result','newsletter')", nn: true },
       { n: 'accepté', p: 'accepted', t: 'BOOLEAN', nn: true },
       { n: 'date', p: 'consented_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' } ] },
 
-  { id: 'JOURNAL_ACTION', table: 'action_log', status: 'todo', ref: 'CDC §16.3',
+  { id: 'JOURNAL_ACTION', table: 'action_log', status: 'done', ref: 'CDC §16.3',
     attrs: [ id(),
       { n: 'action', p: 'action', t: "ENUM('login','session_created','participants_imported','result_validated','export','email_sent','accounting_change','test_grid_change')", nn: true },
       { n: 'détail', p: 'detail', t: 'JSON' },
@@ -853,55 +854,55 @@ var ENTITIES = [
    fk : clé étrangère portée par l'entité `in` (côté x,1).
    join : table de jointure (associations n,n). */
 var ASSOCS = [
-  { id: 'souscrire', verb: 'souscrire', status: 'todo', a: { e: 'STRUCTURE', c: '0,1' }, b: { e: 'FORFAIT', c: '0,n' },
-    fk: { in: 'STRUCTURE', n: 'forfait_id', p: 'plan_id', del: 'SET NULL', todo: true } },
+  { id: 'souscrire', verb: 'souscrire', status: 'done', a: { e: 'STRUCTURE', c: '0,1' }, b: { e: 'FORFAIT', c: '0,n' },
+    fk: { in: 'STRUCTURE', n: 'forfait_id', p: 'plan_id', del: 'SET NULL' } },
   { id: 'employer', verb: 'employer', status: 'done', a: { e: 'UTILISATEUR', c: '0,1' }, b: { e: 'STRUCTURE', c: '0,n' },
     fk: { in: 'UTILISATEUR', n: 'structure_id', p: 'organization_id', del: 'SET NULL' } },
   { id: 'avoir', verb: 'avoir', status: 'done', a: { e: 'UTILISATEUR', c: '1,1' }, b: { e: 'ROLE', c: '0,n' },
     fk: { in: 'UTILISATEUR', n: 'role_id', p: 'role_id', nn: true, del: 'RESTRICT' } },
   { id: 'ouvrir', verb: 'ouvrir', status: 'done', tech: true, a: { e: 'SESSION_CONNEXION', c: '1,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
     fk: { in: 'SESSION_CONNEXION', n: 'utilisateur_id', p: 'user_id', nn: true, del: 'CASCADE' } },
-  { id: 'organiser', verb: 'organiser', status: 'todo', a: { e: 'SESSION', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
+  { id: 'organiser', verb: 'organiser', status: 'done', a: { e: 'SESSION', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
     fk: { in: 'SESSION', n: 'structure_id', p: 'organization_id', nn: true, del: 'RESTRICT' } },
-  { id: 'contenir', verb: 'contenir', status: 'todo', a: { e: 'GROUPE', c: '1,1' }, b: { e: 'SESSION', c: '0,n' },
+  { id: 'contenir', verb: 'contenir', status: 'done', a: { e: 'GROUPE', c: '1,1' }, b: { e: 'SESSION', c: '0,n' },
     fk: { in: 'GROUPE', n: 'session_id', p: 'session_id', nn: true, del: 'CASCADE' } },
-  { id: 'ouvrir_saisie', verb: 'ouvrir la saisie', status: 'todo', a: { e: 'SESSION', c: '0,n' }, b: { e: 'GROUPE', c: '0,n' },
+  { id: 'ouvrir_saisie', verb: 'ouvrir la saisie', status: 'done', a: { e: 'SESSION', c: '0,n' }, b: { e: 'GROUPE', c: '0,n' },
     join: { id: 'SAISIE_GROUPE', table: 'session_entry_group', cols: [ { n: 'session_id', p: 'session_id' }, { n: 'groupe_id', p: 'group_id' } ] },
     note: "§7.3 « ouverte à tous ou uniquement à certains groupes »" },
-  { id: 'concerner', verb: 'concerner', status: 'todo', a: { e: 'PARTICIPANT', c: '1,1' }, b: { e: 'SESSION', c: '0,n' },
+  { id: 'concerner', verb: 'concerner', status: 'done', a: { e: 'PARTICIPANT', c: '1,1' }, b: { e: 'SESSION', c: '0,n' },
     fk: { in: 'PARTICIPANT', n: 'session_id', p: 'session_id', nn: true, del: 'CASCADE' } },
-  { id: 'regrouper', verb: 'regrouper', status: 'todo', a: { e: 'PARTICIPANT', c: '0,1' }, b: { e: 'GROUPE', c: '0,n' },
+  { id: 'regrouper', verb: 'regrouper', status: 'done', a: { e: 'PARTICIPANT', c: '0,1' }, b: { e: 'GROUPE', c: '0,n' },
     fk: { in: 'PARTICIPANT', n: 'groupe_id', p: 'group_id', del: 'SET NULL' } },
-  { id: 'limiter_saisie', verb: 'limiter la saisie', status: 'todo', a: { e: 'SESSION', c: '0,n' }, b: { e: 'TEST', c: '0,n' },
+  { id: 'limiter_saisie', verb: 'limiter la saisie', status: 'done', a: { e: 'SESSION', c: '0,n' }, b: { e: 'TEST', c: '0,n' },
     join: { id: 'SAISIE_TEST', table: 'session_entry_test', cols: [ { n: 'session_id', p: 'session_id' }, { n: 'test_id', p: 'test_id' } ] },
     note: "§7.3 « limitée à certains tests »" },
-  { id: 'qualifier', verb: 'qualifier', status: 'todo', a: { e: 'TEST', c: '1,1' }, b: { e: 'QUALITE_PHYSIQUE', c: '0,n' },
+  { id: 'qualifier', verb: 'qualifier', status: 'done', a: { e: 'TEST', c: '1,1' }, b: { e: 'QUALITE_PHYSIQUE', c: '0,n' },
     fk: { in: 'TEST', n: 'qualite_physique_id', p: 'physical_quality_id', nn: true, del: 'RESTRICT' } },
-  { id: 'appliquer', verb: "s'appliquer à", status: 'todo', a: { e: 'TEST', c: '1,n' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
+  { id: 'appliquer', verb: "s'appliquer à", status: 'done', a: { e: 'TEST', c: '1,n' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
     join: { id: 'TEST_TRANCHE', table: 'test_age_band', cols: [ { n: 'test_id', p: 'test_id' }, { n: 'tranche_code', p: 'age_band_code' } ] } },
-  { id: 'posseder', verb: 'posséder', status: 'todo', a: { e: 'BAREME', c: '1,1' }, b: { e: 'TEST', c: '0,n' },
+  { id: 'posseder', verb: 'posséder', status: 'done', a: { e: 'BAREME', c: '1,1' }, b: { e: 'TEST', c: '0,n' },
     fk: { in: 'BAREME', n: 'test_id', p: 'test_id', nn: true, del: 'CASCADE' } },
-  { id: 'noter', verb: 'noter', status: 'todo', a: { e: 'BAREME', c: '1,1' }, b: { e: 'NIVEAU', c: '0,n' },
+  { id: 'noter', verb: 'noter', status: 'done', a: { e: 'BAREME', c: '1,1' }, b: { e: 'NIVEAU', c: '0,n' },
     fk: { in: 'BAREME', n: 'niveau_id', p: 'level_id', nn: true, del: 'RESTRICT' } },
-  { id: 'cibler', verb: 'cibler', status: 'todo', a: { e: 'BAREME', c: '1,1' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
+  { id: 'cibler', verb: 'cibler', status: 'done', a: { e: 'BAREME', c: '1,1' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
     fk: { in: 'BAREME', n: 'tranche_code', p: 'age_band_code', nn: true, del: 'RESTRICT' } },
-  { id: 'rattacher', verb: 'rattacher', status: 'todo', a: { e: 'LABEL_AGE_AFFICHAGE', c: '1,1' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
+  { id: 'rattacher', verb: 'rattacher', status: 'done', a: { e: 'LABEL_AGE_AFFICHAGE', c: '1,1' }, b: { e: 'TRANCHE_AGE', c: '0,n' },
     fk: { in: 'LABEL_AGE_AFFICHAGE', n: 'tranche_code', p: 'age_band_code', nn: true, del: 'RESTRICT' } },
-  { id: 'obtenir', verb: 'obtenir', status: 'todo', a: { e: 'RESULTAT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,n' },
+  { id: 'obtenir', verb: 'obtenir', status: 'done', a: { e: 'RESULTAT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,n' },
     fk: { in: 'RESULTAT', n: 'participant_id', p: 'participant_id', nn: true, del: 'CASCADE' } },
-  { id: 'mesurer', verb: 'mesurer', status: 'todo', a: { e: 'RESULTAT', c: '1,1' }, b: { e: 'TEST', c: '0,n' },
+  { id: 'mesurer', verb: 'mesurer', status: 'done', a: { e: 'RESULTAT', c: '1,1' }, b: { e: 'TEST', c: '0,n' },
     fk: { in: 'RESULTAT', n: 'test_id', p: 'test_id', nn: true, del: 'RESTRICT' } },
-  { id: 'situer', verb: 'situer', status: 'todo', a: { e: 'RESULTAT', c: '0,1' }, b: { e: 'NIVEAU', c: '0,n' },
+  { id: 'situer', verb: 'situer', status: 'done', a: { e: 'RESULTAT', c: '0,1' }, b: { e: 'NIVEAU', c: '0,n' },
     fk: { in: 'RESULTAT', n: 'niveau_obtenu_id', p: 'level_id', del: 'SET NULL' }, note: 'niveau obtenu, calculé via le barème' },
-  { id: 'valider', verb: 'valider', status: 'todo', a: { e: 'RESULTAT', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
+  { id: 'valider', verb: 'valider', status: 'done', a: { e: 'RESULTAT', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
     fk: { in: 'RESULTAT', n: 'validé_par_id', p: 'validated_by_id', del: 'SET NULL' } },
-  { id: 'generer', verb: 'générer', status: 'todo', a: { e: 'FICHE_RESULTAT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,1' },
+  { id: 'generer', verb: 'générer', status: 'done', a: { e: 'FICHE_RESULTAT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,1' },
     fk: { in: 'FICHE_RESULTAT', n: 'participant_id', p: 'participant_id', nn: true, uq: true, del: 'CASCADE' } },
-  { id: 'donner', verb: 'donner', status: 'todo', a: { e: 'CONSENTEMENT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,n' },
+  { id: 'donner', verb: 'donner', status: 'done', a: { e: 'CONSENTEMENT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,n' },
     fk: { in: 'CONSENTEMENT', n: 'participant_id', p: 'participant_id', nn: true, del: 'CASCADE' } },
-  { id: 'recevoir', verb: 'recevoir', status: 'todo', a: { e: 'FACTURE', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
+  { id: 'recevoir', verb: 'recevoir', status: 'done', a: { e: 'FACTURE', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
     fk: { in: 'FACTURE', n: 'structure_id', p: 'organization_id', nn: true, del: 'RESTRICT' } },
-  { id: 'tracer', verb: 'tracer', status: 'todo', a: { e: 'JOURNAL_ACTION', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
+  { id: 'tracer', verb: 'tracer', status: 'done', a: { e: 'JOURNAL_ACTION', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
     fk: { in: 'JOURNAL_ACTION', n: 'utilisateur_id', p: 'user_id', del: 'SET NULL' }, note: 'NULL si action système' }
 ];
 
@@ -1012,9 +1013,8 @@ function fullDdl(){
     out.push(t);
   }
   TABLES.forEach(visit);
-  return '-- TESTAFORM / BVAN — MPD cible (MySQL 8), généré depuis la bibliothèque de données.\n' +
-    '-- Déjà dans database/schema.sql : role, organization (partiel), app_user, user_session.\n' +
-    '-- Les lignes marquées « à venir » ne sont pas encore en base.\n\n' +
+  return '-- TESTAFORM / BVAN — MPD (MySQL 8), généré depuis la bibliothèque de données.\n' +
+    '-- Identique à database/schema.sql : modifier le modèle ici, puis régénérer schema.sql.\n\n' +
     'SET NAMES utf8mb4;\n\n' + out.map(ddl).join('\n\n') + '\n';
 }
 

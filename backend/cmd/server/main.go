@@ -1,6 +1,6 @@
-// TESTAFORM backend — minimal server exposing the login endpoint.
-// Next increments: session/JWT handling, the rest of the API as the
-// data model grows (see database/bibliotheque-donnees.html).
+// TESTAFORM backend — JSON API for the React frontend: authentication,
+// dashboard, sessions/participants and the test catalog (read-only for
+// now). The data model is described in database/bibliotheque-donnees.html.
 package main
 
 import (
@@ -12,6 +12,8 @@ import (
 	"github.com/lchouville/testaform/backend/internal/dashboard"
 	"github.com/lchouville/testaform/backend/internal/db"
 	"github.com/lchouville/testaform/backend/internal/httpx"
+	"github.com/lchouville/testaform/backend/internal/sessions"
+	"github.com/lchouville/testaform/backend/internal/tests"
 )
 
 func main() {
@@ -44,7 +46,16 @@ func main() {
 	mux.Handle("/api/login", auth.LoginHandler(conn, cookies))
 	mux.Handle("/api/logout", auth.LogoutHandler(conn, cookies))
 	mux.Handle("/api/me", auth.RequireSession(conn, auth.MeHandler()))
-	mux.Handle("/api/dashboard", auth.RequireRole(conn, dashboard.Handler(conn), "league_admin"))
+	mux.Handle("/api/dashboard", auth.RequireRole(conn, dashboard.Handler(conn), "league_admin", "delegate_user"))
+
+	// Sessions and participants: the accountant may consult them (CDC §5.4),
+	// delegates are limited to their own structure inside the handlers.
+	mux.Handle("/api/sessions", auth.RequireRole(conn, sessions.ListSessions(conn), "league_admin", "delegate_user", "accountant_reader"))
+	mux.Handle("/api/participants", auth.RequireRole(conn, sessions.ListParticipants(conn), "league_admin", "delegate_user", "accountant_reader"))
+
+	// Tests and scoring grids: never shown to the accountant (CDC §5.4).
+	mux.Handle("/api/tests", auth.RequireRole(conn, tests.List(conn), "league_admin", "delegate_user"))
+	mux.Handle("/api/tests/{id}", auth.RequireRole(conn, tests.Detail(conn), "league_admin", "delegate_user"))
 
 	handler := httpx.Chain(mux,
 		httpx.SecurityHeaders,
