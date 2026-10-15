@@ -10,8 +10,9 @@ export function ItemGrid({ children, empty }) {
 }
 
 // Carte : titre (+ badge), sous-ligne, statut à droite. Avec `href`, toute
-// la carte est un lien (icône « voir » en bout de ligne).
-export default function ItemCard({ title, tag, sub, status, href }) {
+// la carte est un lien (icône « voir » en bout de ligne) ; sinon `actions`
+// ajoute des boutons en bout de ligne (modifier, supprimer…).
+export default function ItemCard({ title, tag, sub, status, href, actions }) {
   const content = (
     <>
       <div className="item-card__main">
@@ -22,6 +23,7 @@ export default function ItemCard({ title, tag, sub, status, href }) {
       </div>
       <div className="item-card__meta">
         {status}
+        {actions}
         {href && (
           <span className="item-card__go" aria-hidden="true">
             <Icon name="eye" />

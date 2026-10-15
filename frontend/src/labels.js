@@ -50,3 +50,10 @@ export function formatDate(iso) {
 export function formatNumber(value) {
   return Number(value).toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 }
+
+/** Options de filtre des tranches d'âge présentes ('6-10', '11-18'…), dans l'ordre des âges. */
+export function ageBandOptions(codes) {
+  return [...new Set(codes)]
+    .sort((a, b) => parseInt(a) - parseInt(b))
+    .map((code) => ({ value: code, label: `${code} ans` }))
+}

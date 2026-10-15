@@ -29,3 +29,23 @@ export function updateTest(id, test) {
 export function deleteTest(id) {
   return apiFetch(`/api/tests/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
+
+/** GET /api/grid-options : niveaux et tranches d'âge proposés pour une règle de barème. */
+export function fetchGridOptions() {
+  return apiFetch('/api/grid-options')
+}
+
+/** POST /api/tests/{id}/grids : ajout d'une règle de barème (admin Ligue). */
+export function createGrid(testId, grid) {
+  return apiFetch(`/api/tests/${encodeURIComponent(testId)}/grids`, { method: 'POST', body: grid })
+}
+
+/** PUT /api/grids/{id} : modification d'une règle de barème (admin Ligue). */
+export function updateGrid(id, grid) {
+  return apiFetch(`/api/grids/${encodeURIComponent(id)}`, { method: 'PUT', body: grid })
+}
+
+/** DELETE /api/grids/{id} : suppression d'une règle de barème (admin Ligue). */
+export function deleteGrid(id) {
+  return apiFetch(`/api/grids/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}

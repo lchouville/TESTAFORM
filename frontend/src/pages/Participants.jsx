@@ -1,30 +1,42 @@
 import { useState } from 'react'
-import { fetchParticipants } from '../api/sessions'
+import { deleteParticipant, fetchParticipants } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import AppShell from '../components/AppShell'
 import Button from '../components/Button'
+import ConfirmDialog from '../components/ConfirmDialog'
 import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
 import { AgeBadge, ParticipantStatus } from '../components/ParticipantBadges'
-import { PARTICIPANT_STATUS } from '../labels'
-import NewParticipantDialog from './NewParticipantDialog'
+import { ageBandOptions, PARTICIPANT_STATUS } from '../labels'
+import ParticipantFormDialog from './ParticipantFormDialog'
 
 const STATUS_OPTIONS = Object.entries(PARTICIPANT_STATUS).map(([value, s]) => ({ value, label: s.label }))
 
 export default function Participants({ user, onLogout }) {
   const { data, error, reload } = useApi(fetchParticipants)
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState('')
-  const [creating, setCreating] = useState(false)
+  const [status, setStatus] = useState([])
+  const [ageBand, setAgeBand] = useState([])
+  // null, { mode: 'create' }, { mode: 'edit', participant } ou { mode: 'delete', participant }
+  const [dialog, setDialog] = useState(null)
+  const canEdit = user.role !== 'accountant_reader'
+  const closeAndReload = () => {
+    setDialog(null)
+    reload()
+  }
 
   const q = query.trim().toLowerCase()
   const participants = (data ?? []).filter(
     (p) =>
-      (!status || (status === 'tested') === p.tested) &&
+      (!status.length || status.includes(p.tested ? 'tested' : 'pending')) &&
+      (!ageBand.length || ageBand.includes(p.age_band || 'none')) &&
       (!q || `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) || p.session.toLowerCase().includes(q)),
   )
+  // Les moins de 6 ans n'ont pas de tranche (age_band vide).
+  const ageBands = ageBandOptions((data ?? []).map((p) => p.age_band).filter(Boolean))
+  if (data?.some((p) => !p.age_band)) ageBands.unshift({ value: 'none', label: 'Moins de 6 ans' })
 
   return (
     <AppShell user={user} current="participants" onLogout={onLogout}>
@@ -44,8 +56,9 @@ export default function Participants({ user, onLogout }) {
             actions={
               <>
                 <FilterSelect label="Statut" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
-                {user.role !== 'accountant_reader' && (
-                  <Button icon="plus" onClick={() => setCreating(true)}>
+                <FilterSelect label="Âge" value={ageBand} onChange={setAgeBand} options={ageBands} />
+                {canEdit && (
+                  <Button icon="plus" onClick={() => setDialog({ mode: 'create' })}>
                     Nouveau participant
                   </Button>
                 )}
@@ -63,20 +76,47 @@ export default function Participants({ user, onLogout }) {
                 tag={<AgeBadge participant={p} />}
                 sub={p.session}
                 status={<ParticipantStatus tested={p.tested} />}
+                actions={
+                  canEdit && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        icon="edit"
+                        aria-label={`Modifier ${p.first_name} ${p.last_name}`}
+                        onClick={() => setDialog({ mode: 'edit', participant: p })}
+                      />
+                      <Button
+                        variant="ghost"
+                        icon="trash"
+                        aria-label={`Supprimer ${p.first_name} ${p.last_name}`}
+                        onClick={() => setDialog({ mode: 'delete', participant: p })}
+                      />
+                    </>
+                  )
+                }
               />
             ))}
           </ItemGrid>
           {data && <ListCount count={participants.length} singular="participant" plural="participants" />}
         </Panel>
       )}
-      {creating && (
-        <NewParticipantDialog
-          onClose={() => setCreating(false)}
-          onCreated={() => {
-            setCreating(false)
-            reload()
-          }}
+      {(dialog?.mode === 'create' || dialog?.mode === 'edit') && (
+        <ParticipantFormDialog
+          participantId={dialog.participant?.id}
+          onClose={() => setDialog(null)}
+          onSaved={closeAndReload}
         />
+      )}
+      {dialog?.mode === 'delete' && (
+        <ConfirmDialog
+          title="Supprimer le participant"
+          onConfirm={() => deleteParticipant(dialog.participant.id)}
+          onClose={() => setDialog(null)}
+          onDone={closeAndReload}
+        >
+          Supprimer définitivement {dialog.participant.first_name} {dialog.participant.last_name}
+          {dialog.participant.tested && ' ainsi que ses résultats'} ? Cette action est irréversible.
+        </ConfirmDialog>
       )}
     </AppShell>
   )

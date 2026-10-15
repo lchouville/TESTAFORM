@@ -1,7 +1,7 @@
 .list-toolbar{ justify-content: space-between; }
 
 .search-box,
-.filter-select{
+.filter-select summary{
   display: flex;
   align-items: center;
   gap: 8px;
@@ -12,12 +12,12 @@
 }
 .search-box{ flex: 1 1 200px; min-width: 180px; max-width: 340px; }
 .search-box svg,
-.filter-select svg{ width: 14px; height: 14px; color: var(--text-dim); flex-shrink: 0; }
+.filter-select summary svg{ width: 14px; height: 14px; color: var(--text-dim); flex-shrink: 0; }
 .search-box:focus-within,
-.filter-select:focus-within{ border-color: var(--blue); }
+.filter-select summary:focus-visible,
+.filter-select[open] summary{ border-color: var(--blue); outline: none; }
 
-.search-box input,
-.filter-select select{
+.search-box input{
   border: none;
   background: transparent;
   outline: none;
@@ -25,7 +25,54 @@
   color: var(--text);
 }
 .search-box input{ width: 100%; }
-.filter-select select{ font-weight: 500; cursor: pointer; }
+.filter-select{ position: relative; }
+.filter-select summary{
+  list-style: none;
+  font-size: .8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.filter-select summary::-webkit-details-marker{ display: none; }
+.filter-select__menu{
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  min-width: 100%;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(20,20,15,.15);
+}
+.filter-select__option{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: .8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.filter-select__option:hover{ background: var(--surface-muted); }
+.filter-select__option input{ accent-color: var(--red); }
+.filter-select__reset{
+  margin-top: 4px;
+  padding: 7px 8px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-align: left;
+  cursor: pointer;
+}
+.filter-select__reset:hover{ color: var(--red); }
 
 .list-count{
   padding: 12px 22px;

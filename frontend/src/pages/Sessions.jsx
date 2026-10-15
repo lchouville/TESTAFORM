@@ -1,27 +1,36 @@
 import { useState } from 'react'
-import { fetchSessions } from '../api/sessions'
+import { deleteSession, fetchSessions } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import AppShell from '../components/AppShell'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
+import ConfirmDialog from '../components/ConfirmDialog'
 import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
 import { formatDate, SESSION_CATEGORY, SESSION_STATUS } from '../labels'
+import SessionFormDialog from './SessionFormDialog'
 
 const STATUS_OPTIONS = Object.entries(SESSION_STATUS).map(([value, s]) => ({ value, label: s.label }))
 
 export default function Sessions({ user, onLogout }) {
-  const { data, error } = useApi(fetchSessions)
+  const { data, error, reload } = useApi(fetchSessions)
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState([])
 
   const q = query.trim().toLowerCase()
   const sessions = (data ?? []).filter(
-    (s) => (!status || s.status === status) && (!q || s.name.toLowerCase().includes(q) || s.location.toLowerCase().includes(q)),
+    (s) => (!status.length || status.includes(s.status)) && (!q || s.name.toLowerCase().includes(q) || s.location.toLowerCase().includes(q)),
   )
   const multiOrg = user.role !== 'delegate_user'
+  const canEdit = user.role !== 'accountant_reader'
+  // null, { mode: 'create' }, { mode: 'edit', session } ou { mode: 'delete', session }
+  const [dialog, setDialog] = useState(null)
+  const closeAndReload = () => {
+    setDialog(null)
+    reload()
+  }
 
   return (
     <AppShell user={user} current="sessions" onLogout={onLogout}>
@@ -37,8 +46,8 @@ export default function Sessions({ user, onLogout }) {
             actions={
               <>
                 <FilterSelect label="Statut" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
-                {user.role !== 'accountant_reader' && (
-                  <Button icon="plus" disabled title="Bientôt disponible (S3)">
+                {canEdit && (
+                  <Button icon="plus" onClick={() => setDialog({ mode: 'create' })}>
                     Nouvelle session
                   </Button>
                 )}
@@ -58,11 +67,50 @@ export default function Sessions({ user, onLogout }) {
                   .filter(Boolean)
                   .join(' · ')}
                 status={<Badge tone={SESSION_STATUS[s.status]?.tone}>{SESSION_STATUS[s.status]?.label ?? s.status}</Badge>}
+                actions={
+                  canEdit && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        icon="edit"
+                        aria-label={`Modifier la session ${s.name}`}
+                        onClick={() => setDialog({ mode: 'edit', session: s })}
+                      />
+                      <Button
+                        variant="ghost"
+                        icon="trash"
+                        aria-label={`Supprimer la session ${s.name}`}
+                        onClick={() => setDialog({ mode: 'delete', session: s })}
+                      />
+                    </>
+                  )
+                }
               />
             ))}
           </ItemGrid>
           {data && <ListCount count={sessions.length} singular="session" plural="sessions" />}
         </Panel>
+      )}
+      {(dialog?.mode === 'create' || dialog?.mode === 'edit') && (
+        <SessionFormDialog
+          user={user}
+          sessionId={dialog.session?.id}
+          onClose={() => setDialog(null)}
+          onSaved={closeAndReload}
+        />
+      )}
+      {dialog?.mode === 'delete' && (
+        <ConfirmDialog
+          title="Supprimer la session"
+          onConfirm={() => deleteSession(dialog.session.id)}
+          onClose={() => setDialog(null)}
+          onDone={closeAndReload}
+        >
+          Supprimer définitivement « {dialog.session.name} »
+          {dialog.session.participants > 0 &&
+            ` et ses ${dialog.session.participants} participant${dialog.session.participants > 1 ? 's' : ''}`}{' '}
+          ? Cette action est irréversible.
+        </ConfirmDialog>
       )}
     </AppShell>
   )

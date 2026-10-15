@@ -1,5 +1,5 @@
-// Package sessions serves test sessions and their participants (manual
-// participant entry; session creation and Excel import arrive in S3).
+// Package sessions serves test sessions (manage.go) and their participants
+// (manual entry; Excel import comes later).
 package sessions
 
 import (
@@ -37,6 +37,7 @@ type participantRow struct {
 	Sex       string `json:"sex"`
 	Age       int    `json:"age"`
 	AgeLabel  string `json:"age_label"`
+	AgeBand   string `json:"age_band"`
 	Session   string `json:"session"`
 	Tested    bool   `json:"tested"`
 }
@@ -89,7 +90,8 @@ func ListSessions(db *sql.DB) http.HandlerFunc {
 
 // ListParticipants returns GET /api/participants. The age is computed at
 // the session date; age_label is the club category (U14…) when one
-// matches. A participant counts as tested once they have a result.
+// matches, age_band the scoring age band ("" under the youngest band). A
+// participant counts as tested once they have a result.
 func ListParticipants(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -102,6 +104,8 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 			SELECT p.id, p.first_name, p.last_name, p.sex, a.age,
 			       COALESCE((SELECT l.label FROM age_display_label l
 			                 WHERE a.age BETWEEN l.age_min AND l.age_max LIMIT 1), ''),
+			       COALESCE((SELECT b.code FROM age_band b
+			                 WHERE a.age >= b.age_min AND (b.age_max IS NULL OR a.age <= b.age_max) LIMIT 1), ''),
 			       s.name,
 			       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id)
 			FROM participant p
@@ -119,7 +123,7 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 		res := []participantRow{}
 		for rows.Next() {
 			var p participantRow
-			if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.Session, &p.Tested); err != nil {
+			if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.Tested); err != nil {
 				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 				return
 			}
@@ -186,18 +190,8 @@ func CreateParticipant(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		limited, orgID := auth.CurrentUser(r).Scope()
-		var status string
-		err := db.QueryRow(`
-			SELECT status FROM test_session
-			WHERE id = ? AND (? = FALSE OR organization_id = ?)
-		`, p.SessionID, limited, orgID).Scan(&status)
-		if errors.Is(err, sql.ErrNoRows) {
-			httpx.WriteJSONError(w, http.StatusBadRequest, "Session introuvable")
-			return
-		}
-		if err != nil {
-			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+		status, ok := visibleSessionStatus(w, r, db, p.SessionID)
+		if !ok {
 			return
 		}
 		if status == "closed" {
@@ -217,7 +211,7 @@ func CreateParticipant(db *sql.DB) http.HandlerFunc {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		_, err = db.Exec(`
+		_, err := db.Exec(`
 			INSERT INTO participant (id, last_name, first_name, birth_date, sex, email, height_cm, weight_kg,
 			                         access_token_hash, entry_source, session_id)
 			VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, 'manual', ?)
@@ -229,5 +223,145 @@ func CreateParticipant(db *sql.DB) http.HandlerFunc {
 		}
 
 		httpx.WriteJSON(w, http.StatusCreated, map[string]string{"id": id})
+	}
+}
+
+// visibleSessionStatus returns the status of a session the current user
+// can see. Otherwise it writes the error (400 when not found) and returns
+// false.
+func visibleSessionStatus(w http.ResponseWriter, r *http.Request, db *sql.DB, sessionID string) (string, bool) {
+	limited, orgID := auth.CurrentUser(r).Scope()
+	var status string
+	err := db.QueryRow(`
+		SELECT status FROM test_session
+		WHERE id = ? AND (? = FALSE OR organization_id = ?)
+	`, sessionID, limited, orgID).Scan(&status)
+	if errors.Is(err, sql.ErrNoRows) {
+		httpx.WriteJSONError(w, http.StatusBadRequest, "Session introuvable")
+		return "", false
+	}
+	if err != nil {
+		httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+		return "", false
+	}
+	return status, true
+}
+
+type participantDetail struct {
+	ID        string  `json:"id"`
+	SessionID string  `json:"session_id"`
+	FirstName string  `json:"first_name"`
+	LastName  string  `json:"last_name"`
+	BirthDate string  `json:"birth_date"`
+	Sex       string  `json:"sex"`
+	HeightCm  float64 `json:"height_cm"`
+	WeightKg  float64 `json:"weight_kg"`
+	Email     string  `json:"email"`
+	Tested    bool    `json:"tested"`
+}
+
+// findParticipant loads a participant the current user can see. Otherwise
+// it writes the error (404 when not found) and returns false.
+func findParticipant(w http.ResponseWriter, r *http.Request, db *sql.DB, id string) (participantDetail, bool) {
+	limited, orgID := auth.CurrentUser(r).Scope()
+	var (
+		p     participantDetail
+		birth time.Time
+	)
+	err := db.QueryRow(`
+		SELECT p.id, p.session_id, p.first_name, p.last_name, p.birth_date, p.sex,
+		       p.height_cm, p.weight_kg, COALESCE(p.email, ''),
+		       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id)
+		FROM participant p
+		JOIN test_session s ON s.id = p.session_id
+		WHERE p.id = ? AND (? = FALSE OR s.organization_id = ?)
+	`, id, limited, orgID).Scan(&p.ID, &p.SessionID, &p.FirstName, &p.LastName, &birth, &p.Sex,
+		&p.HeightCm, &p.WeightKg, &p.Email, &p.Tested)
+	if errors.Is(err, sql.ErrNoRows) {
+		httpx.WriteJSONError(w, http.StatusNotFound, "participant not found")
+		return p, false
+	}
+	if err != nil {
+		httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+		return p, false
+	}
+	p.BirthDate = birth.Format(dateLayout)
+	return p, true
+}
+
+// GetParticipant returns GET /api/participants/{id}: the editable fields of
+// a participant of a visible session. Wrap it with RequireRole.
+func GetParticipant(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if p, ok := findParticipant(w, r, db, r.PathValue("id")); ok {
+			httpx.WriteJSON(w, http.StatusOK, p)
+		}
+	}
+}
+
+// UpdateParticipant handles PUT /api/participants/{id} (same fields as
+// CreateParticipant). Moving to another session requires a visible, not
+// closed one, and no results yet: they belong to the current session.
+// Wrap it with RequireRole.
+func UpdateParticipant(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var p newParticipant
+		if !httpx.DecodeJSON(w, r, &p) {
+			return
+		}
+		if msg := p.validate(); msg != "" {
+			httpx.WriteJSONError(w, http.StatusBadRequest, msg)
+			return
+		}
+
+		current, ok := findParticipant(w, r, db, r.PathValue("id"))
+		if !ok {
+			return
+		}
+		if p.SessionID != current.SessionID {
+			if current.Tested {
+				httpx.WriteJSONError(w, http.StatusConflict, "Ce participant a déjà des résultats : il ne peut pas changer de session")
+				return
+			}
+			status, ok := visibleSessionStatus(w, r, db, p.SessionID)
+			if !ok {
+				return
+			}
+			if status == "closed" {
+				httpx.WriteJSONError(w, http.StatusBadRequest, "Cette session est terminée")
+				return
+			}
+		}
+
+		_, err := db.Exec(`
+			UPDATE participant
+			SET last_name = ?, first_name = ?, birth_date = ?, sex = ?, email = NULLIF(?, ''),
+			    height_cm = ?, weight_kg = ?, session_id = ?
+			WHERE id = ?
+		`, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg, p.SessionID, current.ID)
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+
+		httpx.WriteJSON(w, http.StatusOK, map[string]string{"id": current.ID})
+	}
+}
+
+// DeleteParticipant handles DELETE /api/participants/{id}. Results, result
+// sheets and consents go with the participant (ON DELETE CASCADE): this is
+// also how their personal data is erased. Wrap it with RequireRole.
+func DeleteParticipant(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, ok := findParticipant(w, r, db, r.PathValue("id"))
+		if !ok {
+			return
+		}
+		if _, err := db.Exec(`DELETE FROM participant WHERE id = ?`, p.ID); err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
 	}
 }

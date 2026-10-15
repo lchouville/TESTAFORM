@@ -15,12 +15,12 @@ import TestFormDialog from './TestFormDialog'
 export default function Tests({ user, onLogout }) {
   const { data, error } = useApi(fetchTests)
   const [query, setQuery] = useState('')
-  const [quality, setQuality] = useState('')
+  const [quality, setQuality] = useState([])
   const [creating, setCreating] = useState(false)
 
   const qualities = [...new Set((data ?? []).map((t) => t.quality))].map((q) => ({ value: q, label: q }))
   const q = query.trim().toLowerCase()
-  const tests = (data ?? []).filter((t) => (!quality || t.quality === quality) && (!q || t.name.toLowerCase().includes(q)))
+  const tests = (data ?? []).filter((t) => (!quality.length || quality.includes(t.quality)) && (!q || t.name.toLowerCase().includes(q)))
 
   return (
     <AppShell user={user} current="tests" onLogout={onLogout}>

@@ -1,5 +1,5 @@
 // Package tests serves the physical test catalog and its scoring grids.
-// Only the league admin adds tests; scoring grid editing comes later.
+// Only the league admin edits tests and their scoring rules (grids.go).
 package tests
 
 import (
@@ -22,13 +22,16 @@ type testRow struct {
 }
 
 type gridRow struct {
-	Sex        string  `json:"sex"`
-	AgeBand    string  `json:"age_band"`
-	Level      string  `json:"level"`
-	LevelOrder int     `json:"level_order"`
-	LevelBadge string  `json:"level_badge"`
-	Comparator string  `json:"comparator"`
-	Threshold  float64 `json:"threshold"`
+	ID              string  `json:"id"`
+	Sex             string  `json:"sex"`
+	AgeBand         string  `json:"age_band"`
+	LevelID         string  `json:"level_id"`
+	Level           string  `json:"level"`
+	LevelOrder      int     `json:"level_order"`
+	LevelBadge      string  `json:"level_badge"`
+	Comparator      string  `json:"comparator"`
+	Threshold       float64 `json:"threshold"`
+	Recommendations string  `json:"recommendations"`
 }
 
 type testDetail struct {
@@ -111,7 +114,8 @@ func Detail(db *sql.DB) http.HandlerFunc {
 		}
 
 		rows, err := db.Query(`
-			SELECT g.sex, g.age_band_code, l.label, l.level_order, COALESCE(l.badge, ''), g.comparator, g.threshold
+			SELECT g.id, g.sex, g.age_band_code, l.id, l.label, l.level_order, COALESCE(l.badge, ''),
+			       g.comparator, g.threshold, COALESCE(g.recommendations, '')
 			FROM scoring_grid g
 			JOIN level l ON l.id = g.level_id
 			JOIN age_band a ON a.code = g.age_band_code
@@ -126,7 +130,8 @@ func Detail(db *sql.DB) http.HandlerFunc {
 
 		for rows.Next() {
 			var g gridRow
-			if err := rows.Scan(&g.Sex, &g.AgeBand, &g.Level, &g.LevelOrder, &g.LevelBadge, &g.Comparator, &g.Threshold); err != nil {
+			if err := rows.Scan(&g.ID, &g.Sex, &g.AgeBand, &g.LevelID, &g.Level, &g.LevelOrder, &g.LevelBadge,
+				&g.Comparator, &g.Threshold, &g.Recommendations); err != nil {
 				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 				return
 			}
@@ -263,7 +268,8 @@ func Create(db *sql.DB) http.HandlerFunc {
 }
 
 // Update handles PUT /api/tests/{id}: replaces the test sheet (same fields
-// as Create; scoring grids are left untouched). League admin only.
+// as Create). Scoring rules are kept, their comparator following the new
+// direction. League admin only.
 func Update(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var t newTest
@@ -291,12 +297,24 @@ func Update(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		_, err := db.Exec(`
+		tx, err := db.Begin()
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		defer tx.Rollback()
+		_, err = tx.Exec(`
 			UPDATE physical_test
 			SET name = ?, description = NULLIF(?, ''), instructions = NULLIF(?, ''), equipment = NULLIF(?, ''),
 			    unit = ?, direction = ?, video_url = NULLIF(?, ''), physical_quality_id = ?
 			WHERE id = ?
 		`, t.Name, t.Description, t.Instructions, t.Equipment, t.Unit, t.Direction, t.VideoURL, t.QualityID, id)
+		if err == nil {
+			_, err = tx.Exec(`UPDATE scoring_grid SET comparator = ? WHERE test_id = ?`, comparatorFor(t.Direction), id)
+		}
+		if err == nil {
+			err = tx.Commit()
+		}
 		if err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return

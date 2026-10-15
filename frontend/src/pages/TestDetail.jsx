@@ -1,18 +1,19 @@
 import { useState } from 'react'
-import { fetchTest } from '../api/tests'
+import { deleteGrid, deleteTest, fetchTest } from '../api/tests'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import AppShell from '../components/AppShell'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
+import ConfirmDialog from '../components/ConfirmDialog'
 import DataTable from '../components/DataTable'
 import Icon from '../components/Icon'
 import ListToolbar, { FilterSelect, ListCount } from '../components/ListToolbar'
 import PageTabs from '../components/PageTabs'
 import Panel, { PageHead } from '../components/Panel'
-import { formatNumber, qualityTone, SEX, unitLabel } from '../labels'
+import { ageBandOptions, formatNumber, qualityTone, SEX, unitLabel } from '../labels'
 import { href } from '../router'
-import DeleteTestDialog from './DeleteTestDialog'
+import GridFormDialog from './GridFormDialog'
 import TestFormDialog from './TestFormDialog'
 import './TestDetail.css'
 
@@ -26,6 +27,7 @@ export default function TestDetail({ user, onLogout, id, tab }) {
   const current = tab === 'baremes' ? 'baremes' : 'description'
   // null, 'edit' ou 'delete' : fenêtre ouverte
   const [dialog, setDialog] = useState(null)
+  const isAdmin = user.role === 'league_admin'
 
   return (
     <AppShell user={user} current="tests" onLogout={onLogout}>
@@ -41,7 +43,7 @@ export default function TestDetail({ user, onLogout, id, tab }) {
             title={test ? `Test — ${test.name}` : 'Test'}
             subtitle={test && `${test.quality} · ${test.rules} règle${test.rules > 1 ? 's' : ''} de notation`}
             actions={
-              user.role === 'league_admin' &&
+              isAdmin &&
               test && (
                 <div className="panel__actions">
                   <Button variant="secondary" icon="trash" onClick={() => setDialog('delete')}>
@@ -61,7 +63,12 @@ export default function TestDetail({ user, onLogout, id, tab }) {
               { id: 'baremes', label: 'Barèmes', href: href('tests', id, 'baremes') },
             ]}
           />
-          {test && (current === 'baremes' ? <Grids test={test} /> : <Description test={test} />)}
+          {test &&
+            (current === 'baremes' ? (
+              <Grids test={test} canEdit={isAdmin} onChange={reload} />
+            ) : (
+              <Description test={test} />
+            ))}
         </>
       )}
       {dialog === 'edit' && (
@@ -75,13 +82,18 @@ export default function TestDetail({ user, onLogout, id, tab }) {
         />
       )}
       {dialog === 'delete' && (
-        <DeleteTestDialog
-          test={test}
+        <ConfirmDialog
+          title="Supprimer le test"
+          onConfirm={() => deleteTest(test.id)}
           onClose={() => setDialog(null)}
-          onDeleted={() => {
+          onDone={() => {
             window.location.hash = href('tests')
           }}
-        />
+        >
+          Supprimer définitivement « {test.name} »
+          {test.rules > 0 && ` et ses ${test.rules} règle${test.rules > 1 ? 's' : ''} de barème`} ? Cette action est
+          irréversible.
+        </ConfirmDialog>
       )}
     </AppShell>
   )
@@ -156,15 +168,27 @@ function Description({ test }) {
   )
 }
 
-function Grids({ test }) {
-  const [sex, setSex] = useState('')
-  const [level, setLevel] = useState('')
+function Grids({ test, canEdit, onChange }) {
+  const [sex, setSex] = useState([])
+  const [level, setLevel] = useState([])
+  const [ageBand, setAgeBand] = useState([])
+  // null, { mode: 'create' }, { mode: 'edit', grid } ou { mode: 'delete', grid }
+  const [dialog, setDialog] = useState(null)
+  const closeAndReload = () => {
+    setDialog(null)
+    onChange()
+  }
 
   const levels = [...new Map(test.grids.map((g) => [g.level_order, g.level])).entries()].map(([value, label]) => ({
     value: String(value),
     label,
   }))
-  const rows = test.grids.filter((g) => (!sex || g.sex === sex) && (!level || String(g.level_order) === level))
+  const rows = test.grids.filter(
+    (g) =>
+      (!sex.length || sex.includes(g.sex)) &&
+      (!ageBand.length || ageBand.includes(g.age_band)) &&
+      (!level.length || level.includes(String(g.level_order))),
+  )
 
   const columns = [
     { key: 'sex', label: 'Genre', render: (g) => SEX[g.sex] },
@@ -176,6 +200,18 @@ function Grids({ test }) {
       render: (g) => `${g.comparator === '<=' ? '≤' : '≥'} ${formatNumber(g.threshold)} ${test.unit}`,
     },
   ]
+  if (canEdit) {
+    columns.push({
+      key: 'actions',
+      label: <span className="visually-hidden">Actions</span>,
+      render: (g) => (
+        <div className="grid-actions">
+          <Button variant="ghost" icon="edit" aria-label="Modifier la règle" onClick={() => setDialog({ mode: 'edit', grid: g })} />
+          <Button variant="ghost" icon="trash" aria-label="Supprimer la règle" onClick={() => setDialog({ mode: 'delete', grid: g })} />
+        </div>
+      ),
+    })
+  }
 
   return (
     <Panel>
@@ -188,17 +224,42 @@ function Grids({ test }) {
               onChange={setSex}
               options={Object.entries(SEX).map(([value, label]) => ({ value, label }))}
             />
+            <FilterSelect
+              label="Âge"
+              value={ageBand}
+              onChange={setAgeBand}
+              options={ageBandOptions(test.grids.map((g) => g.age_band))}
+            />
             <FilterSelect label="Niveau" value={level} onChange={setLevel} options={levels} />
+            {canEdit && (
+              <Button icon="plus" onClick={() => setDialog({ mode: 'create' })}>
+                Nouvelle règle
+              </Button>
+            )}
           </>
         }
       />
       <DataTable
         columns={columns}
         rows={rows}
-        rowKey={(g) => `${g.age_band}-${g.sex}-${g.level_order}`}
+        rowKey={(g) => g.id}
         empty="Aucune règle de barème"
       />
       <ListCount count={rows.length} singular="règle" plural="règles" />
+      {(dialog?.mode === 'create' || dialog?.mode === 'edit') && (
+        <GridFormDialog test={test} grid={dialog.grid} onClose={() => setDialog(null)} onSaved={closeAndReload} />
+      )}
+      {dialog?.mode === 'delete' && (
+        <ConfirmDialog
+          title="Supprimer la règle"
+          onConfirm={() => deleteGrid(dialog.grid.id)}
+          onClose={() => setDialog(null)}
+          onDone={closeAndReload}
+        >
+          Supprimer la règle « {dialog.grid.level} » ({SEX[dialog.grid.sex]}, {dialog.grid.age_band} ans) ? Cette action
+          est irréversible.
+        </ConfirmDialog>
+      )}
     </Panel>
   )
 }
