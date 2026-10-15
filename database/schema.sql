@@ -258,6 +258,30 @@ CREATE TABLE action_log (
   CONSTRAINT fk_action_log_user FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE app_setting (
+  setting_key   VARCHAR(50) NOT NULL,
+  value         TEXT NULL,
+  updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  updated_by_id CHAR(36) NULL,
+  PRIMARY KEY (setting_key),
+  CONSTRAINT fk_app_setting_updated_by FOREIGN KEY (updated_by_id) REFERENCES app_user(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE contact_message (
+  id           CHAR(36) NOT NULL DEFAULT (UUID()),
+  subject      VARCHAR(150) NOT NULL,
+  body         TEXT NOT NULL,
+  sender_name  VARCHAR(200) NOT NULL,
+  sender_email VARCHAR(150) NOT NULL,
+  status       ENUM('new','handled') NOT NULL DEFAULT 'new',
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  handled_at   DATETIME NULL,
+  sender_id    CHAR(36) NULL,
+  PRIMARY KEY (id),
+  KEY idx_contact_message_created (created_at),
+  CONSTRAINT fk_contact_message_sender FOREIGN KEY (sender_id) REFERENCES app_user(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE session_entry_group (
   session_id CHAR(36) NOT NULL,
   group_id   CHAR(36) NOT NULL,

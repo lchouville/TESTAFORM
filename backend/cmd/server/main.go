@@ -9,10 +9,12 @@ import (
 	"os"
 
 	"github.com/lchouville/testaform/backend/internal/auth"
+	"github.com/lchouville/testaform/backend/internal/contact"
 	"github.com/lchouville/testaform/backend/internal/dashboard"
 	"github.com/lchouville/testaform/backend/internal/db"
 	"github.com/lchouville/testaform/backend/internal/httpx"
 	"github.com/lchouville/testaform/backend/internal/sessions"
+	"github.com/lchouville/testaform/backend/internal/settings"
 	"github.com/lchouville/testaform/backend/internal/tests"
 )
 
@@ -73,6 +75,17 @@ func main() {
 	mux.Handle("POST /api/tests/{id}/grids", auth.RequireRole(conn, tests.CreateGrid(conn), "league_admin"))
 	mux.Handle("PUT /api/grids/{id}", auth.RequireRole(conn, tests.UpdateGrid(conn), "league_admin"))
 	mux.Handle("DELETE /api/grids/{id}", auth.RequireRole(conn, tests.DeleteGrid(conn), "league_admin"))
+
+	// Site settings: read by every signed-in role (footer, contact), edited
+	// by the league admin only.
+	mux.Handle("GET /api/settings", auth.RequireRole(conn, settings.Get(conn), "league_admin", "delegate_user", "accountant_reader"))
+	mux.Handle("PUT /api/settings", auth.RequireRole(conn, settings.Update(conn), "league_admin"))
+
+	// Contact form: every signed-in role writes, the league admin reads.
+	mux.Handle("POST /api/contact-messages", auth.RequireRole(conn, contact.Send(conn), "league_admin", "delegate_user", "accountant_reader"))
+	mux.Handle("GET /api/contact-messages", auth.RequireRole(conn, contact.List(conn), "league_admin"))
+	mux.Handle("PUT /api/contact-messages/{id}", auth.RequireRole(conn, contact.SetStatus(conn), "league_admin"))
+	mux.Handle("DELETE /api/contact-messages/{id}", auth.RequireRole(conn, contact.Delete(conn), "league_admin"))
 
 	handler := httpx.Chain(mux,
 		httpx.SecurityHeaders,

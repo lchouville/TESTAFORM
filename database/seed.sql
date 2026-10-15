@@ -15,6 +15,21 @@ INSERT INTO role (name, description) VALUES
   ('participant',        'Participant -- link/QR access, no classic account, may fill in their own data depending on session settings'),
   ('accountant_reader',  'Lecteur comptable -- read-only access to organizations, sessions and billing status, no access to tests/scores');
 
+-- ============================================================
+-- APP_SETTING -- default site settings, edited by the league admin on
+-- the settings page (keys are fixed by backend/internal/settings).
+-- ============================================================
+INSERT INTO app_setting (setting_key, value) VALUES
+  ('site_url',              'http://localhost:8080'),
+  ('contact_email',         NULL),
+  ('contact_phone',         NULL),
+  ('contact_address',       NULL),
+  ('footer_mention',        'Plateforme réservée aux comptes autorisés par Normandie Athlétisme.'),
+  ('legal_notice',          NULL),
+  ('club_finder_url',       'https://www.athle.fr/trouver-un-club/'),
+  ('season_start',          '09-01'),
+  ('data_retention_months', NULL);
+
 -- The first league admin is created by the backend at startup
 -- (ADMIN_EMAIL / ADMIN_PASSWORD, see backend/internal/auth/bootstrap.go):
 -- MySQL cannot produce bcrypt hashes.

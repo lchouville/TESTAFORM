@@ -847,7 +847,26 @@ var ENTITIES = [
       { n: 'action', p: 'action', t: "ENUM('login','session_created','participants_imported','result_validated','export','email_sent','accounting_change','test_grid_change')", nn: true },
       { n: 'détail', p: 'detail', t: 'JSON' },
       { n: 'date', p: 'created_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' } ],
-    indexes: [ { name: 'idx_action_log_created', cols: ['created_at'] } ] }
+    indexes: [ { name: 'idx_action_log_created', cols: ['created_at'] } ] },
+
+  { id: 'PARAMETRE', table: 'app_setting', status: 'done', ref: 'CDC §5.1 (paramètres), US ADM5',
+    desc: "Paramètres généraux du site modifiables par l'admin Ligue (adresse du site, contact, mentions…). Une ligne par clé ; les clés autorisées sont fixées par le backend.",
+    attrs: [
+      { n: 'clé', p: 'setting_key', t: 'VARCHAR(50)', pk: true, nn: true },
+      { n: 'valeur', p: 'value', t: 'TEXT' },
+      { n: 'date_modification', p: 'updated_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP' } ] },
+
+  { id: 'MESSAGE_CONTACT', table: 'contact_message', status: 'done', ref: 'Page Contact',
+    desc: "Message envoyé à la Ligue depuis le formulaire de contact, lu par l'admin dans l'application. Nom et e-mail sont copiés à l'envoi : le message reste lisible si le compte est supprimé.",
+    attrs: [ id(),
+      { n: 'objet', p: 'subject', t: 'VARCHAR(150)', nn: true },
+      { n: 'message', p: 'body', t: 'TEXT', nn: true },
+      { n: 'nom_expéditeur', p: 'sender_name', t: 'VARCHAR(200)', nn: true },
+      { n: 'email_expéditeur', p: 'sender_email', t: 'VARCHAR(150)', nn: true },
+      { n: 'statut', p: 'status', t: "ENUM('new','handled')", nn: true, def: "'new'" },
+      { n: 'date_envoi', p: 'created_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' },
+      { n: 'date_traitement', p: 'handled_at', t: 'DATETIME' } ],
+    indexes: [ { name: 'idx_contact_message_created', cols: ['created_at'] } ] }
 ];
 
 /* Associations. a/b : { e: entité, c: cardinalité côté entité }.
@@ -896,6 +915,10 @@ var ASSOCS = [
     fk: { in: 'RESULTAT', n: 'niveau_obtenu_id', p: 'level_id', del: 'SET NULL' }, note: 'niveau obtenu, calculé via le barème' },
   { id: 'valider', verb: 'valider', status: 'done', a: { e: 'RESULTAT', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
     fk: { in: 'RESULTAT', n: 'validé_par_id', p: 'validated_by_id', del: 'SET NULL' } },
+  { id: 'ecrire', verb: 'écrire', status: 'done', a: { e: 'MESSAGE_CONTACT', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
+    fk: { in: 'MESSAGE_CONTACT', n: 'expéditeur_id', p: 'sender_id', del: 'SET NULL' } },
+  { id: 'modifier_parametre', verb: 'modifier', status: 'done', a: { e: 'PARAMETRE', c: '0,1' }, b: { e: 'UTILISATEUR', c: '0,n' },
+    fk: { in: 'PARAMETRE', n: 'modifié_par_id', p: 'updated_by_id', del: 'SET NULL' } },
   { id: 'generer', verb: 'générer', status: 'done', a: { e: 'FICHE_RESULTAT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,1' },
     fk: { in: 'FICHE_RESULTAT', n: 'participant_id', p: 'participant_id', nn: true, uq: true, del: 'CASCADE' } },
   { id: 'donner', verb: 'donner', status: 'done', a: { e: 'CONSENTEMENT', c: '1,1' }, b: { e: 'PARTICIPANT', c: '0,n' },

@@ -7,6 +7,14 @@
     <meta name="description" content="TESTAFORM® BVAN — suivi des tests physiques de la Ligue de Normandie d'Athlétisme" />
     <meta name="theme-color" content="#192996" />
     <title>TESTAFORM — BVAN</title>
+    <!-- Thème choisi dans les paramètres (cf. src/theme.js), appliqué avant
+         le premier affichage pour éviter un flash du thème clair. -->
+    <script>
+      try {
+        var t = localStorage.getItem('testaform-theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

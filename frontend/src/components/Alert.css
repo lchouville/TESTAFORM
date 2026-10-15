@@ -1,6 +1,6 @@
 .alert{
-  background: #fde2e1;
-  color: #b3261e;
+  background: var(--alert-error-bg);
+  color: var(--alert-error-text);
   border-radius: 8px;
   padding: 8px 12px;
   font-size: .8125rem;
@@ -8,6 +8,10 @@
   margin-bottom: 12px;
 }
 .alert--warning{
-  background: #fdf3d7;
-  color: #7a5a00;
+  background: var(--alert-warning-bg);
+  color: var(--alert-warning-text);
+}
+.alert--success{
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+  color: var(--blue-text);
 }

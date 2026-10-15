@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSiteSettings } from '../api/settings'
 import { href } from '../router'
 import { roleLabel } from '../roles'
 import AppHeader from './AppHeader'
@@ -27,15 +28,18 @@ const MENUS = {
     { id: 'tests', label: 'Tests & barèmes', icon: 'clipboard' },
     { id: 'import', label: 'Importer des participants', icon: 'upload' },
     { id: 'profile', label: 'Mon profil', icon: 'user' },
+    { id: 'settings', label: 'Paramètres', icon: 'settings' },
   ],
   accountant_reader: [
     { id: 'dashboard', label: 'Tableau de bord', icon: 'home' },
     { id: 'sessions', label: 'Sessions', icon: 'calendar' },
     { id: 'participants', label: 'Participants', icon: 'users' },
+    { id: 'settings', label: 'Paramètres', icon: 'settings' },
   ],
 }
 const DEFAULT_MENU = [{ id: 'dashboard', label: 'Tableau de bord', icon: 'home' }]
-const AVAILABLE = new Set(['dashboard', 'sessions', 'participants', 'tests'])
+const AVAILABLE = new Set(['dashboard', 'sessions', 'participants', 'tests', 'settings'])
+const DEFAULT_MENTION = 'Plateforme réservée aux comptes autorisés par Normandie Athlétisme.'
 
 function initials(user) {
   return `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase()
@@ -46,6 +50,7 @@ function initials(user) {
 export default function AppShell({ user, current = 'dashboard', onLogout, children }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menu = MENUS[user.role] ?? DEFAULT_MENU
+  const site = useSiteSettings()
 
   return (
     <div className="shell">
@@ -114,8 +119,22 @@ export default function AppShell({ user, current = 'dashboard', onLogout, childr
         <div className="shell__footer-accent" />
         <div className="shell__footer-inner">
           <span className="shell__footer-brand">TESTAFORM® BVAN</span>
+          <nav className="shell__footer-links" aria-label="Informations">
+            <a href={href('about')} aria-current={current === 'about' ? 'page' : undefined}>
+              À propos
+            </a>
+            <a href={href('contact')} aria-current={current === 'contact' ? 'page' : undefined}>
+              Contact
+            </a>
+          </nav>
           <span className="shell__footer-mention">
-            Plateforme réservée aux comptes autorisés par Normandie Athlétisme.
+            {site ? site.footer_mention : DEFAULT_MENTION}
+            {site?.contact_email && (
+              <>
+                {' '}
+                Contact : <a href={`mailto:${site.contact_email}`}>{site.contact_email}</a>
+              </>
+            )}
           </span>
         </div>
       </footer>

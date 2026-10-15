@@ -10,6 +10,9 @@ const Sessions = lazy(() => import('./pages/Sessions'))
 const Participants = lazy(() => import('./pages/Participants'))
 const Tests = lazy(() => import('./pages/Tests'))
 const TestDetail = lazy(() => import('./pages/TestDetail'))
+const Settings = lazy(() => import('./pages/Settings'))
+const About = lazy(() => import('./pages/About'))
+const Contact = lazy(() => import('./pages/Contact'))
 
 // Pages réservées à certains rôles (le backend refuse de toute façon les
 // données ; ici on évite d'afficher une page vide).
@@ -17,6 +20,9 @@ const PAGE_ROLES = {
   sessions: ['league_admin', 'delegate_user', 'accountant_reader'],
   participants: ['league_admin', 'delegate_user', 'accountant_reader'],
   tests: ['league_admin', 'delegate_user'],
+  settings: ['league_admin', 'delegate_user', 'accountant_reader'],
+  about: ['league_admin', 'delegate_user', 'accountant_reader'],
+  contact: ['league_admin', 'delegate_user', 'accountant_reader'],
 }
 
 function Page({ path, ...props }) {
@@ -24,6 +30,9 @@ function Page({ path, ...props }) {
   if (!PAGE_ROLES[page]?.includes(props.user.role)) return <Dashboard {...props} />
   if (page === 'sessions') return <Sessions {...props} />
   if (page === 'participants') return <Participants {...props} />
+  if (page === 'settings') return <Settings {...props} />
+  if (page === 'about') return <About {...props} />
+  if (page === 'contact') return <Contact {...props} />
   return id ? <TestDetail {...props} id={id} tab={tab} /> : <Tests {...props} />
 }
 

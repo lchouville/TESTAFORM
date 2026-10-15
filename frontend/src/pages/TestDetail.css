@@ -75,7 +75,7 @@
   font-size: .8125rem;
 }
 .steps p{ padding-top: 3px; }
-.tips svg{ flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px; color: var(--navy); }
+.tips svg{ flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px; color: var(--navy-text); }
 
 .grid-actions{ display: flex; justify-content: flex-end; gap: 2px; margin: -8px 0; }
 .grid-actions .btn--ghost{ width: 32px; height: 32px; }

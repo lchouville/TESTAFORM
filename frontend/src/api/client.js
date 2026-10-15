@@ -4,9 +4,11 @@
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, fields) {
     super(message)
     this.status = status
+    // Erreurs par champ ({ clé: message }) quand l'API les détaille.
+    this.fields = fields ?? {}
   }
 }
 
@@ -26,7 +28,7 @@ export async function apiFetch(path, { method = 'GET', body } = {}) {
 
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
-    throw new ApiError(data.error || 'Erreur inattendue', response.status)
+    throw new ApiError(data.error || 'Erreur inattendue', response.status, data.fields)
   }
   return data
 }
