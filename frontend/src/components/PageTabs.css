@@ -2,11 +2,16 @@
   display: flex;
   gap: 22px;
   margin-bottom: 18px;
-  border-bottom: 1px solid var(--border);
+  padding: 0 18px;
+  /* posé sur la photo de fond : surface opaque pour garantir le contraste */
+  background: var(--surface-glass);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow-x: auto;
 }
 .page-tabs a{
-  padding: 10px 2px;
-  margin-bottom: -1px;
+  padding: 12px 2px;
+  white-space: nowrap;
   font-family: var(--font-title);
   font-weight: 600;
   font-size: .844rem;
@@ -15,4 +20,4 @@
   border-bottom: 2px solid transparent;
 }
 .page-tabs a:hover{ color: var(--text); }
-.page-tabs a.is-active{ color: var(--red); border-bottom-color: var(--red); }
+.page-tabs a.is-active{ color: var(--red-text); border-bottom-color: var(--red-text); }

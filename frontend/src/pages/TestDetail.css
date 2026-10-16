@@ -3,13 +3,18 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 12px;
+  padding: 6px 12px 6px 8px;
+  /* posé sur la photo de fond : surface opaque pour garantir le contraste */
+  background: var(--surface-glass);
+  border: 1px solid var(--border);
+  border-radius: 999px;
   font-size: .8125rem;
   font-weight: 600;
-  color: var(--text-dim);
+  color: var(--text);
   text-decoration: none;
 }
 .back-link svg{ width: 15px; height: 15px; }
-.back-link:hover{ color: var(--red); }
+.back-link:hover{ color: var(--red-text); }
 
 .media-placeholder{
   margin: 20px 22px;
