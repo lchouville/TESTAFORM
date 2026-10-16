@@ -69,6 +69,7 @@ export default function TestFormDialog({ test, onClose, onSaved }) {
           icon="video"
           type="url"
           maxLength={500}
+          hint="YouTube, Vimeo, Dailymotion ou fichier .mp4 / .webm : lu directement sur la page du test"
           defaultValue={test?.video_url}
         />
         <DialogActions onCancel={onClose} submitLabel={test ? 'Enregistrer' : 'Ajouter le test'} loading={loading} />

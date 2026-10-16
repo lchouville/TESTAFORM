@@ -11,6 +11,7 @@ import Icon from '../components/Icon'
 import ListToolbar, { FilterSelect, ListCount } from '../components/ListToolbar'
 import PageTabs from '../components/PageTabs'
 import Panel, { PageHead } from '../components/Panel'
+import VideoPlayer from '../components/VideoPlayer'
 import { ageBandOptions, formatNumber, qualityTone, SEX, unitLabel } from '../labels'
 import { href } from '../router'
 import GridFormDialog from './GridFormDialog'
@@ -104,11 +105,7 @@ function Description({ test }) {
     <>
       <Panel title="Vidéo de démonstration">
         {test.video_url ? (
-          <p className="panel__body">
-            <a href={test.video_url} target="_blank" rel="noopener noreferrer">
-              Voir le test en vidéo
-            </a>
-          </p>
+          <VideoPlayer key={test.video_url} url={test.video_url} title={`Démonstration du test ${test.name}`} />
         ) : (
           <div className="media-placeholder">
             <Icon name="video" />
