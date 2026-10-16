@@ -42,7 +42,7 @@
 <p>Côté front, le jeton est invisible (<code>HttpOnly</code>). Au chargement, <code>App.jsx</code> appelle <code>GET /api/me</code> pour savoir qui est connecté.</p>
 
 <h2 id="bootstrap">Le premier admin</h2>
-<p>MySQL ne sait pas calculer de hash bcrypt, donc <code>seed.sql</code> ne peut pas créer l'admin. C'est le backend qui le fait au démarrage (<code>auth.EnsureAdmin</code>, appelé dans <code>main.go</code>) à partir de <code>ADMIN_EMAIL</code> et <code>ADMIN_PASSWORD</code>, <strong>seulement s'il n'existe encore aucun admin</strong>. Une fois l'admin créé, modifier <code>ADMIN_PASSWORD</code> dans <code>.env</code> n'a plus d'effet.</p>
+<p>MySQL ne sait pas calculer de hash bcrypt, donc <code>seed.sql</code> ne peut pas créer l'admin. C'est le backend qui le fait au démarrage (<code>auth.EnsureAdmin</code>, appelé dans <code>main.go</code>) à partir de <code>ADMIN_EMAIL</code> et <code>ADMIN_PASSWORD</code>, <strong>seulement si aucun compte n'a encore cet e-mail</strong> (l'admin de démo de <code>demo.sql</code> ne l'empêche donc pas). Une fois l'admin créé, modifier <code>ADMIN_PASSWORD</code> dans <code>.env</code> n'a plus d'effet.</p>
 
 <h2>Les protections en place</h2>
 <div class="table-wrap"><table>

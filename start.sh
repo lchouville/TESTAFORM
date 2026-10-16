@@ -102,6 +102,11 @@ case "$action" in
         echo "  API      : http://localhost:${BACK_PORT:-8081}"
         echo "  MySQL    : localhost:${DB_HOST_PORT:-3374}"
         echo "  Admin    : ${ADMIN_EMAIL:-} (mot de passe : ADMIN_PASSWORD dans .env)"
+        echo "  Démo (mot de passe : Main2026) :"
+        echo "    marc.lefebvre@ligue.example         Admin Ligue"
+        echo "    sophie.martin@acrouen.example       Délégué (AC Rouen)"
+        echo "    julien.roux@college-moulin.example  Délégué (Collège Jean Moulin)"
+        echo "    claire.petit@ligue.example          Lecteur comptable"
         exit 0
       fi
       if docker compose logs --since "$started" backend 2>/dev/null | grep -q "Access denied"; then

@@ -2,11 +2,14 @@
 -- Run after schema.sql and seed.sql. Remove the demo.sql line from
 -- database/Dockerfile before any real deployment.
 --
--- Demo accounts (password for all: Demo-Testaform-2026) :
+-- Demo accounts, one per role that can log in (password for all: Main2026, the
+-- default ADMIN_PASSWORD of .env.example) :
+--   marc.lefebvre@ligue.example       league_admin
 --   sophie.martin@acrouen.example     delegate_user      (AC Rouen)
 --   julien.roux@college-moulin.example delegate_user     (Collège Jean Moulin)
 --   claire.petit@ligue.example        accountant_reader
--- The league admin comes from ADMIN_EMAIL / ADMIN_PASSWORD in .env.
+-- The league admin from ADMIN_EMAIL / ADMIN_PASSWORD in .env is created
+-- as well. Participants have no account (link/QR access, CDC §7.2).
 --
 -- Test descriptions follow the 2021 concept deck; thresholds are invented
 -- until the Ligue sends the "Cahier des charges tests physiques".
@@ -22,9 +25,10 @@ INSERT INTO organization (name, type, contact_name, contact_email, phone) VALUES
 
 INSERT INTO app_user (last_name, first_name, email, password_hash, role_id, organization_id)
 SELECT v.last_name, v.first_name, v.email,
-       '$2b$10$rCTOmDu2g1ENjrPFeaT6.uiHh.VnnFd6UZJ6CNMHLruRJ.Aa3ZfDe',
+       '$2a$10$7p9CPThf6OVdZrgKfRCf9Oc6esJhHcdfvvLDH7Z.UnvsOEPTXqB36',
        r.id, o.id
 FROM (VALUES
+  ROW('Lefebvre', 'Marc', 'marc.lefebvre@ligue.example',        'league_admin',      NULL),
   ROW('Martin', 'Sophie', 'sophie.martin@acrouen.example',      'delegate_user',     'AC Rouen'),
   ROW('Roux',   'Julien', 'julien.roux@college-moulin.example', 'delegate_user',     'Collège Jean Moulin'),
   ROW('Petit',  'Claire', 'claire.petit@ligue.example',         'accountant_reader', NULL)

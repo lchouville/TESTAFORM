@@ -7,20 +7,19 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// EnsureAdmin creates the first league admin account when none exists yet.
-// The password is hashed here because MySQL cannot produce bcrypt hashes,
-// which is why seed.sql cannot insert this account itself. It does nothing
-// once any league_admin exists, so changing ADMIN_PASSWORD afterwards has
-// no effect on an existing database.
+// EnsureAdmin creates the league admin account for ADMIN_EMAIL when no user
+// has that email yet. The password is hashed here because MySQL cannot
+// produce bcrypt hashes, which is why seed.sql cannot insert this account
+// itself. The check is on the email, not on "any league_admin", so the demo
+// admin from demo.sql does not prevent it. It does nothing once the account
+// exists, so changing ADMIN_PASSWORD afterwards has no effect on an
+// existing database.
 func EnsureAdmin(db *sql.DB, email, password string) (created bool, err error) {
 	var count int
 	if err := db.QueryRow(`
-		SELECT COUNT(*)
-		FROM app_user u
-		JOIN role r ON r.id = u.role_id
-		WHERE r.name = 'league_admin'
-	`).Scan(&count); err != nil {
-		return false, fmt.Errorf("count admins: %w", err)
+		SELECT COUNT(*) FROM app_user WHERE email = ?
+	`, email).Scan(&count); err != nil {
+		return false, fmt.Errorf("look up admin: %w", err)
 	}
 	if count > 0 {
 		return false, nil

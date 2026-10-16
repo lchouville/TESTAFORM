@@ -50,12 +50,13 @@
   <thead><tr><th>Compte</th><th>Rôle</th><th>Mot de passe</th></tr></thead>
   <tbody>
     <tr><td><code>admin@testaform.local</code></td><td>Admin Ligue</td><td><code>ADMIN_PASSWORD</code> dans <code>.env</code></td></tr>
-    <tr><td><code>sophie.martin@acrouen.example</code></td><td>Délégué (AC Rouen)</td><td rowspan="3"><code>Demo-Testaform-2026</code></td></tr>
+    <tr><td><code>marc.lefebvre@ligue.example</code></td><td>Admin Ligue (démo)</td><td rowspan="4"><code>Main2026</code></td></tr>
+    <tr><td><code>sophie.martin@acrouen.example</code></td><td>Délégué (AC Rouen)</td></tr>
     <tr><td><code>julien.roux@college-moulin.example</code></td><td>Délégué (Collège Jean Moulin)</td></tr>
     <tr><td><code>claire.petit@ligue.example</code></td><td>Lecteur comptable</td></tr>
   </tbody>
 </table></div>
-<p>L'admin est créé par le backend au démarrage s'il n'existe encore aucun admin (voir <a href="securite.html#bootstrap">premier admin</a>). Les autres comptes viennent de <code>database/demo.sql</code>, des données <strong>fictives</strong> chargées uniquement en développement.</p>
+<p>L'admin est créé par le backend au démarrage si aucun compte n'a encore cet e-mail (voir <a href="securite.html#bootstrap">premier admin</a>). Les autres comptes viennent de <code>database/demo.sql</code>, des données <strong>fictives</strong> chargées uniquement en développement. Les participants n'ont pas de compte : ils accèdent par lien/QR.</p>
 
 <h2>Développer avec rechargement à chaud</h2>
 <p>On garde la base dans Docker, et on lance le front et l'API sur la machine :</p>
@@ -115,7 +116,7 @@ docker context use default</code></pre>
 
 <h3>Tester l'API au terminal</h3>
 <pre><code>curl -c /tmp/cj -H 'Content-Type: application/json' \
-  -d '{"email":"sophie.martin@acrouen.example","password":"Demo-Testaform-2026"}' \
+  -d '{"email":"sophie.martin@acrouen.example","password":"Main2026"}' \
   http://localhost:8080/api/login
 curl -b /tmp/cj http://localhost:8080/api/sessions</code></pre>
 <p>Toute requête qui modifie des données doit envoyer <code>Content-Type: application/json</code>, sinon l'API répond 415 (voir <a href="securite.html#csrf">CSRF</a>).</p>
