@@ -12,6 +12,13 @@ export default defineConfig({
       '/api': process.env.API_PROXY_TARGET || 'http://localhost:8081',
     },
   },
+  // Vitest 3 embarque son propre Vite : on lui demande explicitement le JSX moderne
+  esbuild: { jsx: 'automatic' },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.js'],
+    css: false,
+  },
   build: {
     target: 'es2022',
     // les images sont déjà optimisées (WebP) : pas d'inlining base64 qui
