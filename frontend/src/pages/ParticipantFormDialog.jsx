@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createParticipant, fetchParticipant, fetchSessions, updateParticipant } from '../api/sessions'
+import { createParticipant, fetchGroups, fetchParticipant, fetchSessions, updateParticipant } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import Dialog, { DialogActions, FieldRow } from '../components/Dialog'
@@ -38,6 +38,15 @@ export default function ParticipantFormDialog({ participantId, onClose, onSaved 
   const [sessionId, setSessionId] = useState(null)
   const [birthDate, setBirthDate] = useState(null)
 
+  // Groupes de la session choisie (facultatif) ; le select est remonté à
+  // chaque changement de session, ce qui remet le groupe à « Aucun ».
+  const currentSessionId = sessionId ?? participant?.session_id ?? ''
+  const { data: groups } = useApi(
+    () => (currentSessionId ? fetchGroups(currentSessionId) : Promise.resolve([])),
+    [currentSessionId],
+  )
+  const groupOptions = [{ value: '', label: 'Aucun groupe' }, ...(groups ?? []).map((g) => ({ value: g.id, label: g.name }))]
+
   const editing = Boolean(participantId)
   // Un participant déjà testé reste dans sa session : ses résultats y sont rattachés.
   const sessionLocked = participant?.tested ?? false
@@ -63,6 +72,7 @@ export default function ParticipantFormDialog({ participantId, onClose, onSaved 
       height_cm: Number(form.height_cm),
       weight_kg: Number(form.weight_kg),
       email: form.email,
+      group_id: form.group_id ?? '',
     }
     setError(null)
     setLoading(true)
@@ -101,6 +111,14 @@ export default function ParticipantFormDialog({ participantId, onClose, onSaved 
           onChange={(e) => setSessionId(e.target.value)}
           disabled={sessionLocked}
           required
+        />
+        <SelectField
+          key={`${currentSessionId}-${groups ? 'ready' : 'loading'}`}
+          id="group_id"
+          label="Groupe (facultatif)"
+          options={groupOptions}
+          defaultValue={currentSessionId === participant?.session_id ? (participant?.group_id ?? '') : ''}
+          disabled={!currentSessionId}
         />
         <FieldRow>
           <TextField id="first_name" label="Prénom" maxLength={100} defaultValue={participant?.first_name} required />

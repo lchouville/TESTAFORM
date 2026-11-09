@@ -19,6 +19,7 @@ export default function Participants({ user, onLogout }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState([])
   const [ageBand, setAgeBand] = useState([])
+  const [group, setGroup] = useState([])
   // null, { mode: 'create' }, { mode: 'edit', participant } ou { mode: 'delete', participant }
   const [dialog, setDialog] = useState(null)
   const canEdit = user.role !== 'accountant_reader'
@@ -32,11 +33,18 @@ export default function Participants({ user, onLogout }) {
     (p) =>
       (!status.length || status.includes(p.tested ? 'tested' : 'pending')) &&
       (!ageBand.length || ageBand.includes(p.age_band || 'none')) &&
+      (!group.length || group.includes(p.group || 'none')) &&
       (!q || `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) || p.session.toLowerCase().includes(q)),
   )
   // Les moins de 6 ans n'ont pas de tranche (age_band vide).
   const ageBands = ageBandOptions((data ?? []).map((p) => p.age_band).filter(Boolean))
   if (data?.some((p) => !p.age_band)) ageBands.unshift({ value: 'none', label: 'Moins de 6 ans' })
+
+  // Groupes présents (deux sessions peuvent avoir un groupe du même nom).
+  const groups = [...new Set((data ?? []).map((p) => p.group).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'fr'))
+    .map((name) => ({ value: name, label: name }))
+  if (data?.some((p) => !p.group)) groups.unshift({ value: 'none', label: 'Sans groupe' })
 
   return (
     <AppShell user={user} current="participants" onLogout={onLogout}>
@@ -57,6 +65,7 @@ export default function Participants({ user, onLogout }) {
               <>
                 <FilterSelect label="Statut" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
                 <FilterSelect label="Âge" value={ageBand} onChange={setAgeBand} options={ageBands} />
+                <FilterSelect label="Groupe" value={group} onChange={setGroup} options={groups} />
                 {canEdit && (
                   <Button icon="plus" onClick={() => setDialog({ mode: 'create' })}>
                     Nouveau participant
@@ -74,7 +83,7 @@ export default function Participants({ user, onLogout }) {
                 key={p.id}
                 title={`${p.first_name} ${p.last_name}`}
                 tag={<AgeBadge participant={p} />}
-                sub={p.session}
+                sub={p.group ? `${p.session} · ${p.group}` : p.session}
                 status={<ParticipantStatus tested={p.tested} />}
                 actions={
                   canEdit && (

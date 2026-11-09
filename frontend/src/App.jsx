@@ -7,6 +7,7 @@ import { useRoute } from './router'
 const Login = lazy(() => import('./pages/Login'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Sessions = lazy(() => import('./pages/Sessions'))
+const Groups = lazy(() => import('./pages/Groups'))
 const Participants = lazy(() => import('./pages/Participants'))
 const Tests = lazy(() => import('./pages/Tests'))
 const TestDetail = lazy(() => import('./pages/TestDetail'))
@@ -18,6 +19,7 @@ const Contact = lazy(() => import('./pages/Contact'))
 // données ; ici on évite d'afficher une page vide).
 const PAGE_ROLES = {
   sessions: ['league_admin', 'delegate_user', 'accountant_reader'],
+  groups: ['league_admin', 'delegate_user', 'accountant_reader'],
   participants: ['league_admin', 'delegate_user', 'accountant_reader'],
   tests: ['league_admin', 'delegate_user'],
   settings: ['league_admin', 'delegate_user', 'accountant_reader'],
@@ -29,6 +31,7 @@ function Page({ path, ...props }) {
   const [page, id, tab] = path
   if (!PAGE_ROLES[page]?.includes(props.user.role)) return <Dashboard {...props} />
   if (page === 'sessions') return <Sessions {...props} />
+  if (page === 'groups') return <Groups {...props} />
   if (page === 'participants') return <Participants {...props} />
   if (page === 'settings') return <Settings {...props} />
   if (page === 'about') return <About {...props} />

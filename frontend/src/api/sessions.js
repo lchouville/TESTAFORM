@@ -54,3 +54,28 @@ export function deleteSession(id) {
 export function fetchOrganizations() {
   return apiFetch('/api/organizations')
 }
+
+/** GET /api/groups : groupes des sessions visibles, avec leur session et leur effectif. */
+export function fetchAllGroups() {
+  return apiFetch('/api/groups')
+}
+
+/** GET /api/sessions/{id}/groups : groupes d'une session, avec leur effectif. */
+export function fetchGroups(sessionId) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/groups`)
+}
+
+/** POST /api/sessions/{id}/groups : création d'un groupe dans une session. */
+export function createGroup(sessionId, name) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/groups`, { method: 'POST', body: { name } })
+}
+
+/** PUT /api/groups/{id} : renommage d'un groupe. */
+export function updateGroup(id, name) {
+  return apiFetch(`/api/groups/${encodeURIComponent(id)}`, { method: 'PUT', body: { name } })
+}
+
+/** DELETE /api/groups/{id} : suppression d'un groupe (ses participants restent dans la session). */
+export function deleteGroup(id) {
+  return apiFetch(`/api/groups/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}

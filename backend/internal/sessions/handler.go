@@ -39,6 +39,7 @@ type participantRow struct {
 	AgeLabel  string `json:"age_label"`
 	AgeBand   string `json:"age_band"`
 	Session   string `json:"session"`
+	Group     string `json:"group"`
 	Tested    bool   `json:"tested"`
 }
 
@@ -106,10 +107,11 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 			                 WHERE a.age BETWEEN l.age_min AND l.age_max LIMIT 1), ''),
 			       COALESCE((SELECT b.code FROM age_band b
 			                 WHERE a.age >= b.age_min AND (b.age_max IS NULL OR a.age <= b.age_max) LIMIT 1), ''),
-			       s.name,
+			       s.name, COALESCE(g.name, ''),
 			       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id)
 			FROM participant p
 			JOIN test_session s ON s.id = p.session_id
+			LEFT JOIN participant_group g ON g.id = p.group_id
 			JOIN LATERAL (SELECT TIMESTAMPDIFF(YEAR, p.birth_date, s.session_date) AS age) a
 			WHERE (? = FALSE OR s.organization_id = ?)
 			ORDER BY s.session_date DESC, p.last_name, p.first_name
@@ -123,7 +125,7 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 		res := []participantRow{}
 		for rows.Next() {
 			var p participantRow
-			if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.Tested); err != nil {
+			if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.Group, &p.Tested); err != nil {
 				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 				return
 			}
@@ -147,6 +149,7 @@ type newParticipant struct {
 	HeightCm  float64 `json:"height_cm"`
 	WeightKg  float64 `json:"weight_kg"`
 	Email     string  `json:"email"`
+	GroupID   string  `json:"group_id"` // optional, a group of SessionID
 }
 
 // validate trims the fields and returns a French message for the first
@@ -199,6 +202,10 @@ func CreateParticipant(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
+		if !checkGroup(w, db, p.GroupID, p.SessionID) {
+			return
+		}
+
 		token := make([]byte, 32)
 		if _, err := rand.Read(token); err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
@@ -213,10 +220,10 @@ func CreateParticipant(db *sql.DB) http.HandlerFunc {
 		}
 		_, err := db.Exec(`
 			INSERT INTO participant (id, last_name, first_name, birth_date, sex, email, height_cm, weight_kg,
-			                         access_token_hash, entry_source, session_id)
-			VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, 'manual', ?)
+			                         access_token_hash, entry_source, session_id, group_id)
+			VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, 'manual', ?, NULLIF(?, ''))
 		`, id, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg,
-			hex.EncodeToString(tokenHash[:]), p.SessionID)
+			hex.EncodeToString(tokenHash[:]), p.SessionID, p.GroupID)
 		if err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
@@ -257,6 +264,7 @@ type participantDetail struct {
 	HeightCm  float64 `json:"height_cm"`
 	WeightKg  float64 `json:"weight_kg"`
 	Email     string  `json:"email"`
+	GroupID   string  `json:"group_id"`
 	Tested    bool    `json:"tested"`
 }
 
@@ -270,13 +278,13 @@ func findParticipant(w http.ResponseWriter, r *http.Request, db *sql.DB, id stri
 	)
 	err := db.QueryRow(`
 		SELECT p.id, p.session_id, p.first_name, p.last_name, p.birth_date, p.sex,
-		       p.height_cm, p.weight_kg, COALESCE(p.email, ''),
+		       p.height_cm, p.weight_kg, COALESCE(p.email, ''), COALESCE(p.group_id, ''),
 		       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id)
 		FROM participant p
 		JOIN test_session s ON s.id = p.session_id
 		WHERE p.id = ? AND (? = FALSE OR s.organization_id = ?)
 	`, id, limited, orgID).Scan(&p.ID, &p.SessionID, &p.FirstName, &p.LastName, &birth, &p.Sex,
-		&p.HeightCm, &p.WeightKg, &p.Email, &p.Tested)
+		&p.HeightCm, &p.WeightKg, &p.Email, &p.GroupID, &p.Tested)
 	if errors.Is(err, sql.ErrNoRows) {
 		httpx.WriteJSONError(w, http.StatusNotFound, "participant not found")
 		return p, false
@@ -333,12 +341,16 @@ func UpdateParticipant(db *sql.DB) http.HandlerFunc {
 			}
 		}
 
+		if !checkGroup(w, db, p.GroupID, p.SessionID) {
+			return
+		}
+
 		_, err := db.Exec(`
 			UPDATE participant
 			SET last_name = ?, first_name = ?, birth_date = ?, sex = ?, email = NULLIF(?, ''),
-			    height_cm = ?, weight_kg = ?, session_id = ?
+			    height_cm = ?, weight_kg = ?, session_id = ?, group_id = NULLIF(?, '')
 			WHERE id = ?
-		`, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg, p.SessionID, current.ID)
+		`, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg, p.SessionID, p.GroupID, current.ID)
 		if err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return

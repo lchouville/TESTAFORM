@@ -14,6 +14,7 @@ const MENUS = {
   league_admin: [
     { id: 'dashboard', label: 'Tableau de bord', icon: 'home' },
     { id: 'sessions', label: 'Sessions', icon: 'calendar' },
+    { id: 'groups', label: 'Groupes', icon: 'users' },
     { id: 'participants', label: 'Participants', icon: 'userPlus' },
     { id: 'tests', label: 'Tests & barèmes', icon: 'clipboard' },
     { id: 'users', label: 'Utilisateurs', icon: 'users' },
@@ -24,7 +25,8 @@ const MENUS = {
   delegate_user: [
     { id: 'dashboard', label: 'Tableau de bord', icon: 'home' },
     { id: 'sessions', label: 'Mes sessions', icon: 'calendar' },
-    { id: 'participants', label: 'Participants', icon: 'users' },
+    { id: 'groups', label: 'Groupes', icon: 'users' },
+    { id: 'participants', label: 'Participants', icon: 'userPlus' },
     { id: 'tests', label: 'Tests & barèmes', icon: 'clipboard' },
     { id: 'import', label: 'Importer des participants', icon: 'upload' },
     { id: 'profile', label: 'Mon profil', icon: 'user' },
@@ -33,12 +35,13 @@ const MENUS = {
   accountant_reader: [
     { id: 'dashboard', label: 'Tableau de bord', icon: 'home' },
     { id: 'sessions', label: 'Sessions', icon: 'calendar' },
-    { id: 'participants', label: 'Participants', icon: 'users' },
+    { id: 'groups', label: 'Groupes', icon: 'users' },
+    { id: 'participants', label: 'Participants', icon: 'userPlus' },
     { id: 'settings', label: 'Paramètres', icon: 'settings' },
   ],
 }
 const DEFAULT_MENU = [{ id: 'dashboard', label: 'Tableau de bord', icon: 'home' }]
-const AVAILABLE = new Set(['dashboard', 'sessions', 'participants', 'tests', 'settings'])
+const AVAILABLE = new Set(['dashboard', 'sessions', 'groups', 'participants', 'tests', 'settings'])
 const DEFAULT_MENTION = 'Plateforme réservée aux comptes autorisés par Normandie Athlétisme.'
 
 function initials(user) {
