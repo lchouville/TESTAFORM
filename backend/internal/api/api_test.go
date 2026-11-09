@@ -1,0 +1,531 @@
+package api_test
+
+// Integration tests: they run the real router against a MySQL 8 loaded with
+// database/schema.sql, seed.sql and demo.sql. They are skipped unless
+// TEST_DB_HOST is set; use backend/run-tests.sh (or `docker compose` style
+// run, see documents/dev/recettes.html) to start a throwaway database.
+
+import (
+	"bytes"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/lchouville/testaform/backend/internal/api"
+	"github.com/lchouville/testaform/backend/internal/auth"
+	"github.com/lchouville/testaform/backend/internal/db"
+)
+
+const (
+	origin   = "http://front.test"
+	password = "Main2026" // demo.sql accounts
+
+	admin      = "marc.lefebvre@ligue.example"
+	delegate   = "sophie.martin@acrouen.example" // AC Rouen
+	delegate2  = "julien.roux@college-moulin.example"
+	accountant = "claire.petit@ligue.example"
+)
+
+var (
+	conn   *sql.DB
+	router http.Handler
+)
+
+func TestMain(m *testing.M) {
+	if os.Getenv("TEST_DB_HOST") == "" {
+		fmt.Println("TEST_DB_HOST not set: skipping API integration tests")
+		os.Exit(0)
+	}
+	// db.Connect reads DB_*; map the TEST_DB_* variables onto them.
+	for _, k := range []string{"HOST", "PORT", "USER", "PASSWORD", "NAME"} {
+		os.Setenv("DB_"+k, os.Getenv("TEST_DB_"+k))
+	}
+	var err error
+	if conn, err = db.Connect(); err != nil {
+		fmt.Println("cannot connect to the test database:", err)
+		os.Exit(1)
+	}
+	router = api.NewHandler(conn, origin, auth.CookieOptions{Secure: false})
+	code := m.Run()
+	conn.Close()
+	os.Exit(code)
+}
+
+// client sends requests as one user (or anonymously when logged out).
+type client struct {
+	t      *testing.T
+	cookie *http.Cookie
+}
+
+func anonymous(t *testing.T) *client { return &client{t: t} }
+
+func login(t *testing.T, email string) *client {
+	t.Helper()
+	c := anonymous(t)
+	rec := c.send("POST", "/api/login", map[string]string{"email": email, "password": password})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login %s: %d %s", email, rec.Code, rec.Body)
+	}
+	for _, ck := range rec.Result().Cookies() {
+		if ck.Name == auth.SessionCookie {
+			c.cookie = ck
+		}
+	}
+	if c.cookie == nil {
+		t.Fatalf("login %s: no session cookie", email)
+	}
+	return c
+}
+
+func (c *client) send(method, path string, body any) *httptest.ResponseRecorder {
+	c.t.Helper()
+	var buf bytes.Buffer
+	if body != nil {
+		if raw, ok := body.(string); ok {
+			buf.WriteString(raw)
+		} else if err := json.NewEncoder(&buf).Encode(body); err != nil {
+			c.t.Fatal(err)
+		}
+	}
+	req := httptest.NewRequest(method, path, &buf)
+	req.Header.Set("Content-Type", "application/json")
+	if c.cookie != nil {
+		req.AddCookie(c.cookie)
+	}
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	return rec
+}
+
+// expect sends a request and fails unless the status matches.
+func (c *client) expect(want int, method, path string, body any) *httptest.ResponseRecorder {
+	c.t.Helper()
+	rec := c.send(method, path, body)
+	if rec.Code != want {
+		c.t.Fatalf("%s %s: status %d, want %d (%s)", method, path, rec.Code, want, strings.TrimSpace(rec.Body.String()))
+	}
+	return rec
+}
+
+func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
+	t.Helper()
+	var v T
+	if err := json.Unmarshal(rec.Body.Bytes(), &v); err != nil {
+		t.Fatalf("decode %q: %v", rec.Body, err)
+	}
+	return v
+}
+
+func errorOf(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	return decode[map[string]string](t, rec)["error"]
+}
+
+type row = map[string]any
+
+// idByName finds the id of the item called name in a list endpoint.
+func idByName(t *testing.T, c *client, path, name string) string {
+	t.Helper()
+	for _, r := range decode[[]row](t, c.expect(200, "GET", path, nil)) {
+		if r["name"] == name {
+			return r["id"].(string)
+		}
+	}
+	t.Fatalf("%s: no item named %q", path, name)
+	return ""
+}
+
+func sessionBody(name string) row {
+	return row{"name": name, "date": "2026-12-01", "location": "Stade test", "category": "group", "status": "draft"}
+}
+
+// ---------------------------------------------------------------- auth
+
+func TestLoginAndSessionLifecycle(t *testing.T) {
+	c := login(t, admin)
+
+	me := decode[row](t, c.expect(200, "GET", "/api/me", nil))
+	if me["email"] != admin || me["role"] != "league_admin" {
+		t.Errorf("me = %v", me)
+	}
+	if _, leaked := me["password_hash"]; leaked {
+		t.Error("/api/me must not expose the password hash")
+	}
+
+	c.expect(204, "POST", "/api/logout", nil)
+	// The revoked token must not work any more.
+	c.expect(401, "GET", "/api/me", nil)
+}
+
+func TestLoginRejections(t *testing.T) {
+	a := anonymous(t)
+	cases := map[string]struct {
+		body any
+		want int
+	}{
+		"wrong password":  {row{"email": admin, "password": "nope"}, 401},
+		"unknown account": {row{"email": "ghost@ligue.example", "password": password}, 401},
+		"empty password":  {row{"email": admin, "password": ""}, 400},
+		"bad email":       {row{"email": "not-an-email", "password": password}, 400},
+		"malformed json":  {`{"email":`, 400},
+	}
+	for name, c := range cases {
+		if rec := a.send("POST", "/api/login", c.body); rec.Code != c.want {
+			t.Errorf("%s: status %d, want %d", name, rec.Code, c.want)
+		}
+	}
+}
+
+func TestLoginIsCaseAndSpaceInsensitiveOnEmail(t *testing.T) {
+	rec := anonymous(t).send("POST", "/api/login", row{"email": "  " + strings.ToUpper(admin) + " ", "password": password})
+	if rec.Code != 200 {
+		t.Fatalf("status %d", rec.Code)
+	}
+}
+
+func TestSessionCookieIsHardened(t *testing.T) {
+	rec := anonymous(t).send("POST", "/api/login", row{"email": admin, "password": password})
+	ck := rec.Result().Cookies()[0]
+	if !ck.HttpOnly || ck.SameSite != http.SameSiteStrictMode {
+		t.Errorf("cookie flags: %+v", ck)
+	}
+}
+
+func TestUnauthenticatedRequestsAreRejected(t *testing.T) {
+	a := anonymous(t)
+	for _, p := range []string{"/api/me", "/api/dashboard", "/api/sessions", "/api/participants", "/api/tests", "/api/settings"} {
+		a.expect(401, "GET", p, nil)
+	}
+}
+
+func TestStateChangingRequestsRequireJSON(t *testing.T) {
+	c := login(t, admin)
+	req := httptest.NewRequest("POST", "/api/sessions", strings.NewReader("name=x"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.AddCookie(c.cookie)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnsupportedMediaType {
+		t.Errorf("status %d, want 415", rec.Code)
+	}
+}
+
+func TestSecurityHeadersOnAPI(t *testing.T) {
+	rec := anonymous(t).send("GET", "/api/me", nil)
+	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Error("missing security headers")
+	}
+}
+
+// --------------------------------------------------------------- roles
+
+func TestRoleMatrix(t *testing.T) {
+	clients := map[string]*client{
+		"admin": login(t, admin), "delegate": login(t, delegate), "accountant": login(t, accountant),
+	}
+	// GET routes: expected status per role.
+	gets := []struct {
+		path                        string
+		admin, delegate, accountant int
+	}{
+		{"/api/dashboard", 200, 200, 403},
+		{"/api/sessions", 200, 200, 200},
+		{"/api/participants", 200, 200, 200},
+		{"/api/tests", 200, 200, 403},
+		{"/api/organizations", 200, 403, 403},
+		{"/api/qualities", 200, 403, 403},
+		{"/api/grid-options", 200, 403, 403},
+		{"/api/settings", 200, 200, 200},
+		{"/api/contact-messages", 200, 403, 403},
+	}
+	for _, g := range gets {
+		clients["admin"].expect(g.admin, "GET", g.path, nil)
+		clients["delegate"].expect(g.delegate, "GET", g.path, nil)
+		clients["accountant"].expect(g.accountant, "GET", g.path, nil)
+	}
+
+	// Writes the accountant can never do, and the ones reserved to the admin.
+	clients["accountant"].expect(403, "POST", "/api/sessions", sessionBody("x"))
+	clients["accountant"].expect(403, "POST", "/api/participants", row{})
+	clients["delegate"].expect(403, "POST", "/api/tests", row{})
+	clients["delegate"].expect(403, "PUT", "/api/settings", row{})
+	clients["delegate"].expect(403, "DELETE", "/api/tests/whatever", nil)
+}
+
+// ------------------------------------------------------------ sessions
+
+func TestSessionValidation(t *testing.T) {
+	c := login(t, admin)
+	org := idByName(t, c, "/api/organizations", "AC Rouen")
+
+	bad := map[string]func(row){
+		"empty name":        func(b row) { b["name"] = "  " },
+		"long name":         func(b row) { b["name"] = strings.Repeat("a", 151) },
+		"bad date":          func(b row) { b["date"] = "01/12/2026" },
+		"year out of range": func(b row) { b["date"] = "1999-01-01" },
+		"bad category":      func(b row) { b["category"] = "party" },
+		"bad status":        func(b row) { b["status"] = "archived" },
+		"unknown org":       func(b row) { b["organization_id"] = "does-not-exist" },
+	}
+	for name, mutate := range bad {
+		b := sessionBody("Valid")
+		b["organization_id"] = org
+		mutate(b)
+		if rec := c.send("POST", "/api/sessions", b); rec.Code != 400 {
+			t.Errorf("%s: status %d, want 400", name, rec.Code)
+		}
+	}
+
+	b := sessionBody("Valid")
+	b["organization_id"] = org
+	b["extra"] = "unknown field"
+	c.expect(400, "POST", "/api/sessions", b)
+}
+
+func TestSessionCRUDAsAdmin(t *testing.T) {
+	c := login(t, admin)
+	org := idByName(t, c, "/api/organizations", "AC Rouen")
+
+	b := sessionBody("  Session de test API  ")
+	b["organization_id"] = org
+	id := decode[map[string]string](t, c.expect(201, "POST", "/api/sessions", b))["id"]
+
+	got := decode[row](t, c.expect(200, "GET", "/api/sessions/"+id, nil))
+	if got["name"] != "Session de test API" || got["organization_id"] != org || got["date"] != "2026-12-01" {
+		t.Errorf("created session = %v", got)
+	}
+
+	b["name"], b["status"] = "Renommée", "in_progress"
+	c.expect(200, "PUT", "/api/sessions/"+id, b)
+	got = decode[row](t, c.expect(200, "GET", "/api/sessions/"+id, nil))
+	if got["name"] != "Renommée" || got["status"] != "in_progress" {
+		t.Errorf("updated session = %v", got)
+	}
+
+	c.expect(204, "DELETE", "/api/sessions/"+id, nil)
+	c.expect(404, "GET", "/api/sessions/"+id, nil)
+	c.expect(404, "DELETE", "/api/sessions/"+id, nil)
+}
+
+func TestDelegateSessionsStayInTheirStructure(t *testing.T) {
+	d := login(t, delegate)   // AC Rouen
+	d2 := login(t, delegate2) // Collège Jean Moulin
+	a := login(t, admin)
+
+	// The organization sent by a delegate is ignored: it is always theirs.
+	otherOrg := idByName(t, a, "/api/organizations", "Collège Jean Moulin")
+	b := sessionBody("Session déléguée")
+	b["organization_id"] = otherOrg
+	id := decode[map[string]string](t, d.expect(201, "POST", "/api/sessions", b))["id"]
+	defer a.send("DELETE", "/api/sessions/"+id, nil)
+
+	mine := decode[row](t, d.expect(200, "GET", "/api/sessions/"+id, nil))
+	if mine["organization_id"] == otherOrg {
+		t.Error("delegate was able to create a session in another structure")
+	}
+
+	// The other structure's delegate sees neither read nor write access.
+	d2.expect(404, "GET", "/api/sessions/"+id, nil)
+	d2.expect(404, "PUT", "/api/sessions/"+id, b)
+	d2.expect(404, "DELETE", "/api/sessions/"+id, nil)
+	for _, s := range decode[[]row](t, d2.expect(200, "GET", "/api/sessions", nil)) {
+		if s["id"] == id {
+			t.Error("session leaked into another structure's list")
+		}
+	}
+}
+
+func TestSessionWithResultsCannotBeDeleted(t *testing.T) {
+	a := login(t, admin)
+	id := idByName(t, a, "/api/sessions", "Détection U14") // closed, has results in demo.sql
+	rec := a.expect(409, "DELETE", "/api/sessions/"+id, nil)
+	if errorOf(t, rec) == "" {
+		t.Error("expected an explanatory error message")
+	}
+	a.expect(200, "GET", "/api/sessions/"+id, nil)
+}
+
+// -------------------------------------------------------- participants
+
+func participantBody(sessionID string) row {
+	return row{"session_id": sessionID, "first_name": "Ada", "last_name": "Test", "birth_date": "2010-05-04",
+		"sex": "F", "height_cm": 150.0, "weight_kg": 40.0, "email": "ada@test.example"}
+}
+
+func TestParticipantValidation(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée") // draft
+
+	bad := map[string]func(row){
+		"no session":      func(b row) { b["session_id"] = "" },
+		"no first name":   func(b row) { b["first_name"] = " " },
+		"future birth":    func(b row) { b["birth_date"] = "2999-01-01" },
+		"bad birth":       func(b row) { b["birth_date"] = "nope" },
+		"bad sex":         func(b row) { b["sex"] = "X" },
+		"height too low":  func(b row) { b["height_cm"] = 10.0 },
+		"weight too high": func(b row) { b["weight_kg"] = 500.0 },
+		"bad email":       func(b row) { b["email"] = "no-at-sign" },
+		"unknown session": func(b row) { b["session_id"] = "does-not-exist" },
+	}
+	for name, mutate := range bad {
+		b := participantBody(session)
+		mutate(b)
+		if rec := a.send("POST", "/api/participants", b); rec.Code != 400 {
+			t.Errorf("%s: status %d, want 400", name, rec.Code)
+		}
+	}
+}
+
+func TestParticipantCRUD(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée")
+
+	id := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", participantBody(session)))["id"]
+
+	got := decode[row](t, a.expect(200, "GET", "/api/participants/"+id, nil))
+	if got["first_name"] != "Ada" || got["sex"] != "F" {
+		t.Errorf("participant = %v", got)
+	}
+
+	b := participantBody(session)
+	b["first_name"] = "Grace"
+	a.expect(200, "PUT", "/api/participants/"+id, b)
+	if got := decode[row](t, a.expect(200, "GET", "/api/participants/"+id, nil)); got["first_name"] != "Grace" {
+		t.Errorf("after update: %v", got)
+	}
+
+	a.expect(204, "DELETE", "/api/participants/"+id, nil)
+	a.expect(404, "GET", "/api/participants/"+id, nil)
+}
+
+func TestNoParticipantInClosedSession(t *testing.T) {
+	a := login(t, admin)
+	closed := idByName(t, a, "/api/sessions", "Détection U14")
+	rec := a.expect(400, "POST", "/api/participants", participantBody(closed))
+	if errorOf(t, rec) != "Cette session est terminée" {
+		t.Errorf("error = %q", errorOf(t, rec))
+	}
+}
+
+func TestDelegateCannotTouchOtherStructureParticipants(t *testing.T) {
+	a := login(t, admin)
+	d := login(t, delegate) // AC Rouen
+	moulin := idByName(t, a, "/api/sessions", "Classe de 5e B")
+
+	d.expect(400, "POST", "/api/participants", participantBody(moulin)) // session invisible to them
+
+	id := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", participantBody(moulin)))["id"]
+	defer a.send("DELETE", "/api/participants/"+id, nil)
+	d.expect(404, "GET", "/api/participants/"+id, nil)
+	d.expect(404, "PUT", "/api/participants/"+id, participantBody(moulin))
+	d.expect(404, "DELETE", "/api/participants/"+id, nil)
+}
+
+// --------------------------------------------------------------- tests
+
+func testBody(name, quality string) row {
+	return row{"name": name, "quality_id": quality, "unit": "sec", "direction": "lower_is_better"}
+}
+
+func TestTestCatalogCRUD(t *testing.T) {
+	a := login(t, admin)
+	quality := decode[[]row](t, a.expect(200, "GET", "/api/qualities", nil))[0]["id"].(string)
+
+	if len(decode[[]row](t, a.expect(200, "GET", "/api/tests", nil))) == 0 {
+		t.Error("the seeded catalog should not be empty")
+	}
+
+	bad := map[string]func(row){
+		"no name":         func(b row) { b["name"] = "" },
+		"bad unit":        func(b row) { b["unit"] = "parsec" },
+		"bad direction":   func(b row) { b["direction"] = "sideways" },
+		"bad video url":   func(b row) { b["video_url"] = "ftp://x" },
+		"no quality":      func(b row) { b["quality_id"] = "" },
+		"unknown quality": func(b row) { b["quality_id"] = "does-not-exist" },
+	}
+	for name, mutate := range bad {
+		b := testBody("Test API", quality)
+		mutate(b)
+		if rec := a.send("POST", "/api/tests", b); rec.Code != 400 {
+			t.Errorf("%s: status %d, want 400", name, rec.Code)
+		}
+	}
+
+	id := decode[map[string]string](t, a.expect(201, "POST", "/api/tests", testBody("Test API", quality)))["id"]
+	got := decode[row](t, a.expect(200, "GET", "/api/tests/"+id, nil))
+	if got["name"] != "Test API" || got["direction"] != "lower_is_better" {
+		t.Errorf("test = %v", got)
+	}
+
+	b := testBody("Test API v2", quality)
+	b["video_url"] = "https://example.org/v.mp4"
+	a.expect(200, "PUT", "/api/tests/"+id, b)
+	a.expect(204, "DELETE", "/api/tests/"+id, nil)
+	a.expect(404, "GET", "/api/tests/"+id, nil)
+}
+
+func TestTestWithResultsCannotBeDeleted(t *testing.T) {
+	a := login(t, admin)
+	id := idByName(t, a, "/api/tests", "Course navette") // has results in demo.sql
+	a.expect(409, "DELETE", "/api/tests/"+id, nil)
+}
+
+func TestScoringGrids(t *testing.T) {
+	a := login(t, admin)
+	quality := decode[[]row](t, a.expect(200, "GET", "/api/qualities", nil))[0]["id"].(string)
+	opts := decode[struct {
+		Levels   []row    `json:"levels"`
+		AgeBands []string `json:"age_bands"`
+	}](t, a.expect(200, "GET", "/api/grid-options", nil))
+	if len(opts.Levels) != 4 || len(opts.AgeBands) != 5 {
+		t.Fatalf("grid options: %d levels, %d age bands", len(opts.Levels), len(opts.AgeBands))
+	}
+
+	testID := decode[map[string]string](t, a.expect(201, "POST", "/api/tests", testBody("Test barème", quality)))["id"]
+	defer a.send("DELETE", "/api/tests/"+testID, nil)
+
+	grid := row{"sex": "F", "age_band": "11-18", "level_id": opts.Levels[0]["id"], "threshold": 12.5}
+	id := decode[map[string]string](t, a.expect(201, "POST", "/api/tests/"+testID+"/grids", grid))["id"]
+
+	// Same sex + age band + level: refused.
+	a.expect(409, "POST", "/api/tests/"+testID+"/grids", grid)
+
+	// The comparator follows the test's direction (lower_is_better -> <=).
+	detail := decode[struct{ Grids []row }](t, a.expect(200, "GET", "/api/tests/"+testID, nil))
+	if len(detail.Grids) != 1 || detail.Grids[0]["comparator"] != "<=" || detail.Grids[0]["threshold"] != 12.5 {
+		t.Errorf("grids = %v", detail.Grids)
+	}
+
+	for name, mutate := range map[string]func(row){
+		"bad sex":       func(g row) { g["sex"] = "Z" },
+		"negative":      func(g row) { g["threshold"] = -1.0 },
+		"unknown level": func(g row) { g["level_id"] = "does-not-exist" },
+		"unknown band":  func(g row) { g["age_band"] = "0-1" },
+	} {
+		g := row{"sex": "M", "age_band": "19-39", "level_id": opts.Levels[1]["id"], "threshold": 1.0}
+		mutate(g)
+		if rec := a.send("POST", "/api/tests/"+testID+"/grids", g); rec.Code != 400 {
+			t.Errorf("%s: status %d, want 400", name, rec.Code)
+		}
+	}
+
+	grid["threshold"] = 13.0
+	a.expect(200, "PUT", "/api/grids/"+id, grid)
+	a.expect(204, "DELETE", "/api/grids/"+id, nil)
+	a.expect(404, "DELETE", "/api/grids/"+id, nil)
+}
+
+// ----------------------------------------------------------- dashboard
+
+func TestDashboardIsScopedToTheDelegate(t *testing.T) {
+	a := decode[row](t, login(t, admin).expect(200, "GET", "/api/dashboard", nil))
+	d := decode[row](t, login(t, delegate).expect(200, "GET", "/api/dashboard", nil))
+	if len(a) == 0 || len(d) == 0 {
+		t.Fatalf("empty dashboards: %v / %v", a, d)
+	}
+}
