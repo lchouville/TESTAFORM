@@ -9,7 +9,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
-import { formatDate, SESSION_CATEGORY, SESSION_STATUS } from '../labels'
+import { formatDate, matchesWords, SESSION_CATEGORY, SESSION_STATUS } from '../labels'
 import SessionFormDialog from './SessionFormDialog'
 
 const STATUS_OPTIONS = Object.entries(SESSION_STATUS).map(([value, s]) => ({ value, label: s.label }))
@@ -19,9 +19,8 @@ export default function Sessions({ user, onLogout }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState([])
 
-  const q = query.trim().toLowerCase()
   const sessions = (data ?? []).filter(
-    (s) => (!status.length || status.includes(s.status)) && (!q || s.name.toLowerCase().includes(q) || s.location.toLowerCase().includes(q)),
+    (s) => (!status.length || status.includes(s.status)) && matchesWords(query, s.name, s.location),
   )
   const multiOrg = user.role !== 'delegate_user'
   const canEdit = user.role !== 'accountant_reader'

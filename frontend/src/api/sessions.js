@@ -79,3 +79,27 @@ export function updateGroup(id, name) {
 export function deleteGroup(id) {
   return apiFetch(`/api/groups/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
+
+/**
+ * POST /api/sessions/{id}/participants/import : importe les lignes d'un fichier.
+ * dryRun = true renvoie l'aperçu sans rien enregistrer ; onDuplicate : 'skip' | 'update'.
+ */
+export function importParticipants(sessionId, rows, { dryRun, onDuplicate }) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/participants/import`, {
+    method: 'POST',
+    body: { rows, dry_run: dryRun, on_duplicate: onDuplicate },
+  })
+}
+
+/** GET /api/groups/{id}/members : participants de la session du groupe, avec leur appartenance. */
+export function fetchGroupMembers(groupId) {
+  return apiFetch(`/api/groups/${encodeURIComponent(groupId)}/members`)
+}
+
+/** PUT /api/groups/{id}/members : définit les membres du groupe (ids des participants). */
+export function setGroupMembers(groupId, participantIds) {
+  return apiFetch(`/api/groups/${encodeURIComponent(groupId)}/members`, {
+    method: 'PUT',
+    body: { participant_ids: participantIds },
+  })
+}

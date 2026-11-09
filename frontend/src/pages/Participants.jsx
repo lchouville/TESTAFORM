@@ -9,7 +9,8 @@ import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
 import { AgeBadge, ParticipantStatus } from '../components/ParticipantBadges'
-import { ageBandOptions, PARTICIPANT_STATUS } from '../labels'
+import { ageBandOptions, matchesWords, PARTICIPANT_STATUS } from '../labels'
+import ImportParticipantsDialog from './ImportParticipantsDialog'
 import ParticipantFormDialog from './ParticipantFormDialog'
 
 const STATUS_OPTIONS = Object.entries(PARTICIPANT_STATUS).map(([value, s]) => ({ value, label: s.label }))
@@ -28,13 +29,12 @@ export default function Participants({ user, onLogout }) {
     reload()
   }
 
-  const q = query.trim().toLowerCase()
   const participants = (data ?? []).filter(
     (p) =>
       (!status.length || status.includes(p.tested ? 'tested' : 'pending')) &&
       (!ageBand.length || ageBand.includes(p.age_band || 'none')) &&
       (!group.length || group.includes(p.group || 'none')) &&
-      (!q || `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) || p.session.toLowerCase().includes(q)),
+      matchesWords(query, p.first_name, p.last_name, p.session),
   )
   // Les moins de 6 ans n'ont pas de tranche (age_band vide).
   const ageBands = ageBandOptions((data ?? []).map((p) => p.age_band).filter(Boolean))
@@ -66,6 +66,11 @@ export default function Participants({ user, onLogout }) {
                 <FilterSelect label="Statut" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
                 <FilterSelect label="Âge" value={ageBand} onChange={setAgeBand} options={ageBands} />
                 <FilterSelect label="Groupe" value={group} onChange={setGroup} options={groups} />
+                {canEdit && (
+                  <Button variant="secondary" icon="upload" onClick={() => setDialog({ mode: 'import' })}>
+                    Importer
+                  </Button>
+                )}
                 {canEdit && (
                   <Button icon="plus" onClick={() => setDialog({ mode: 'create' })}>
                     Nouveau participant
@@ -116,6 +121,7 @@ export default function Participants({ user, onLogout }) {
           onSaved={closeAndReload}
         />
       )}
+      {dialog?.mode === 'import' && <ImportParticipantsDialog onClose={() => setDialog(null)} onDone={closeAndReload} />}
       {dialog?.mode === 'delete' && (
         <ConfirmDialog
           title="Supprimer le participant"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageBandOptions, formatDate, formatNumber, qualityTone, unitLabel } from './labels'
+import { ageBandOptions, formatDate, formatNumber, matchesWords, qualityTone, unitLabel } from './labels'
 import { roleLabel } from './roles'
 
 describe('labels', () => {
@@ -34,5 +34,31 @@ describe('labels', () => {
     expect(roleLabel('league_admin')).toBe('Administrateur')
     expect(roleLabel('accountant_reader')).toBe('Lecteur comptable')
     expect(roleLabel('autre')).toBe('autre')
+  })
+})
+
+describe('matchesWords', () => {
+  it('cherche au début des mots du prénom ou du nom', () => {
+    expect(matchesWords('th', 'Thomas', 'Martin')).toBe(true)
+    expect(matchesWords('th', 'Nathan', 'Dupont')).toBe(false)
+    expect(matchesWords('mar', 'Thomas', 'Martin')).toBe(true)
+  })
+  it('ignore casse et accents, et combine plusieurs mots', () => {
+    expect(matchesWords('LEA du', 'Léa', 'Dupont')).toBe(true)
+    expect(matchesWords('lea mar', 'Léa', 'Dupont')).toBe(false)
+    expect(matchesWords('', 'Léa', 'Dupont')).toBe(true)
+  })
+  it('lit les noms composés comme plusieurs mots', () => {
+    expect(matchesWords('pierre', 'Jean-Pierre', 'Durand')).toBe(true)
+  })
+})
+
+describe('matchesWords (ponctuation)', () => {
+  it('traite apostrophes, points et tirets comme des espaces', () => {
+    expect(matchesWords('hiver', 'Bilan de mi-saison — hiver')).toBe(true)
+    expect(matchesWords('saison', 'Bilan de mi-saison')).toBe(true)
+    expect(matchesWords('aison', 'Bilan de mi-saison')).toBe(false)
+    expect(matchesWords("d'a", "Classe d'Alice")).toBe(true)
+    expect(matchesWords('mi-sa', 'Bilan de mi-saison')).toBe(true)
   })
 })

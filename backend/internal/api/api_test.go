@@ -704,3 +704,172 @@ func TestDelegateCannotChooseTestsOfOtherStructure(t *testing.T) {
 	b["test_ids"] = []string{}
 	d.expect(404, "PUT", "/api/sessions/"+other, b)
 }
+
+func importRow(last, first, birth, sex string) row {
+	return row{"last_name": last, "first_name": first, "birth_date": birth, "sex": sex, "height_cm": "1,52", "weight_kg": "41,5"}
+}
+
+func TestImportParticipants(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée") // draft
+	path := "/api/sessions/" + session + "/participants/import"
+
+	ok := importRow("Importé", "Alice", "12/03/2012", "Féminin")
+	ok["group"] = "6e Import"
+	ok["licensed"] = "oui"
+	rows := []row{
+		ok,
+		importRow("Importé", "Bruno", "2011-05-02", "M"),
+		importRow("Importé", "Alice", "2012-03-12", "F"),    // same person as the first row
+		importRow("", "Sans nom", "2012-03-12", "F"),        // missing last name
+		importRow("Importé", "Date", "pas une date", "F"),   // unreadable date
+		importRow("Importé", "Sexe", "2012-03-12", "autre"), // unknown sex
+	}
+
+	// Preview: nothing is written.
+	preview := decode[row](t, a.expect(200, "POST", path, row{"rows": rows, "dry_run": true}))
+	if preview["created"] != 2.0 || preview["skipped"] != 1.0 || preview["errors"] != 3.0 {
+		t.Errorf("preview = %v", preview)
+	}
+	if groups := decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+session+"/groups", nil)); len(groups) != 0 {
+		t.Errorf("preview created groups: %v", groups)
+	}
+
+	// Real import.
+	rep := decode[row](t, a.expect(200, "POST", path, row{"rows": rows}))
+	if rep["created"] != 2.0 || rep["skipped"] != 1.0 || rep["errors"] != 3.0 {
+		t.Errorf("report = %v", rep)
+	}
+	var alice string
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
+		if p["last_name"] == "Importé" && p["first_name"] == "Alice" {
+			alice = p["id"].(string)
+			if p["group"] != "6e Import" {
+				t.Errorf("group = %v", p["group"])
+			}
+		}
+	}
+	if alice == "" {
+		t.Fatal("imported participant not found")
+	}
+	got := decode[row](t, a.expect(200, "GET", "/api/participants/"+alice, nil))
+	if got["height_cm"] != 152.0 || got["birth_date"] != "2012-03-12" || got["sex"] != "F" {
+		t.Errorf("normalized participant = %v", got)
+	}
+
+	// Again: everything valid is now a duplicate, unless asked to update.
+	rep = decode[row](t, a.expect(200, "POST", path, row{"rows": rows[:2]}))
+	if rep["created"] != 0.0 || rep["skipped"] != 2.0 {
+		t.Errorf("second import = %v", rep)
+	}
+	changed := importRow("Importé", "Alice", "2012-03-12", "F")
+	changed["weight_kg"] = "45"
+	rep = decode[row](t, a.expect(200, "POST", path, row{"rows": []row{changed}, "on_duplicate": "update"}))
+	if rep["updated"] != 1.0 {
+		t.Errorf("update import = %v", rep)
+	}
+	if got := decode[row](t, a.expect(200, "GET", "/api/participants/"+alice, nil)); got["weight_kg"] != 45.0 {
+		t.Errorf("weight after update = %v", got["weight_kg"])
+	}
+
+	// Clean up the imported participants and the group.
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
+		if p["last_name"] == "Importé" {
+			a.send("DELETE", "/api/participants/"+p["id"].(string), nil)
+		}
+	}
+	for _, g := range decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+session+"/groups", nil)) {
+		a.send("DELETE", "/api/groups/"+g["id"].(string), nil)
+	}
+}
+
+func TestImportRefusals(t *testing.T) {
+	a := login(t, admin)
+	closed := idByName(t, a, "/api/sessions", "Détection U14")
+	draft := idByName(t, a, "/api/sessions", "Bilan de rentrée")
+	one := []row{importRow("X", "Y", "2012-01-01", "F")}
+
+	a.expect(400, "POST", "/api/sessions/"+closed+"/participants/import", row{"rows": one})
+	a.expect(400, "POST", "/api/sessions/"+draft+"/participants/import", row{"rows": []row{}})
+	a.expect(400, "POST", "/api/sessions/"+draft+"/participants/import", row{"rows": one, "on_duplicate": "nope"})
+	a.expect(404, "POST", "/api/sessions/does-not-exist/participants/import", row{"rows": one})
+
+	// A delegate cannot import into another structure's session.
+	d := login(t, delegate)
+	other := idByName(t, a, "/api/sessions", "Classe de 5e B")
+	d.expect(404, "POST", "/api/sessions/"+other+"/participants/import", row{"rows": one})
+	anonymous(t).expect(401, "POST", "/api/sessions/"+draft+"/participants/import", row{"rows": one})
+}
+
+func TestGroupMembers(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée") // draft
+	other := idByName(t, a, "/api/sessions", "Bilan de mi-saison — hiver")
+	g1 := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions/"+session+"/groups", row{"name": "Équipe A"}))["id"]
+	g2 := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions/"+session+"/groups", row{"name": "Équipe B"}))["id"]
+	defer a.send("DELETE", "/api/groups/"+g1, nil)
+	defer a.send("DELETE", "/api/groups/"+g2, nil)
+
+	var ids []string
+	for _, n := range []string{"P1", "P2"} {
+		b := participantBody(session)
+		b["last_name"] = "Membre" + n
+		id := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", b))["id"]
+		defer a.send("DELETE", "/api/participants/"+id, nil)
+		ids = append(ids, id)
+	}
+	foreign := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", participantBody(other)))["id"]
+	defer a.send("DELETE", "/api/participants/"+foreign, nil)
+
+	members := func(group string) (in int, groupOf map[string]string) {
+		groupOf = map[string]string{}
+		for _, m := range decode[[]row](t, a.expect(200, "GET", "/api/groups/"+group+"/members", nil)) {
+			groupOf[m["id"].(string)] = m["group"].(string)
+			if m["member"] == true {
+				in++
+			}
+		}
+		return in, groupOf
+	}
+
+	a.expect(204, "PUT", "/api/groups/"+g1+"/members", row{"participant_ids": ids})
+	if n, groupOf := members(g1); n != 2 || groupOf[ids[0]] != "Équipe A" {
+		t.Errorf("after add: %d members, groups %v", n, groupOf)
+	}
+	if _, groupOf := members(g1); groupOf[foreign] != "" || len(groupOf) < 2 {
+		t.Errorf("members list must only hold the session's participants: %v", groupOf)
+	}
+
+	// Moving one to the other group takes it away from the first.
+	a.expect(204, "PUT", "/api/groups/"+g2+"/members", row{"participant_ids": ids[:1]})
+	if n, _ := members(g1); n != 1 {
+		t.Errorf("group A has %d members after a move, want 1", n)
+	}
+	// Removing everyone.
+	a.expect(204, "PUT", "/api/groups/"+g2+"/members", row{"participant_ids": []string{}})
+	if n, _ := members(g2); n != 0 {
+		t.Errorf("group B has %d members, want 0", n)
+	}
+
+	a.expect(400, "PUT", "/api/groups/"+g1+"/members", row{"participant_ids": []string{foreign}})
+	if n, _ := members(g1); n != 1 {
+		t.Errorf("a refused update must change nothing, group A has %d members", n)
+	}
+
+	// Closed session and other structure.
+	closed := decode[[]row](t, a.expect(200, "GET", "/api/groups", nil))
+	for _, g := range closed {
+		if g["session_status"] == "closed" {
+			a.expect(400, "PUT", "/api/groups/"+g["id"].(string)+"/members", row{"participant_ids": []string{}})
+			break
+		}
+	}
+	d := login(t, delegate)
+	for _, g := range closed {
+		if g["organization"] != "AC Rouen" {
+			d.expect(404, "GET", "/api/groups/"+g["id"].(string)+"/members", nil)
+			d.expect(404, "PUT", "/api/groups/"+g["id"].(string)+"/members", row{"participant_ids": []string{}})
+			break
+		}
+	}
+}

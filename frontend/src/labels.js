@@ -57,3 +57,15 @@ export function ageBandOptions(codes) {
     .sort((a, b) => parseInt(a) - parseInt(b))
     .map((code) => ({ value: code, label: `${code} ans` }))
 }
+
+const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
+/**
+ * Recherche par début de mot (ponctuation et tirets valent un espace) : chaque
+ * mot saisi doit être le début d'un mot de l'un des textes (« th » trouve Thomas,
+ * pas Nathan ; sans accent ni casse ; « jean-pierre » est lu comme deux mots).
+ */
+export function matchesWords(query, ...texts) {
+  const words = fold(texts.join(' ')).split(/[^a-z0-9]+/).filter(Boolean)
+  return fold(query).split(/[^a-z0-9]+/).filter(Boolean).every((q) => words.some((w) => w.startsWith(q)))
+}

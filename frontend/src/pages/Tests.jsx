@@ -8,7 +8,7 @@ import Button from '../components/Button'
 import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
-import { qualityTone } from '../labels'
+import { matchesWords, qualityTone } from '../labels'
 import { href } from '../router'
 import TestFormDialog from './TestFormDialog'
 
@@ -19,8 +19,7 @@ export default function Tests({ user, onLogout }) {
   const [creating, setCreating] = useState(false)
 
   const qualities = [...new Set((data ?? []).map((t) => t.quality))].map((q) => ({ value: q, label: q }))
-  const q = query.trim().toLowerCase()
-  const tests = (data ?? []).filter((t) => (!quality.length || quality.includes(t.quality)) && (!q || t.name.toLowerCase().includes(q)))
+  const tests = (data ?? []).filter((t) => (!quality.length || quality.includes(t.quality)) && matchesWords(query, t.name))
 
   return (
     <AppShell user={user} current="tests" onLogout={onLogout}>
