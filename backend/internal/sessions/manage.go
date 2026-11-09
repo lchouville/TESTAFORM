@@ -54,6 +54,9 @@ type newSession struct {
 	Status         string `json:"status"`
 	Staff          string `json:"staff"`
 	OrganizationID string `json:"organization_id"`
+	// TestIDs are the tests offered in the session. nil leaves them
+	// unchanged on update (and empty on create).
+	TestIDs *[]string `json:"test_ids"`
 }
 
 var (
@@ -119,6 +122,8 @@ type sessionDetail struct {
 	OrganizationID string `json:"organization_id"`
 	Participants   int    `json:"participants"`
 	HasResults     bool   `json:"has_results"`
+	// TestIDs are the tests offered in the session (session_entry_test).
+	TestIDs []string `json:"test_ids"`
 }
 
 // findSession loads a session the current user can see. Otherwise it
@@ -147,7 +152,95 @@ func findSession(w http.ResponseWriter, r *http.Request, db *sql.DB, id string) 
 		return s, false
 	}
 	s.Date = date.Format(dateLayout)
+
+	rows, err := db.Query(`SELECT test_id FROM session_entry_test WHERE session_id = ? ORDER BY test_id`, s.ID)
+	if err != nil {
+		httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+		return s, false
+	}
+	defer rows.Close()
+	s.TestIDs = []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return s, false
+		}
+		s.TestIDs = append(s.TestIDs, id)
+	}
+	if err := rows.Err(); err != nil {
+		httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+		return s, false
+	}
 	return s, true
+}
+
+// dedupe returns ids without duplicates, in their original order.
+func dedupe(ids []string) []string {
+	seen := map[string]bool{}
+	res := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			res = append(res, id)
+		}
+	}
+	return res
+}
+
+// setSessionTests replaces the tests offered in a session inside tx. It
+// returns a French message when the choice is refused ("" when saved):
+// an unknown test, or removing a test that already has results here.
+func setSessionTests(tx *sql.Tx, sessionID string, ids []string) (string, error) {
+	ids = dedupe(ids)
+	for _, id := range ids {
+		var exists bool
+		if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM physical_test WHERE id = ?)`, id).Scan(&exists); err != nil {
+			return "", err
+		}
+		if !exists {
+			return "Un des tests choisis n'existe pas", nil
+		}
+	}
+
+	keep := map[string]bool{}
+	for _, id := range ids {
+		keep[id] = true
+	}
+	rows, err := tx.Query(`
+		SELECT DISTINCT t.id, t.name FROM result r JOIN physical_test t ON t.id = r.test_id
+		WHERE r.session_id = ?`, sessionID)
+	if err != nil {
+		return "", err
+	}
+	var blocked string
+	for rows.Next() {
+		var id, name string
+		if err := rows.Scan(&id, &name); err != nil {
+			rows.Close()
+			return "", err
+		}
+		if !keep[id] && blocked == "" {
+			blocked = name
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	if blocked != "" {
+		return "Le test « " + blocked + " » a déjà des résultats dans cette session : il ne peut pas être retiré", nil
+	}
+
+	if _, err := tx.Exec(`DELETE FROM session_entry_test WHERE session_id = ?`, sessionID); err != nil {
+		return "", err
+	}
+	for _, id := range ids {
+		if _, err := tx.Exec(`INSERT INTO session_entry_test (session_id, test_id) VALUES (?, ?)`, sessionID, id); err != nil {
+			return "", err
+		}
+	}
+	return "", nil
 }
 
 // GetSession returns GET /api/sessions/{id}: the editable fields of a
@@ -181,11 +274,32 @@ func CreateSession(db *sql.DB) http.HandlerFunc {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		_, err := db.Exec(`
+		tx, err := db.Begin()
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		defer tx.Rollback()
+		_, err = tx.Exec(`
 			INSERT INTO test_session (id, name, session_date, location, category, staff, status, organization_id)
 			VALUES (?, ?, ?, NULLIF(?, ''), ?, NULLIF(?, ''), ?, ?)
 		`, id, s.Name, s.Date, s.Location, s.Category, s.Staff, s.Status, s.OrganizationID)
 		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		if s.TestIDs != nil {
+			msg, err := setSessionTests(tx, id, *s.TestIDs)
+			if err != nil {
+				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+				return
+			}
+			if msg != "" {
+				httpx.WriteJSONError(w, http.StatusBadRequest, msg)
+				return
+			}
+		}
+		if err := tx.Commit(); err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
@@ -214,13 +328,34 @@ func UpdateSession(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		_, err := db.Exec(`
+		tx, err := db.Begin()
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		defer tx.Rollback()
+		_, err = tx.Exec(`
 			UPDATE test_session
 			SET name = ?, session_date = ?, location = NULLIF(?, ''), category = ?, staff = NULLIF(?, ''),
 			    status = ?, organization_id = ?
 			WHERE id = ?
 		`, s.Name, s.Date, s.Location, s.Category, s.Staff, s.Status, s.OrganizationID, current.ID)
 		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		if s.TestIDs != nil {
+			msg, err := setSessionTests(tx, current.ID, *s.TestIDs)
+			if err != nil {
+				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+				return
+			}
+			if msg != "" {
+				httpx.WriteJSONError(w, http.StatusBadRequest, msg)
+				return
+			}
+		}
+		if err := tx.Commit(); err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
 		}

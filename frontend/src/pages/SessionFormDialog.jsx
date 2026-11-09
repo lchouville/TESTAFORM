@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { fetchTests } from '../api/tests'
 import { createSession, fetchOrganizations, fetchSession, updateSession } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
@@ -18,6 +19,9 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
     () => (sessionId ? fetchSession(sessionId) : Promise.resolve(null)),
     [sessionId],
   )
+  const { data: catalog } = useApi(fetchTests, [])
+  // Tests cochés : null tant que l'utilisateur n'a rien changé (on affiche alors ceux de la session).
+  const [picked, setPicked] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -27,6 +31,7 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
     event.preventDefault()
     const form = Object.fromEntries(new FormData(event.currentTarget))
     const body = { organization_id: '', ...form }
+    if (picked) body.test_ids = [...picked]
     setError(null)
     setLoading(true)
     try {
@@ -47,6 +52,18 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
       </Dialog>
     )
   }
+
+  const checked = picked ?? new Set(session?.test_ids ?? [])
+  function toggle(id) {
+    const next = new Set(checked)
+    if (!next.delete(id)) next.add(id)
+    setPicked(next)
+  }
+  // Catalogue groupé par qualité physique (déjà trié côté API).
+  const byQuality = (catalog ?? []).reduce((acc, t) => {
+    ;(acc[t.quality] ??= []).push(t)
+    return acc
+  }, {})
 
   return (
     <Dialog title={title} onClose={onClose}>
@@ -81,6 +98,35 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
           />
           <SelectField id="status" label="Statut" options={STATUS_OPTIONS} defaultValue={session?.status ?? 'draft'} required />
         </FieldRow>
+        <fieldset className="field test-picker">
+          <legend>Tests proposés ({checked.size} choisi{checked.size > 1 ? 's' : ''})</legend>
+          {!catalog && <p className="field__hint">Chargement…</p>}
+          {Object.entries(byQuality).map(([quality, list]) => {
+            const count = list.filter((t) => checked.has(t.id)).length
+            return (
+              <details key={quality} className="test-picker__group" open={count > 0}>
+                <summary>
+                  <span>{quality}</span>
+                  <span className="test-picker__count">{count}/{list.length}</span>
+                </summary>
+                <div className="test-picker__blocks">
+                  {list.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="test-picker__block"
+                      aria-pressed={checked.has(t.id)}
+                      onClick={() => toggle(t.id)}
+                    >
+                      <span>{t.name}</span>
+                      <span className="test-picker__state">{checked.has(t.id) ? 'Activé' : 'Désactivé'}</span>
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )
+          })}
+        </fieldset>
         <TextAreaField id="staff" label="Encadrants (facultatif)" defaultValue={session?.staff} />
         <DialogActions onCancel={onClose} submitLabel={editing ? 'Enregistrer' : 'Créer la session'} loading={loading} />
       </form>

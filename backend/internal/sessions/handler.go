@@ -28,6 +28,7 @@ type sessionRow struct {
 	Status       string `json:"status"`
 	Organization string `json:"organization"`
 	Participants int    `json:"participants"`
+	Tests        int    `json:"tests"`
 }
 
 type participantRow struct {
@@ -55,7 +56,8 @@ func ListSessions(db *sql.DB) http.HandlerFunc {
 
 		rows, err := db.Query(`
 			SELECT s.id, s.name, s.session_date, COALESCE(s.location, ''), s.category, s.status, o.name,
-			       (SELECT COUNT(*) FROM participant p WHERE p.session_id = s.id)
+			       (SELECT COUNT(*) FROM participant p WHERE p.session_id = s.id),
+			       (SELECT COUNT(*) FROM session_entry_test e WHERE e.session_id = s.id)
 			FROM test_session s
 			JOIN organization o ON o.id = s.organization_id
 			WHERE (? = FALSE OR s.organization_id = ?)
@@ -73,7 +75,7 @@ func ListSessions(db *sql.DB) http.HandlerFunc {
 				s    sessionRow
 				date time.Time
 			)
-			if err := rows.Scan(&s.ID, &s.Name, &date, &s.Location, &s.Category, &s.Status, &s.Organization, &s.Participants); err != nil {
+			if err := rows.Scan(&s.ID, &s.Name, &date, &s.Location, &s.Category, &s.Status, &s.Organization, &s.Participants, &s.Tests); err != nil {
 				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 				return
 			}

@@ -63,7 +63,7 @@ export default function Sessions({ user, onLogout }) {
                 key={s.id}
                 title={s.name}
                 tag={<Badge>{SESSION_CATEGORY[s.category] ?? s.category}</Badge>}
-                sub={[formatDate(s.date), `${s.participants} participant${s.participants > 1 ? 's' : ''}`, multiOrg && s.organization]
+                sub={[formatDate(s.date), `${s.participants} participant${s.participants > 1 ? 's' : ''}`, `${s.tests} test${s.tests > 1 ? 's' : ''}`, multiOrg && s.organization]
                   .filter(Boolean)
                   .join(' · ')}
                 status={<Badge tone={SESSION_STATUS[s.status]?.tone}>{SESSION_STATUS[s.status]?.label ?? s.status}</Badge>}

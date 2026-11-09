@@ -45,3 +45,25 @@
 .field__hint{ margin-top: 5px; font-size: .75rem; color: var(--text-dim); }
 .field__error{ margin-top: 5px; font-size: .75rem; font-weight: 600; color: var(--alert-error-text); }
 .field [aria-invalid="true"]{ border-color: var(--alert-error-text); }
+
+/* choix des tests d'une session */
+.test-picker{ border: 0; padding: 0; min-width: 0; }
+.test-picker legend{ font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
+.test-picker__group{ border: 2px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: var(--surface-muted); }
+.test-picker__group summary{
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  min-height: 44px; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: .9375rem;
+}
+.test-picker__count{ font-size: .75rem; color: var(--text-dim); }
+.test-picker__blocks{ display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 0 10px 10px; }
+.test-picker__block{
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  min-height: 56px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  border: 2px solid var(--border); background: var(--surface, #fff); color: var(--text); font: inherit; font-size: .875rem;
+}
+.test-picker__state{ font-size: .6875rem; color: var(--text-dim); }
+.test-picker__block[aria-pressed="true"]{
+  border-color: var(--navy-text); background: color-mix(in srgb, var(--navy) 12%, transparent); font-weight: 600;
+}
+.test-picker__block[aria-pressed="true"] .test-picker__state{ color: var(--navy-text); }
+.test-picker__block:focus-visible{ outline: 3px solid color-mix(in srgb, var(--navy) 40%, transparent); outline-offset: 2px; }

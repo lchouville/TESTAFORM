@@ -635,3 +635,72 @@ func TestListAllGroupsIsScoped(t *testing.T) {
 		t.Error("a group leaked into another structure's list")
 	}
 }
+
+func TestSessionTestsChoice(t *testing.T) {
+	a := login(t, admin)
+	navette := idByName(t, a, "/api/tests", "Course navette") // has results in "Détection U14"
+	other := ""
+	for _, tt := range decode[[]row](t, a.expect(200, "GET", "/api/tests", nil)) {
+		if tt["id"] != navette {
+			other = tt["id"].(string)
+			break
+		}
+	}
+
+	org := idByName(t, a, "/api/organizations", "AC Rouen")
+	withOrg := func(b row) row { b["organization_id"] = org; return b }
+	body := withOrg(sessionBody("Session avec tests"))
+	body["test_ids"] = []string{navette, navette, other} // duplicates are ignored
+	sid := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions", body))["id"]
+	defer a.send("DELETE", "/api/sessions/"+sid, nil)
+
+	got := decode[row](t, a.expect(200, "GET", "/api/sessions/"+sid, nil))
+	if ids, _ := got["test_ids"].([]any); len(ids) != 2 {
+		t.Errorf("test_ids = %v, want 2", got["test_ids"])
+	}
+	for _, s := range decode[[]row](t, a.expect(200, "GET", "/api/sessions", nil)) {
+		if s["id"] == sid && s["tests"] != 2.0 {
+			t.Errorf("tests count = %v, want 2", s["tests"])
+		}
+	}
+
+	// Without test_ids, an update leaves the choice alone; [] clears it.
+	a.expect(200, "PUT", "/api/sessions/"+sid, withOrg(sessionBody("Session avec tests")))
+	got = decode[row](t, a.expect(200, "GET", "/api/sessions/"+sid, nil))
+	if ids, _ := got["test_ids"].([]any); len(ids) != 2 {
+		t.Errorf("test_ids after update without field = %v, want 2", got["test_ids"])
+	}
+	body = withOrg(sessionBody("Session avec tests"))
+	body["test_ids"] = []string{}
+	a.expect(200, "PUT", "/api/sessions/"+sid, body)
+	got = decode[row](t, a.expect(200, "GET", "/api/sessions/"+sid, nil))
+	if ids, _ := got["test_ids"].([]any); len(ids) != 0 {
+		t.Errorf("test_ids after clearing = %v, want none", got["test_ids"])
+	}
+
+	body["test_ids"] = []string{"does-not-exist"}
+	a.expect(400, "PUT", "/api/sessions/"+sid, body)
+}
+
+func TestTestWithResultsCannotBeRemovedFromSession(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Détection U14")
+
+	current := decode[row](t, a.expect(200, "GET", "/api/sessions/"+session, nil))
+	body := sessionBody("Détection U14")
+	body["date"], body["status"], body["category"] = current["date"], current["status"], current["category"]
+	body["organization_id"] = current["organization_id"]
+	body["test_ids"] = []string{}
+	if msg := errorOf(t, a.expect(400, "PUT", "/api/sessions/"+session, body)); !strings.Contains(msg, "Course navette") {
+		t.Errorf("message = %q", msg)
+	}
+}
+
+func TestDelegateCannotChooseTestsOfOtherStructure(t *testing.T) {
+	d := login(t, delegate)
+	a := login(t, admin)
+	other := idByName(t, a, "/api/sessions", "Classe de 5e B")
+	b := sessionBody("x")
+	b["test_ids"] = []string{}
+	d.expect(404, "PUT", "/api/sessions/"+other, b)
+}
