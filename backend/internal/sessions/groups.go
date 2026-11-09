@@ -279,3 +279,110 @@ func ListAllGroups(db *sql.DB) http.HandlerFunc {
 		httpx.WriteJSON(w, http.StatusOK, res)
 	}
 }
+
+type memberRow struct {
+	ID        string `json:"id"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Member    bool   `json:"member"`
+	Group     string `json:"group"` // name of the group the participant is in now, "" if none
+}
+
+// ListGroupMembers returns GET /api/groups/{id}/members: every participant
+// of the group's session, flagged when they belong to this group. Wrap it
+// with RequireRole.
+func ListGroupMembers(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		g, ok := findGroup(w, r, db, r.PathValue("id"))
+		if !ok {
+			return
+		}
+		rows, err := db.Query(`
+			SELECT p.id, p.first_name, p.last_name, COALESCE(p.group_id = ?, FALSE), COALESCE(pg.name, '')
+			FROM participant p
+			LEFT JOIN participant_group pg ON pg.id = p.group_id
+			WHERE p.session_id = ?
+			ORDER BY p.last_name, p.first_name
+		`, g.ID, g.SessionID)
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		defer rows.Close()
+
+		res := []memberRow{}
+		for rows.Next() {
+			var m memberRow
+			if err := rows.Scan(&m.ID, &m.FirstName, &m.LastName, &m.Member, &m.Group); err != nil {
+				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+				return
+			}
+			res = append(res, m)
+		}
+		if err := rows.Err(); err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, res)
+	}
+}
+
+type membersInput struct {
+	ParticipantIDs []string `json:"participant_ids"`
+}
+
+// SetGroupMembers handles PUT /api/groups/{id}/members: the listed
+// participants (all from the group's session) become the group's members.
+// Those who were members and are not listed leave the group; those who
+// were in another group of the session move. Wrap it with RequireRole.
+func SetGroupMembers(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in membersInput
+		if !httpx.DecodeJSON(w, r, &in) {
+			return
+		}
+		g, ok := findGroup(w, r, db, r.PathValue("id"))
+		if !ok {
+			return
+		}
+		if g.Status == "closed" {
+			httpx.WriteJSONError(w, http.StatusBadRequest, "Cette session est terminée")
+			return
+		}
+
+		tx, err := db.Begin()
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		defer tx.Rollback()
+
+		if _, err := tx.Exec(`UPDATE participant SET group_id = NULL WHERE group_id = ?`, g.ID); err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		for _, id := range dedupe(in.ParticipantIDs) {
+			res, err := tx.Exec(`UPDATE participant SET group_id = ? WHERE id = ? AND session_id = ?`, g.ID, id, g.SessionID)
+			if err != nil {
+				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+				return
+			}
+			if n, _ := res.RowsAffected(); n == 0 {
+				var inSession bool
+				if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM participant WHERE id = ? AND session_id = ?)`, id, g.SessionID).Scan(&inSession); err != nil {
+					httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+					return
+				}
+				if !inSession {
+					httpx.WriteJSONError(w, http.StatusBadRequest, "Un des participants n'appartient pas à la session du groupe")
+					return
+				}
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

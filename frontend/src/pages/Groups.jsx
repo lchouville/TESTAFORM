@@ -9,8 +9,9 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
-import { formatDate, SESSION_STATUS } from '../labels'
+import { formatDate, matchesWords, SESSION_STATUS } from '../labels'
 import GroupFormDialog from './GroupFormDialog'
+import GroupMembersDialog from './GroupMembersDialog'
 
 export default function Groups({ user, onLogout }) {
   const { data, error, reload } = useApi(fetchAllGroups)
@@ -25,11 +26,10 @@ export default function Groups({ user, onLogout }) {
     reload()
   }
 
-  const q = query.trim().toLowerCase()
   const groups = (data ?? []).filter(
     (g) =>
       (!session.length || session.includes(g.session_id)) &&
-      (!q || g.name.toLowerCase().includes(q) || g.session.toLowerCase().includes(q)),
+      matchesWords(query, g.name, g.session),
   )
   const sessions = [...new Map((data ?? []).map((g) => [g.session_id, g.session])).entries()].map(([value, label]) => ({
     value,
@@ -84,6 +84,12 @@ export default function Groups({ user, onLogout }) {
                     <>
                       <Button
                         variant="ghost"
+                        icon="userPlus"
+                        aria-label={`Gérer les membres du groupe ${g.name}`}
+                        onClick={() => setDialog({ mode: 'members', group: g })}
+                      />
+                      <Button
+                        variant="ghost"
                         icon="edit"
                         aria-label={`Renommer le groupe ${g.name}`}
                         onClick={() => setDialog({ mode: 'edit', group: g })}
@@ -105,6 +111,9 @@ export default function Groups({ user, onLogout }) {
       )}
       {(dialog?.mode === 'create' || dialog?.mode === 'edit') && (
         <GroupFormDialog group={dialog.group} onClose={() => setDialog(null)} onSaved={closeAndReload} />
+      )}
+      {dialog?.mode === 'members' && (
+        <GroupMembersDialog group={dialog.group} onClose={() => setDialog(null)} onSaved={closeAndReload} />
       )}
       {dialog?.mode === 'delete' && (
         <ConfirmDialog

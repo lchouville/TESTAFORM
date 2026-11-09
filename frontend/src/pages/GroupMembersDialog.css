@@ -1,0 +1,9 @@
+.members__title{ font-size: .875rem; font-weight: 700; margin: 12px 0 6px; }
+.members__list{ list-style: none; margin: 0 0 8px; padding: 0; }
+.members__list--scroll{ max-height: 220px; overflow-y: auto; }
+.members__list li{
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 4px 0 12px; border-bottom: 1px solid var(--border);
+}
+.members__empty{ color: var(--text-dim); font-size: .875rem; }
+.members__from{ font-size: .75rem; color: var(--text-dim); }
