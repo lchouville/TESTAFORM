@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageBandOptions, formatDate, formatNumber, matchesWords, qualityTone, unitLabel } from './labels'
+import { ageBandOptions, formatDate, formatNumber, matchesWords, parsePerformance, qualityTone, unitLabel } from './labels'
 import { roleLabel } from './roles'
 
 describe('labels', () => {
@@ -60,5 +60,16 @@ describe('matchesWords (ponctuation)', () => {
     expect(matchesWords('aison', 'Bilan de mi-saison')).toBe(false)
     expect(matchesWords("d'a", "Classe d'Alice")).toBe(true)
     expect(matchesWords('mi-sa', 'Bilan de mi-saison')).toBe(true)
+  })
+})
+
+describe('parsePerformance', () => {
+  it('accepte virgule et point, vide = null, le reste est invalide', () => {
+    expect(parsePerformance(' 12,5 ')).toBe(12.5)
+    expect(parsePerformance('1240')).toBe(1240)
+    expect(parsePerformance('')).toBeNull()
+    expect(parsePerformance('abc')).toBeNaN()
+    expect(parsePerformance('-3')).toBeNaN()
+    expect(parsePerformance('1,2,3')).toBeNaN()
   })
 })

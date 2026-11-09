@@ -7,6 +7,7 @@ import { useRoute } from './router'
 const Login = lazy(() => import('./pages/Login'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Sessions = lazy(() => import('./pages/Sessions'))
+const SessionEntry = lazy(() => import('./pages/SessionEntry'))
 const Groups = lazy(() => import('./pages/Groups'))
 const Participants = lazy(() => import('./pages/Participants'))
 const Tests = lazy(() => import('./pages/Tests'))
@@ -30,7 +31,7 @@ const PAGE_ROLES = {
 function Page({ path, ...props }) {
   const [page, id, tab] = path
   if (!PAGE_ROLES[page]?.includes(props.user.role)) return <Dashboard {...props} />
-  if (page === 'sessions') return <Sessions {...props} />
+  if (page === 'sessions') return id && tab === 'saisie' ? <SessionEntry {...props} id={id} /> : <Sessions {...props} />
   if (page === 'groups') return <Groups {...props} />
   if (page === 'participants') return <Participants {...props} />
   if (page === 'settings') return <Settings {...props} />

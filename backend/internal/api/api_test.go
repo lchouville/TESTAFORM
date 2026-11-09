@@ -873,3 +873,85 @@ func TestGroupMembers(t *testing.T) {
 		}
 	}
 }
+
+func TestResultEntryComputesTheLevel(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée") // draft, 2026-10-24
+	navette := idByName(t, a, "/api/tests", "Course navette")
+	cur := decode[row](t, a.expect(200, "GET", "/api/sessions/"+session, nil))
+	setTests := func(ids []string) {
+		b := sessionBody(cur["name"].(string))
+		b["date"], b["organization_id"], b["category"], b["status"] = cur["date"], cur["organization_id"], cur["category"], cur["status"]
+		b["test_ids"] = ids
+		a.expect(200, "PUT", "/api/sessions/"+session, b)
+	}
+	setTests([]string{navette})
+	defer setTests([]string{})
+
+	b := participantBody(session)
+	b["sex"], b["birth_date"] = "M", "2012-03-01" // 14 on the session date: band 11-18
+	pid := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", b))["id"]
+	defer a.send("DELETE", "/api/participants/"+pid, nil)
+	path := "/api/sessions/" + session + "/results"
+
+	level := func(rec row) float64 {
+		l, _ := rec["level"].(map[string]any)
+		if l == nil {
+			return 0
+		}
+		return l["order"].(float64)
+	}
+
+	// 1240 m is between the thresholds 1200 and 1600: level 3.
+	saved := decode[row](t, a.expect(200, "PUT", path, row{"participant_id": pid, "test_id": navette, "performance": 1240}))
+	if level(saved) != 3 {
+		t.Errorf("level for 1240 = %v, want 3", saved["level"])
+	}
+	// Overwriting keeps a single result and recomputes the level.
+	saved = decode[row](t, a.expect(200, "PUT", path, row{"participant_id": pid, "test_id": navette, "performance": 1700}))
+	if level(saved) != 4 {
+		t.Errorf("level for 1700 = %v, want 4", saved["level"])
+	}
+
+	sheet := decode[row](t, a.expect(200, "GET", "/api/sessions/"+session+"/entry", nil))
+	if tests, _ := sheet["tests"].([]any); len(tests) != 1 {
+		t.Errorf("sheet tests = %v", sheet["tests"])
+	}
+	results, _ := sheet["results"].([]any)
+	if len(results) != 1 || level(results[0].(map[string]any)) != 4 || results[0].(map[string]any)["performance"] != 1700.0 {
+		t.Errorf("sheet results = %v", results)
+	}
+
+	// A null performance removes the result.
+	a.expect(200, "PUT", path, row{"participant_id": pid, "test_id": navette, "performance": nil})
+	sheet = decode[row](t, a.expect(200, "GET", "/api/sessions/"+session+"/entry", nil))
+	if results, _ := sheet["results"].([]any); len(results) != 0 {
+		t.Errorf("results after removal = %v", results)
+	}
+}
+
+func TestResultEntryRefusals(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée")
+	closed := idByName(t, a, "/api/sessions", "Détection U14")
+	navette := idByName(t, a, "/api/tests", "Course navette")
+	pid := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", participantBody(session)))["id"]
+	defer a.send("DELETE", "/api/participants/"+pid, nil)
+	path := "/api/sessions/" + session + "/results"
+
+	// The test is not among the session's tests.
+	a.expect(400, "PUT", path, row{"participant_id": pid, "test_id": navette, "performance": 10})
+	// Closed session.
+	a.expect(400, "PUT", "/api/sessions/"+closed+"/results", row{"participant_id": pid, "test_id": navette, "performance": 10})
+	// Unknown session, unknown field.
+	a.expect(404, "PUT", "/api/sessions/nope/results", row{"participant_id": pid, "test_id": navette, "performance": 10})
+	a.expect(400, "PUT", path, row{"participant_id": pid, "test_id": navette, "performance": 10, "level": 4})
+
+	// A delegate cannot read or write another structure's session.
+	d := login(t, delegate)
+	other := idByName(t, a, "/api/sessions", "Classe de 5e B")
+	d.expect(404, "GET", "/api/sessions/"+other+"/entry", nil)
+	d.expect(404, "PUT", "/api/sessions/"+other+"/results", row{"participant_id": pid, "test_id": navette, "performance": 10})
+	anonymous(t).expect(401, "GET", "/api/sessions/"+session+"/entry", nil)
+	login(t, accountant).expect(403, "GET", "/api/sessions/"+session+"/entry", nil)
+}

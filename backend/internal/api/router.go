@@ -45,6 +45,8 @@ func NewHandler(conn *sql.DB, allowedOrigin string, cookies auth.CookieOptions) 
 	mux.Handle("PUT /api/participants/{id}", auth.RequireRole(conn, sessions.UpdateParticipant(conn), "league_admin", "delegate_user"))
 	mux.Handle("DELETE /api/participants/{id}", auth.RequireRole(conn, sessions.DeleteParticipant(conn), "league_admin", "delegate_user"))
 	mux.Handle("POST /api/sessions/{id}/participants/import", auth.RequireRole(conn, sessions.ImportParticipants(conn), "league_admin", "delegate_user"))
+	mux.Handle("GET /api/sessions/{id}/entry", auth.RequireRole(conn, sessions.GetEntrySheet(conn), "league_admin", "delegate_user"))
+	mux.Handle("PUT /api/sessions/{id}/results", auth.RequireRole(conn, sessions.SaveResult(conn), "league_admin", "delegate_user"))
 
 	// Tests and scoring grids: never shown to the accountant (CDC §5.4).
 	mux.Handle("/api/tests", auth.RequireRole(conn, tests.List(conn), "league_admin", "delegate_user"))

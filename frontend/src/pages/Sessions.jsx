@@ -10,6 +10,7 @@ import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
 import { formatDate, matchesWords, SESSION_CATEGORY, SESSION_STATUS } from '../labels'
+import { href } from '../router'
 import SessionFormDialog from './SessionFormDialog'
 
 const STATUS_OPTIONS = Object.entries(SESSION_STATUS).map(([value, s]) => ({ value, label: s.label }))
@@ -69,6 +70,14 @@ export default function Sessions({ user, onLogout }) {
                 actions={
                   canEdit && (
                     <>
+                      {s.status !== 'closed' && (
+                        <Button
+                          variant="ghost"
+                          icon="clipboard"
+                          aria-label={`Saisir les résultats de la session ${s.name}`}
+                          onClick={() => (window.location.hash = href('sessions', s.id, 'saisie'))}
+                        />
+                      )}
                       <Button
                         variant="ghost"
                         icon="edit"

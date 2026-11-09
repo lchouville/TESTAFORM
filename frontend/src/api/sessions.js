@@ -103,3 +103,16 @@ export function setGroupMembers(groupId, participantIds) {
     body: { participant_ids: participantIds },
   })
 }
+
+/** GET /api/sessions/{id}/entry : tests, participants et résultats d'une session. */
+export function fetchEntrySheet(sessionId) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/entry`)
+}
+
+/** PUT /api/sessions/{id}/results : enregistre (ou, avec null, retire) un résultat ; renvoie le niveau calculé. */
+export function saveResult(sessionId, participantId, testId, performance) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/results`, {
+    method: 'PUT',
+    body: { participant_id: participantId, test_id: testId, performance },
+  })
+}

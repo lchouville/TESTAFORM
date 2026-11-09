@@ -69,3 +69,9 @@ export function matchesWords(query, ...texts) {
   const words = fold(texts.join(' ')).split(/[^a-z0-9]+/).filter(Boolean)
   return fold(query).split(/[^a-z0-9]+/).filter(Boolean).every((q) => words.some((w) => w.startsWith(q)))
 }
+
+/** « 12,5 » ou « 12.5 » → 12.5 ; '' → null ; texte invalide → NaN. */
+export function parsePerformance(text) {
+  const t = text.trim().replace(',', '.')
+  return t === '' ? null : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN
+}
