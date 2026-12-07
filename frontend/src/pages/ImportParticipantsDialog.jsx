@@ -30,10 +30,11 @@ function downloadTemplate() {
 // Import de participants dans une session : choix de la session et du
 // fichier (CSV ou Excel), aperçu exact de ce qui sera fait (le serveur
 // simule l'import), gestion des doublons, puis confirmation.
-export default function ImportParticipantsDialog({ onClose, onDone }) {
+// presetSessionId : session choisie d'avance (import depuis la page d'une session).
+export default function ImportParticipantsDialog({ presetSessionId, onClose, onDone }) {
   const { data: sessions } = useApi(fetchSessions)
   const open = (sessions ?? []).filter((s) => s.status !== 'closed')
-  const [sessionId, setSessionId] = useState('')
+  const [sessionId, setSessionId] = useState(presetSessionId ?? '')
   const [parsed, setParsed] = useState(null) // { fileName, rows, lines, ignored }
   const [onDuplicate, setOnDuplicate] = useState('skip')
   const [preview, setPreview] = useState(null)

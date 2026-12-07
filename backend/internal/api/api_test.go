@@ -1160,3 +1160,22 @@ func TestParticipantHistory(t *testing.T) {
 	// The link is the only credential: unknown token, generic 404.
 	anonymous(t).expect(404, "GET", "/api/p/unknown/history", nil)
 }
+
+// The participants list carries the session id, so a session page can show
+// its own participants.
+func TestParticipantListHasSessionID(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Détection U14")
+	n := 0
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
+		if p["session"] == "Détection U14" {
+			n++
+			if p["session_id"] != session {
+				t.Errorf("session_id = %v, want %s", p["session_id"], session)
+			}
+		}
+	}
+	if n == 0 {
+		t.Error("no participant found in the demo session")
+	}
+}

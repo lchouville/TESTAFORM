@@ -26,7 +26,8 @@ function today() {
 
 // Saisie manuelle d'un participant dans une session non terminée, ou
 // modification quand `participantId` est fourni.
-export default function ParticipantFormDialog({ participantId, onClose, onSaved }) {
+// presetSessionId : session choisie d'avance (ajout depuis la page d'une session).
+export default function ParticipantFormDialog({ participantId, presetSessionId, onClose, onSaved }) {
   const { data: sessions } = useApi(fetchSessions)
   const { data: participant, error: loadError } = useApi(
     () => (participantId ? fetchParticipant(participantId) : Promise.resolve(null)),
@@ -35,7 +36,7 @@ export default function ParticipantFormDialog({ participantId, onClose, onSaved 
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   // Suivis pour l'avertissement d'âge (les champs restent non contrôlés).
-  const [sessionId, setSessionId] = useState(null)
+  const [sessionId, setSessionId] = useState(presetSessionId ?? null)
   const [birthDate, setBirthDate] = useState(null)
 
   // Groupes de la session choisie (facultatif) ; le select est remonté à
@@ -107,7 +108,7 @@ export default function ParticipantFormDialog({ participantId, onClose, onSaved 
           label={sessionLocked ? 'Session (déjà testé : non modifiable)' : 'Session'}
           options={sessionOptions}
           placeholder={sessions ? 'Choisir une session' : 'Chargement…'}
-          defaultValue={participant?.session_id ?? ''}
+          defaultValue={participant?.session_id ?? presetSessionId ?? ''}
           onChange={(e) => setSessionId(e.target.value)}
           disabled={sessionLocked}
           required

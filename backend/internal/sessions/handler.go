@@ -37,6 +37,7 @@ type participantRow struct {
 	AgeLabel  string `json:"age_label"`
 	AgeBand   string `json:"age_band"`
 	Session   string `json:"session"`
+	SessionID string `json:"session_id"`
 	Group     string `json:"group"`
 	Tested    bool   `json:"tested"`
 	// SessionClosed: the session is finished, so the participant is read-only.
@@ -108,7 +109,7 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 			                 WHERE a.age BETWEEN l.age_min AND l.age_max LIMIT 1), ''),
 			       COALESCE((SELECT b.code FROM age_band b
 			                 WHERE a.age >= b.age_min AND (b.age_max IS NULL OR a.age <= b.age_max) LIMIT 1), ''),
-			       s.name, COALESCE(g.name, ''),
+			       s.name, s.id, COALESCE(g.name, ''),
 			       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id),
 			       s.status = 'closed'
 			FROM participant p
@@ -127,7 +128,7 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 		res := []participantRow{}
 		for rows.Next() {
 			var p participantRow
-			if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.Group, &p.Tested, &p.SessionClosed); err != nil {
+			if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.SessionID, &p.Group, &p.Tested, &p.SessionClosed); err != nil {
 				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 				return
 			}

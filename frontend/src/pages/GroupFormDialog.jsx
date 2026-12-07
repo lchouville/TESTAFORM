@@ -8,7 +8,8 @@ import { formatDate } from '../labels'
 
 // Création d'un groupe (classe, équipe…) dans une session non terminée, ou
 // renommage quand `group` est fourni (sa session ne change pas).
-export default function GroupFormDialog({ group, onClose, onSaved }) {
+// presetSessionId : session choisie d'avance (création depuis la page d'une session).
+export default function GroupFormDialog({ group, presetSessionId, onClose, onSaved }) {
   const { data: sessions } = useApi(fetchSessions)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -46,7 +47,7 @@ export default function GroupFormDialog({ group, onClose, onSaved }) {
             label="Session"
             options={sessionOptions}
             placeholder={sessions ? 'Choisir une session' : 'Chargement…'}
-            defaultValue=""
+            defaultValue={presetSessionId ?? ''}
             required
           />
         )}
