@@ -19,6 +19,7 @@ import (
 	"github.com/lchouville/testaform/backend/internal/api"
 	"github.com/lchouville/testaform/backend/internal/auth"
 	"github.com/lchouville/testaform/backend/internal/db"
+	"github.com/lchouville/testaform/backend/internal/scoring"
 )
 
 const (
@@ -960,5 +961,27 @@ func TestPublicProgressNeedsNoSession(t *testing.T) {
 	res := decode[row](t, anonymous(t).expect(200, "GET", "/api/progress", nil))
 	if _, ok := res["tested_participants"]; !ok || len(res) != 3 {
 		t.Fatalf("unexpected payload: %v", res)
+	}
+}
+
+// ParticipantStars reads result.level_id (demo.sql sets none): give one
+// participant levels 4 and 4 (max level 4 -> 5 stars), a rejected level-1
+// result must not count; levels are reset afterwards.
+func TestParticipantStars(t *testing.T) {
+	var id string
+	if err := conn.QueryRow(`SELECT participant_id FROM result GROUP BY participant_id HAVING COUNT(*) >= 3 LIMIT 1`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := scoring.ParticipantStars(conn, id); err != nil || ok {
+		t.Fatalf("no level yet: ok=%v err=%v, want no score", ok, err)
+	}
+	t.Cleanup(func() {
+		conn.Exec(`UPDATE result SET level_id = NULL, status = 'validated' WHERE participant_id = ?`, id)
+	})
+	conn.Exec(`UPDATE result SET level_id = (SELECT id FROM level WHERE level_order = 4) WHERE participant_id = ? LIMIT 2`, id)
+	conn.Exec(`UPDATE result SET level_id = (SELECT id FROM level WHERE level_order = 1), status = 'rejected'
+		WHERE participant_id = ? AND level_id IS NULL LIMIT 1`, id)
+	if stars, ok, err := scoring.ParticipantStars(conn, id); err != nil || !ok || stars != 5 {
+		t.Errorf("got (%d,%v,%v), want 5 stars", stars, ok, err)
 	}
 }
