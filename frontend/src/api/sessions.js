@@ -5,12 +5,12 @@ export function fetchSessions() {
   return apiFetch('/api/sessions')
 }
 
-/** GET /api/participants : participants des sessions visibles. */
+/** GET /api/participants : une ligne par personne des structures visibles. */
 export function fetchParticipants() {
   return apiFetch('/api/participants')
 }
 
-/** POST /api/participants : saisie manuelle d'un participant dans une session. */
+/** POST /api/participants : saisie manuelle d'une personne dans une structure (et, si session_id, dans cette session). */
 export function createParticipant(participant) {
   return apiFetch('/api/participants', { method: 'POST', body: participant })
 }
@@ -70,19 +70,39 @@ export function fetchOrganizations() {
   return apiFetch('/api/organizations')
 }
 
-/** GET /api/groups : groupes des sessions visibles, avec leur session et leur effectif. */
-export function fetchAllGroups() {
+/** GET /api/groups : groupes des structures visibles, avec leur effectif et leur nombre de sessions. */
+export function fetchGroups() {
   return apiFetch('/api/groups')
 }
 
-/** GET /api/sessions/{id}/groups : groupes d'une session, avec leur effectif. */
-export function fetchGroups(sessionId) {
+/** GET /api/sessions/{id}/groups : groupes affectés à une session. */
+export function fetchSessionGroups(sessionId) {
   return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/groups`)
 }
 
-/** POST /api/sessions/{id}/groups : création d'un groupe dans une session. */
-export function createGroup(sessionId, name) {
-  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/groups`, { method: 'POST', body: { name } })
+/** PUT /api/sessions/{id}/groups : définit les groupes affectés (leurs membres rejoignent la session). */
+export function setSessionGroups(sessionId, groupIds) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/groups`, { method: 'PUT', body: { group_ids: groupIds } })
+}
+
+/** GET /api/sessions/{id}/participants : participants d'une session (seuls ou via un groupe). */
+export function fetchSessionParticipants(sessionId) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/participants`)
+}
+
+/** POST /api/sessions/{id}/participants : inscrit une personne existante à la session. */
+export function addSessionParticipant(sessionId, participantId) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/participants`, { method: 'POST', body: { participant_id: participantId } })
+}
+
+/** DELETE /api/sessions/{id}/participants/{pid} : retire la personne de la session (elle reste dans la structure). */
+export function removeSessionParticipant(sessionId, participantId) {
+  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/participants/${encodeURIComponent(participantId)}`, { method: 'DELETE' })
+}
+
+/** POST /api/groups : création d'un groupe dans une structure ({ name, organization_id }). */
+export function createGroup(group) {
+  return apiFetch('/api/groups', { method: 'POST', body: group })
 }
 
 /** PUT /api/groups/{id} : renommage d'un groupe. */
@@ -90,7 +110,7 @@ export function updateGroup(id, name) {
   return apiFetch(`/api/groups/${encodeURIComponent(id)}`, { method: 'PUT', body: { name } })
 }
 
-/** DELETE /api/groups/{id} : suppression d'un groupe (ses participants restent dans la session). */
+/** DELETE /api/groups/{id} : suppression d'un groupe (ses participants restent dans leurs sessions). */
 export function deleteGroup(id) {
   return apiFetch(`/api/groups/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
@@ -106,7 +126,7 @@ export function importParticipants(sessionId, rows, { dryRun, onDuplicate }) {
   })
 }
 
-/** GET /api/groups/{id}/members : participants de la session du groupe, avec leur appartenance. */
+/** GET /api/groups/{id}/members : participants de la structure du groupe, avec leur appartenance. */
 export function fetchGroupMembers(groupId) {
   return apiFetch(`/api/groups/${encodeURIComponent(groupId)}/members`)
 }

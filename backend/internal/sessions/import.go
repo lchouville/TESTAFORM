@@ -186,7 +186,7 @@ func ImportParticipants(db *sql.DB) http.HandlerFunc {
 		report := importReport{DryRun: req.DryRun, Lines: make([]importLine, 0, len(req.Rows))}
 		groups := map[string]string{} // lowercase name -> id
 		for i := range req.Rows {
-			line, err := importOne(tx, s.ID, &req.Rows[i], req.OnDuplicate == "update", groups)
+			line, err := importOne(tx, s.ID, s.OrganizationID, &req.Rows[i], req.OnDuplicate == "update", groups)
 			if err != nil {
 				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 				return
@@ -215,15 +215,17 @@ func ImportParticipants(db *sql.DB) http.HandlerFunc {
 	}
 }
 
-// importOne validates and stores one row. A row refused for a data reason
-// is reported in the returned line; err is only for database failures.
-func importOne(tx *sql.Tx, sessionID string, row *importRow, update bool, groups map[string]string) (importLine, error) {
+// importOne validates and stores one row. A person already in the structure
+// (same name and birth date) is reused and only added to the session; a row
+// refused for a data reason is reported in the returned line; err is only for
+// database failures.
+func importOne(tx *sql.Tx, sessionID, orgID string, row *importRow, update bool, groups map[string]string) (importLine, error) {
 	p, licensed, msg := row.toParticipant(sessionID)
 	if msg != "" {
 		return importLine{Status: "error", Message: msg}, nil
 	}
 
-	groupID, err := importGroup(tx, sessionID, row.Group, groups)
+	groupID, err := importGroup(tx, orgID, row.Group, groups)
 	if err != nil {
 		return importLine{}, err
 	}
@@ -231,21 +233,31 @@ func importOne(tx *sql.Tx, sessionID string, row *importRow, update bool, groups
 	var existing string
 	err = tx.QueryRow(`
 		SELECT id FROM participant
-		WHERE session_id = ? AND last_name = ? AND first_name = ? AND birth_date = ?
+		WHERE organization_id = ? AND last_name = ? AND first_name = ? AND birth_date = ?
 		LIMIT 1
-	`, sessionID, p.LastName, p.FirstName, p.BirthDate).Scan(&existing)
+	`, orgID, p.LastName, p.FirstName, p.BirthDate).Scan(&existing)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return importLine{}, err
 	}
 
 	if existing != "" {
-		if !update {
+		var inSession bool
+		if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM session_participant WHERE session_id = ? AND participant_id = ?)`, sessionID, existing).Scan(&inSession); err != nil {
+			return importLine{}, err
+		}
+		if inSession && !update {
 			return importLine{Status: "duplicate", Message: "Déjà dans la session"}, nil
+		}
+		if _, err := tx.Exec(`INSERT IGNORE INTO session_participant (session_id, participant_id) VALUES (?, ?)`, sessionID, existing); err != nil {
+			return importLine{}, err
+		}
+		if !update {
+			return importLine{Status: "updated", Message: "Personne existante ajoutée à la session"}, nil
 		}
 		_, err := tx.Exec(`
 			UPDATE participant
 			SET sex = ?, height_cm = ?, weight_kg = ?, email = NULLIF(?, ''), organization_label = NULLIF(?, ''),
-			    is_licensed = ?, sport = NULLIF(?, ''), group_id = NULLIF(?, ''), class_label = NULLIF(?, '')
+			    is_licensed = ?, sport = NULLIF(?, ''), group_id = COALESCE(NULLIF(?, ''), group_id), class_label = NULLIF(?, '')
 			WHERE id = ?
 		`, p.Sex, p.HeightCm, p.WeightKg, p.Email, row.Structure, licensed, row.Sport, groupID, row.Group, existing)
 		return importLine{Status: "updated", Message: "Fiche mise à jour"}, err
@@ -255,20 +267,27 @@ func importOne(tx *sql.Tx, sessionID string, row *importRow, update bool, groups
 	if err != nil {
 		return importLine{}, err
 	}
+	var id string
+	if err := tx.QueryRow(`SELECT UUID()`).Scan(&id); err != nil {
+		return importLine{}, err
+	}
 	_, err = tx.Exec(`
 		INSERT INTO participant (id, last_name, first_name, birth_date, sex, email, height_cm, weight_kg,
 		                         organization_label, class_label, is_licensed, sport,
-		                         access_token_hash, entry_source, session_id, group_id)
-		VALUES (UUID(), ?, ?, ?, ?, NULLIF(?, ''), ?, ?, NULLIF(?, ''), NULLIF(?, ''), ?, NULLIF(?, ''),
+		                         access_token_hash, entry_source, organization_id, group_id)
+		VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, NULLIF(?, ''), NULLIF(?, ''), ?, NULLIF(?, ''),
 		        ?, 'excel_import', ?, NULLIF(?, ''))
-	`, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg,
-		row.Structure, row.Group, licensed, row.Sport, hash, sessionID, groupID)
+	`, id, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg,
+		row.Structure, row.Group, licensed, row.Sport, hash, orgID, groupID)
+	if err == nil {
+		_, err = tx.Exec(`INSERT INTO session_participant (session_id, participant_id) VALUES (?, ?)`, sessionID, id)
+	}
 	return importLine{Status: "new"}, err
 }
 
-// importGroup returns the id of the session's group called name, creating
+// importGroup returns the id of the structure's group called name, creating
 // it when missing ("" for an empty name). cache avoids one query per row.
-func importGroup(tx *sql.Tx, sessionID, name string, cache map[string]string) (string, error) {
+func importGroup(tx *sql.Tx, orgID, name string, cache map[string]string) (string, error) {
 	if name == "" {
 		return "", nil
 	}
@@ -277,10 +296,10 @@ func importGroup(tx *sql.Tx, sessionID, name string, cache map[string]string) (s
 		return id, nil
 	}
 	var id string
-	err := tx.QueryRow(`SELECT id FROM participant_group WHERE session_id = ? AND name = ?`, sessionID, name).Scan(&id)
+	err := tx.QueryRow(`SELECT id FROM participant_group WHERE organization_id = ? AND name = ?`, orgID, name).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		if err = tx.QueryRow(`SELECT UUID()`).Scan(&id); err == nil {
-			_, err = tx.Exec(`INSERT INTO participant_group (id, name, session_id) VALUES (?, ?, ?)`, id, name, sessionID)
+			_, err = tx.Exec(`INSERT INTO participant_group (id, name, organization_id) VALUES (?, ?, ?)`, id, name, orgID)
 		}
 	}
 	if err != nil {

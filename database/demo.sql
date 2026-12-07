@@ -174,26 +174,41 @@ JOIN organization o ON o.name = v.org;
 -- PARTICIPANT -- access_token_hash: random placeholder (the real token
 -- is generated when the link/QR is issued)
 -- ============================================================
+-- Demo participations (person, session), reused below for the participants,
+-- their participation and their results.
+CREATE TEMPORARY TABLE demo_person (
+  last_name VARCHAR(100), first_name VARCHAR(100), birth_date DATE, sex CHAR(1),
+  height_cm DECIMAL(5,1), weight_kg DECIMAL(5,1), is_licensed BOOLEAN, session VARCHAR(150)
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+INSERT INTO demo_person VALUES
+  ('Bertrand', 'Léo',    '2013-03-14', 'M', 152.0, 41.5, TRUE,  'Détection U14'),
+  ('Lefèvre',  'Hugo',   '2013-07-02', 'M', 149.5, 39.0, TRUE,  'Détection U14'),
+  ('Dubois',   'Lina',   '2013-11-21', 'F', 150.0, 40.0, TRUE,  'Détection U14'),
+  ('Gauthier', 'Inès',   '2011-05-09', 'F', 161.0, 50.5, TRUE,  'Suivi mi-saison'),
+  ('Girard',   'Manon',  '2011-01-30', 'F', 158.5, 48.0, TRUE,  'Suivi mi-saison'),
+  ('Roche',    'Adam',   '2011-08-17', 'M', 166.0, 55.0, TRUE,  'Suivi mi-saison'),
+  ('Fontaine', 'Jade',   '2012-02-25', 'F', 155.0, 44.0, TRUE,  'Bilan de mi-saison — hiver'),
+  ('Mercier',  'Noah',   '2012-06-11', 'M', 157.0, 46.5, TRUE,  'Bilan de mi-saison — hiver'),
+  ('Simon',    'Nathan', '2013-04-03', 'M', 151.0, 42.0, TRUE,  'Bilan de rentrée'),
+  ('Marchand', 'Chloé',  '2011-09-19', 'F', 160.0, 49.0, TRUE,  'Bilan de rentrée'),
+  ('Morel',    'Théo',   '2013-12-08', 'M', 148.0, 38.5, TRUE,  'Bilan de rentrée'),
+  ('Blanc',    'Emma',   '2013-10-05', 'F', 150.5, 40.5, FALSE, 'Classe de 5e B'),
+  ('Garnier',  'Lucas',  '2013-06-22', 'M', 153.0, 43.0, FALSE, 'Classe de 5e B')
+;
+
+-- One participant per person, in the structure of their session.
 INSERT INTO participant (last_name, first_name, birth_date, sex, height_cm, weight_kg, is_licensed, sport,
-                         access_token_hash, entry_source, session_id)
-SELECT v.last_name, v.first_name, v.birth_date, v.sex, v.height_cm, v.weight_kg, v.is_licensed, 'Athlétisme',
-       SHA2(UUID(), 256), 'manual', s.id
-FROM (VALUES
-  ROW('Bertrand', 'Léo',    '2013-03-14', 'M', 152.0, 41.5, TRUE,  'Détection U14'),
-  ROW('Lefèvre',  'Hugo',   '2013-07-02', 'M', 149.5, 39.0, TRUE,  'Détection U14'),
-  ROW('Dubois',   'Lina',   '2013-11-21', 'F', 150.0, 40.0, TRUE,  'Détection U14'),
-  ROW('Gauthier', 'Inès',   '2011-05-09', 'F', 161.0, 50.5, TRUE,  'Suivi mi-saison'),
-  ROW('Girard',   'Manon',  '2011-01-30', 'F', 158.5, 48.0, TRUE,  'Suivi mi-saison'),
-  ROW('Roche',    'Adam',   '2011-08-17', 'M', 166.0, 55.0, TRUE,  'Suivi mi-saison'),
-  ROW('Fontaine', 'Jade',   '2012-02-25', 'F', 155.0, 44.0, TRUE,  'Bilan de mi-saison — hiver'),
-  ROW('Mercier',  'Noah',   '2012-06-11', 'M', 157.0, 46.5, TRUE,  'Bilan de mi-saison — hiver'),
-  ROW('Simon',    'Nathan', '2013-04-03', 'M', 151.0, 42.0, TRUE,  'Bilan de rentrée'),
-  ROW('Marchand', 'Chloé',  '2011-09-19', 'F', 160.0, 49.0, TRUE,  'Bilan de rentrée'),
-  ROW('Morel',    'Théo',   '2013-12-08', 'M', 148.0, 38.5, TRUE,  'Bilan de rentrée'),
-  ROW('Blanc',    'Emma',   '2013-10-05', 'F', 150.5, 40.5, FALSE, 'Classe de 5e B'),
-  ROW('Garnier',  'Lucas',  '2013-06-22', 'M', 153.0, 43.0, FALSE, 'Classe de 5e B')
-) AS v(last_name, first_name, birth_date, sex, height_cm, weight_kg, is_licensed, session)
-JOIN test_session s ON s.name = v.session;
+                         access_token_hash, entry_source, organization_id)
+SELECT d.last_name, d.first_name, d.birth_date, d.sex, d.height_cm, d.weight_kg, d.is_licensed, 'Athlétisme',
+       SHA2(UUID(), 256), 'manual', s.organization_id
+FROM demo_person d
+JOIN test_session s ON s.name = d.session;
+
+INSERT INTO session_participant (session_id, participant_id)
+SELECT s.id, p.id
+FROM demo_person d
+JOIN test_session s ON s.name = d.session
+JOIN participant p ON p.last_name = d.last_name AND p.first_name = d.first_name AND p.birth_date = d.birth_date;
 
 -- Demo only: fixed token for one tested participant so the public page
 -- #/p/demo-participant-token can be opened right after ./start.sh.
@@ -206,7 +221,7 @@ WHERE last_name = 'Bertrand';
 -- level_id stays NULL until the scoring engine exists (S3-S4).
 -- ============================================================
 INSERT INTO result (participant_id, test_id, session_id, performance, status, entered_by, validated_at)
-SELECT p.id, t.id, p.session_id, v.performance, 'validated', 'staff', s.session_date
+SELECT p.id, t.id, s.id, v.performance, 'validated', 'staff', s.session_date
 FROM (VALUES
   ROW('Léo',   'Bertrand', 'Course navette',     1240.00),
   ROW('Léo',   'Bertrand', 'Course rapide 30 m',    5.30),
@@ -225,8 +240,9 @@ FROM (VALUES
   ROW('Adam',  'Roche',    'Flamingo',              3.00),
   ROW('Jade',  'Fontaine', 'Détente verticale',    31.00)
 ) AS v(first_name, last_name, test, performance)
-JOIN participant p ON p.first_name = v.first_name AND p.last_name = v.last_name
-JOIN test_session s ON s.id = p.session_id
+JOIN demo_person d ON d.first_name = v.first_name AND d.last_name = v.last_name
+JOIN participant p ON p.first_name = d.first_name AND p.last_name = d.last_name
+JOIN test_session s ON s.name = d.session
 JOIN physical_test t ON t.name = v.test;
 
 -- ============================================================
@@ -242,17 +258,15 @@ FROM (VALUES
 ) AS v(name, session_date)
 JOIN organization o ON o.name = 'AC Rouen';
 
-INSERT INTO participant (last_name, first_name, birth_date, sex, height_cm, weight_kg, is_licensed, sport,
-                         access_token_hash, entry_source, session_id)
-SELECT p.last_name, p.first_name, p.birth_date, p.sex, p.height_cm - v.grow, p.weight_kg - v.grow / 2, TRUE, 'Athlétisme',
-       SHA2(UUID(), 256), 'manual', s.id
-FROM (VALUES ROW('Détection U14 — printemps', 2.0), ROW('Détection U14 — été', 1.0)) AS v(session, grow)
-JOIN test_session s ON s.name = v.session
+-- The three participants take part in the earlier sessions too.
+INSERT INTO session_participant (session_id, participant_id)
+SELECT s.id, p.id
+FROM test_session s
 JOIN participant p ON p.last_name IN ('Bertrand', 'Lefèvre', 'Dubois')
-JOIN test_session cur ON cur.id = p.session_id AND cur.name = 'Détection U14';
+WHERE s.name IN ('Détection U14 — printemps', 'Détection U14 — été');
 
 INSERT INTO result (participant_id, test_id, session_id, performance, status, entered_by, validated_at)
-SELECT p.id, t.id, p.session_id, v.performance, 'validated', 'staff', s.session_date
+SELECT p.id, t.id, s.id, v.performance, 'validated', 'staff', s.session_date
 FROM (VALUES
   ROW('Détection U14 — printemps', 'Bertrand', 'Course navette',     1010.00),
   ROW('Détection U14 — été',       'Bertrand', 'Course navette',     1130.00),
@@ -266,5 +280,28 @@ FROM (VALUES
   ROW('Détection U14 — été',       'Dubois',   'Course navette',      950.00)
 ) AS v(session, last_name, test, performance)
 JOIN test_session s ON s.name = v.session
-JOIN participant p ON p.session_id = s.id AND p.last_name = v.last_name
+JOIN participant p ON p.last_name = v.last_name
 JOIN physical_test t ON t.name = v.test;
+
+-- ============================================================
+-- GROUPS -- reusable per structure, assigned to one or more sessions;
+-- their members take part in those sessions.
+-- ============================================================
+INSERT INTO participant_group (name, organization_id)
+SELECT v.name, o.id
+FROM (VALUES ROW('U14 Rouen', 'AC Rouen'), ROW('5e B', 'Collège Jean Moulin')) AS v(name, org)
+JOIN organization o ON o.name = v.org;
+
+UPDATE participant p
+JOIN participant_group g ON (g.name = 'U14 Rouen' AND p.last_name IN ('Bertrand', 'Lefèvre', 'Dubois'))
+                         OR (g.name = '5e B' AND p.last_name IN ('Blanc', 'Garnier'))
+SET p.group_id = g.id;
+
+INSERT INTO session_group (session_id, group_id)
+SELECT s.id, g.id
+FROM (VALUES
+  ROW('Détection U14', 'U14 Rouen'), ROW('Détection U14 — printemps', 'U14 Rouen'),
+  ROW('Détection U14 — été', 'U14 Rouen'), ROW('Classe de 5e B', '5e B')
+) AS v(session, grp)
+JOIN test_session s ON s.name = v.session
+JOIN participant_group g ON g.name = v.grp;

@@ -9,8 +9,9 @@ import { matchesWords } from '../labels'
 import './GroupMembersDialog.css'
 
 // Membres d'un groupe : retirer les membres actuels, ajouter des participants
-// de la même session (un participant n'a qu'un groupe : l'ajouter ici le
-// déplace depuis son groupe actuel).
+// de la même structure (un participant n'a qu'un groupe : l'ajouter ici le
+// déplace depuis son groupe actuel). Les nouveaux membres rejoignent les
+// sessions non terminées du groupe.
 export default function GroupMembersDialog({ group, onClose, onSaved }) {
   const { data, error: loadError } = useApi(() => fetchGroupMembers(group.id), [group.id])
   const [picked, setPicked] = useState(null) // Set des ids membres ; null = inchangé
@@ -66,11 +67,11 @@ export default function GroupMembersDialog({ group, onClose, onSaved }) {
           ))}
         </ul>
 
-        <h3 className="members__title">Ajouter des participants de la session</h3>
+        <h3 className="members__title">Ajouter des participants de la structure</h3>
         <SearchBox label="Rechercher un participant" value={query} onChange={setQuery} />
         <ul className="members__list members__list--scroll">
           {others.length === 0 && (
-            <li className="members__empty">{data.length === 0 ? 'Aucun participant dans cette session' : 'Aucun participant à ajouter'}</li>
+            <li className="members__empty">{data.length === 0 ? 'Aucun participant dans cette structure' : 'Aucun participant à ajouter'}</li>
           )}
           {others.map((p) => (
             <li key={p.id}>

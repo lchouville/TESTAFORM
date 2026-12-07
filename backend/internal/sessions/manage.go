@@ -137,7 +137,7 @@ func findSession(w http.ResponseWriter, r *http.Request, db *sql.DB, id string) 
 	err := db.QueryRow(`
 		SELECT s.id, s.name, s.session_date, COALESCE(s.location, ''), s.category, s.status,
 		       COALESCE(s.staff, ''), s.organization_id,
-		       (SELECT COUNT(*) FROM participant p WHERE p.session_id = s.id),
+		       (SELECT COUNT(*) FROM session_participant p WHERE p.session_id = s.id),
 		       EXISTS (SELECT 1 FROM result res WHERE res.session_id = s.id)
 		FROM test_session s
 		WHERE s.id = ? AND (? = FALSE OR s.organization_id = ?)

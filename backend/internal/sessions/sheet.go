@@ -55,7 +55,11 @@ func BuildSheet(db *sql.DB, participantID string) (Sheet, error) {
 	err := db.QueryRow(`
 		SELECT p.first_name, p.last_name, s.name, s.id, p.sex, `+participantBandSQL+`
 		FROM participant p
-		JOIN test_session s ON s.id = p.session_id
+		JOIN LATERAL (SELECT ts.id, ts.name, ts.session_date FROM session_participant sp
+		              JOIN test_session ts ON ts.id = sp.session_id
+		              WHERE sp.participant_id = p.id
+		              ORDER BY EXISTS (SELECT 1 FROM result r WHERE r.participant_id = p.id AND r.session_id = ts.id) DESC,
+		                       ts.session_date DESC LIMIT 1) s
 		JOIN LATERAL (SELECT TIMESTAMPDIFF(YEAR, p.birth_date, s.session_date) AS age) a
 		WHERE p.id = ?
 	`, participantID).Scan(&sheet.Participant.FirstName, &sheet.Participant.LastName, &sheet.Participant.Session, &sessionID, &sex, &band)
@@ -86,9 +90,9 @@ func BuildSheet(db *sql.DB, participantID string) (Sheet, error) {
 		JOIN physical_quality q ON q.id = t.physical_quality_id
 		LEFT JOIN level l ON l.id = r.level_id
 		LEFT JOIN scoring_grid sg ON sg.test_id = r.test_id AND sg.level_id = r.level_id AND sg.sex = ? AND sg.age_band_code = ?
-		WHERE r.participant_id = ?
+		WHERE r.participant_id = ? AND r.session_id = ?
 		ORDER BY q.display_order, q.name, t.name
-	`, sex, band, participantID)
+	`, sex, band, participantID, sessionID)
 	if err != nil {
 		return sheet, err
 	}
@@ -128,7 +132,7 @@ func BuildSheet(db *sql.DB, participantID string) (Sheet, error) {
 		}
 	}
 
-	stars, ok, err := scoring.ParticipantStars(db, participantID)
+	stars, ok, err := scoring.ParticipantStars(db, participantID, sessionID)
 	if err != nil {
 		return sheet, err
 	}

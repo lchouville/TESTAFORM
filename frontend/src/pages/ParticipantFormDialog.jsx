@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createParticipant, fetchGroups, fetchParticipant, fetchSessions, updateParticipant } from '../api/sessions'
+import { createParticipant, fetchGroups, fetchOrganizations, fetchParticipant, fetchSessions, updateParticipant } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import Dialog, { DialogActions, FieldRow } from '../components/Dialog'
@@ -24,11 +24,12 @@ function today() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-// Saisie manuelle d'un participant dans une session non terminée, ou
-// modification quand `participantId` est fourni.
-// presetSessionId : session choisie d'avance (ajout depuis la page d'une session).
+// Saisie manuelle d'une personne dans une structure (et, si on en choisit une,
+// dans une session non terminée), ou modification quand `participantId` est
+// fourni. presetSessionId : session choisie d'avance (page d'une session).
 export default function ParticipantFormDialog({ participantId, presetSessionId, onClose, onSaved }) {
   const { data: sessions } = useApi(fetchSessions)
+  const { data: orgs } = useApi(fetchOrganizations)
   const { data: participant, error: loadError } = useApi(
     () => (participantId ? fetchParticipant(participantId) : Promise.resolve(null)),
     [participantId],
@@ -38,34 +39,41 @@ export default function ParticipantFormDialog({ participantId, presetSessionId, 
   // Suivis pour l'avertissement d'âge (les champs restent non contrôlés).
   const [sessionId, setSessionId] = useState(presetSessionId ?? null)
   const [birthDate, setBirthDate] = useState(null)
-
-  // Groupes de la session choisie (facultatif) ; le select est remonté à
-  // chaque changement de session, ce qui remet le groupe à « Aucun ».
-  const currentSessionId = sessionId ?? participant?.session_id ?? ''
-  const { data: groups } = useApi(
-    () => (currentSessionId ? fetchGroups(currentSessionId) : Promise.resolve([])),
-    [currentSessionId],
-  )
-  const groupOptions = [{ value: '', label: 'Aucun groupe' }, ...(groups ?? []).map((g) => ({ value: g.id, label: g.name }))]
-
+  const [orgChoice, setOrgChoice] = useState('')
   const editing = Boolean(participantId)
-  // Un participant déjà testé reste dans sa session : ses résultats y sont rattachés.
-  const sessionLocked = participant?.tested ?? false
+
+  // Structure de la personne : celle de la session choisie, sinon le choix
+  // (un délégué n'en a qu'une).
+  const chosenSession = sessions?.find((s) => s.id === sessionId)
+  const orgId =
+    participant?.organization_id ||
+    orgs?.find((o) => o.name === chosenSession?.organization)?.id ||
+    (orgs?.length === 1 ? orgs[0].id : orgChoice)
+  const pickOrg = !editing && !sessionId && (orgs?.length ?? 0) > 1
+
+  // Groupes de la structure (facultatif) ; le select est remonté quand la
+  // structure change, ce qui remet le groupe à « Aucun ».
+  const { data: groups } = useApi(fetchGroups)
+  const groupOptions = [
+    { value: '', label: 'Aucun groupe' },
+    ...(groups ?? []).filter((g) => g.organization_id === orgId).map((g) => ({ value: g.id, label: g.name })),
+  ]
+
   const sessionOptions = (sessions ?? [])
-    .filter((s) => s.status !== 'closed' || s.id === participant?.session_id)
+    .filter((s) => s.status !== 'closed')
     .map((s) => ({ value: s.id, label: `${s.name} — ${formatDate(s.date)}` }))
 
   // Âge à la date de la session choisie, à défaut aujourd'hui.
   const birth = birthDate ?? participant?.birth_date ?? ''
-  const sessionDate = sessions?.find((s) => s.id === (sessionId ?? participant?.session_id))?.date ?? today()
+  const sessionDate = chosenSession?.date ?? today()
   const age = /^\d{4}-\d{2}-\d{2}$/.test(birth) ? ageAt(birth, sessionDate) : null
 
   async function handleSubmit(event) {
     event.preventDefault()
     const form = Object.fromEntries(new FormData(event.currentTarget))
     const body = {
-      // un select désactivé n'est pas envoyé par le formulaire
-      session_id: form.session_id ?? participant.session_id,
+      session_id: form.session_id ?? '',
+      organization_id: orgId,
       first_name: form.first_name,
       last_name: form.last_name,
       birth_date: form.birth_date,
@@ -100,26 +108,36 @@ export default function ParticipantFormDialog({ participantId, presetSessionId, 
     <Dialog title={title} onClose={onClose}>
       <form onSubmit={handleSubmit}>
         {error && <Alert>{error}</Alert>}
-        {/* key : le defaultValue d'un select n'est lu qu'au montage, on
-            attend donc les options avant de le monter. */}
+        {!editing && (
+          // key : le defaultValue d'un select n'est lu qu'au montage, on
+          // attend donc les options avant de le monter.
+          <SelectField
+            key={sessions ? 'ready' : 'loading'}
+            id="session_id"
+            label="Inscrire à une session (facultatif)"
+            options={sessionOptions}
+            placeholder={sessions ? 'Aucune session' : 'Chargement…'}
+            defaultValue={presetSessionId ?? ''}
+            onChange={(e) => setSessionId(e.target.value)}
+          />
+        )}
+        {pickOrg && (
+          <SelectField
+            id="organization_id"
+            label="Structure"
+            options={orgs.map((o) => ({ value: o.id, label: o.name }))}
+            placeholder="Choisir une structure"
+            onChange={(e) => setOrgChoice(e.target.value)}
+            required
+          />
+        )}
         <SelectField
-          key={sessions ? 'ready' : 'loading'}
-          id="session_id"
-          label={sessionLocked ? 'Session (déjà testé : non modifiable)' : 'Session'}
-          options={sessionOptions}
-          placeholder={sessions ? 'Choisir une session' : 'Chargement…'}
-          defaultValue={participant?.session_id ?? presetSessionId ?? ''}
-          onChange={(e) => setSessionId(e.target.value)}
-          disabled={sessionLocked}
-          required
-        />
-        <SelectField
-          key={`${currentSessionId}-${groups ? 'ready' : 'loading'}`}
+          key={`${orgId}-${groups ? 'ready' : 'loading'}`}
           id="group_id"
           label="Groupe (facultatif)"
           options={groupOptions}
-          defaultValue={currentSessionId === participant?.session_id ? (participant?.group_id ?? '') : ''}
-          disabled={!currentSessionId}
+          defaultValue={participant?.group_id ?? ''}
+          disabled={!orgId}
         />
         <FieldRow>
           <TextField id="first_name" label="Prénom" maxLength={100} defaultValue={participant?.first_name} required />

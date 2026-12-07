@@ -36,13 +36,13 @@ export default function Participants({ user, onLogout, startCreating }) {
       (!status.length || status.includes(p.tested ? 'tested' : 'pending')) &&
       (!ageBand.length || ageBand.includes(p.age_band || 'none')) &&
       (!group.length || group.includes(p.group || 'none')) &&
-      matchesWords(query, p.first_name, p.last_name, p.session),
+      matchesWords(query, p.first_name, p.last_name, p.session, p.group),
   )
   // Les moins de 6 ans n'ont pas de tranche (age_band vide).
   const ageBands = ageBandOptions((data ?? []).map((p) => p.age_band).filter(Boolean))
   if (data?.some((p) => !p.age_band)) ageBands.unshift({ value: 'none', label: 'Moins de 6 ans' })
 
-  // Groupes présents (deux sessions peuvent avoir un groupe du même nom).
+  // Groupes présents.
   const groups = [...new Set((data ?? []).map((p) => p.group).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'fr'))
     .map((name) => ({ value: name, label: name }))
@@ -90,7 +90,7 @@ export default function Participants({ user, onLogout, startCreating }) {
                 key={p.id}
                 title={`${p.first_name} ${p.last_name}`}
                 tag={<AgeBadge participant={p} />}
-                sub={p.group ? `${p.session} · ${p.group}` : p.session}
+                sub={[p.session_count > 0 ? `${p.session_count} session${p.session_count > 1 ? 's' : ''}` : 'Aucune session', p.group].filter(Boolean).join(' · ')}
                 status={<ParticipantStatus tested={p.tested} />}
                 actions={
                   canEdit && (
@@ -103,8 +103,6 @@ export default function Participants({ user, onLogout, startCreating }) {
                       >
                         Lien
                       </Button>
-                      {!p.session_closed && (
-                        <>
                           <Button
                             variant="secondary"
                             icon="edit"
@@ -119,8 +117,6 @@ export default function Participants({ user, onLogout, startCreating }) {
                             aria-label={`Supprimer ${p.first_name} ${p.last_name}`}
                             onClick={() => setDialog({ mode: 'delete', participant: p })}
                           />
-                        </>
-                      )}
                     </>
                   )
                 }

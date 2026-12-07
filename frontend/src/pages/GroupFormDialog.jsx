@@ -1,23 +1,19 @@
 import { useState } from 'react'
-import { createGroup, fetchSessions, updateGroup } from '../api/sessions'
+import { createGroup, fetchOrganizations, updateGroup } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import Dialog, { DialogActions } from '../components/Dialog'
 import TextField, { SelectField } from '../components/TextField'
-import { formatDate } from '../labels'
 
-// Création d'un groupe (classe, équipe…) dans une session non terminée, ou
-// renommage quand `group` est fourni (sa session ne change pas).
-// presetSessionId : session choisie d'avance (création depuis la page d'une session).
-export default function GroupFormDialog({ group, presetSessionId, onClose, onSaved }) {
-  const { data: sessions } = useApi(fetchSessions)
+// Création d'un groupe (classe, équipe…) dans une structure, ou renommage
+// quand `group` est fourni. Un délégué crée toujours dans sa structure : le
+// choix n'apparaît que s'il y en a plusieurs.
+export default function GroupFormDialog({ group, onClose, onSaved }) {
+  const editing = Boolean(group)
+  const { data: orgs } = useApi(() => (editing ? Promise.resolve([]) : fetchOrganizations()))
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
-  const editing = Boolean(group)
-
-  const sessionOptions = (sessions ?? [])
-    .filter((s) => s.status !== 'closed')
-    .map((s) => ({ value: s.id, label: `${s.name} — ${formatDate(s.date)}` }))
+  const pickOrg = !editing && (orgs?.length ?? 0) > 1
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -26,7 +22,7 @@ export default function GroupFormDialog({ group, presetSessionId, onClose, onSav
     setLoading(true)
     try {
       if (editing) await updateGroup(group.id, form.name)
-      else await createGroup(form.session_id, form.name)
+      else await createGroup({ name: form.name, organization_id: form.organization_id ?? orgs?.[0]?.id ?? '' })
       onSaved()
     } catch (err) {
       setError(err.message)
@@ -38,23 +34,19 @@ export default function GroupFormDialog({ group, presetSessionId, onClose, onSav
     <Dialog title={editing ? 'Renommer le groupe' : 'Nouveau groupe'} onClose={onClose}>
       <form onSubmit={handleSubmit}>
         {error && <Alert>{error}</Alert>}
-        {!editing && (
-          // key : le defaultValue d'un select n'est lu qu'au montage, on
-          // attend donc les options avant de le monter.
+        {pickOrg && (
           <SelectField
-            key={sessions ? 'ready' : 'loading'}
-            id="session_id"
-            label="Session"
-            options={sessionOptions}
-            placeholder={sessions ? 'Choisir une session' : 'Chargement…'}
-            defaultValue={presetSessionId ?? ''}
+            id="organization_id"
+            label="Structure"
+            options={orgs.map((o) => ({ value: o.id, label: o.name }))}
+            placeholder="Choisir une structure"
             required
           />
         )}
         <TextField
           id="name"
           label="Nom du groupe"
-          hint="Une classe, une équipe…"
+          hint="Une classe, une équipe… réutilisable dans plusieurs sessions"
           maxLength={100}
           defaultValue={group?.name}
           required
