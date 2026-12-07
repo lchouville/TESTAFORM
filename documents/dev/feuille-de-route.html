@@ -20,8 +20,8 @@
 <p class="lead">Où en est l'application, ce qu'il reste à faire pour les prochaines semaines projet, et les points à ne pas oublier. À relire en premier au retour d'entreprise, et à <strong>mettre à jour à chaque fin de semaine projet</strong>.</p>
 
 <div class="callout">
-  <strong>État au 14/10/2026 (fin de la semaine projet S2)</strong>
-  <p>Le livrable S2, « schéma de base de données validé et authentification fonctionnelle », est atteint. Prochaine semaine projet : <strong>S3, le 09/11/2026</strong>. Le planning détaillé et le plan d'action sont sur Notion (lien dans <code>documents/Link.md</code>).</p>
+  <strong>État au 07/12/2026 (semaine projet S4)</strong>
+  <p>Les livrables S2 (schéma validé, authentification), S3 (parcours session → import des participants) et S4 (moteur de calcul validé par des tests) sont atteints. Prochaine semaine projet : <strong>S5, le 04/01/2027</strong> (export Excel et PDF de la fiche de résultats). Le planning détaillé et le plan d'action sont sur Notion (lien dans <code>documents/Link.md</code>).</p>
 </div>
 
 <h2>Ce qui fonctionne</h2>
@@ -34,7 +34,13 @@
     <tr><td>Tableau de bord admin et délégué</td><td><span class="tag done">fait</span></td><td>chiffres clés et dernières activités</td></tr>
     <tr><td>Liste des sessions</td><td><span class="tag done">fait</span></td><td>lecture, recherche, filtre par statut</td></tr>
     <tr><td>Participants : liste et ajout manuel</td><td><span class="tag done">fait</span></td><td>admin et délégué, uniquement dans une session non terminée</td></tr>
-    <tr><td>Catalogue de tests : liste, fiche, barèmes</td><td><span class="tag done">fait</span></td><td>barèmes en lecture seule</td></tr>
+    <tr><td>Catalogue de tests : liste, fiche, barèmes</td><td><span class="tag done">fait</span></td><td>barèmes modifiables par l'admin</td></tr>
+    <tr><td>Sessions : création, modification, choix des tests, suppression</td><td><span class="tag done">fait</span></td><td>suppression refusée si la session a des résultats</td></tr>
+    <tr><td>Groupes, import CSV / Excel, modification et suppression de participants</td><td><span class="tag done">fait</span></td><td>périmètre du délégué respecté</td></tr>
+    <tr><td>Saisie des performances et calcul du niveau</td><td><span class="tag done">fait</span></td><td>âge à la date de la session → tranche → barème → niveau (paquet <code>scoring</code>)</td></tr>
+    <tr><td>Score global en étoiles</td><td><span class="tag done">fait</span></td><td>formule provisoire, non validée par la Ligue</td></tr>
+    <tr><td>Accès participant par lien à jeton et fiche de résultats</td><td><span class="tag done">fait</span></td><td>page publique <code>#/p/&lt;jeton&gt;</code> ; lien de démo affiché par <code>./start.sh</code></td></tr>
+    <tr><td>Page publique de progression, À propos, Contact, Paramètres</td><td><span class="tag done">fait</span></td><td>accessibilité RGAA et mobile first revues au 07/12</td></tr>
     <tr><td>Tests : ajout, modification, suppression</td><td><span class="tag done">fait</span></td><td>admin ; suppression refusée si le test a des résultats</td></tr>
   </tbody>
 </table></div>
@@ -43,7 +49,7 @@
 <div class="table-wrap"><table>
   <thead><tr><th>Semaine</th><th>Objectif</th><th>Ce que ça implique dans le code</th></tr></thead>
   <tbody>
-    <tr><td><strong>S3</strong><br>09/11/2026</td><td>Parcours complet, de la création de session à l'import des participants</td><td>
+    <tr><td><strong>S3</strong><br>09/11/2026 <span class="tag done">fait</span></td><td>Parcours complet, de la création de session à l'import des participants</td><td>
       <ul>
         <li>Créer et modifier une session (<code>POST</code> / <code>PUT /api/sessions</code>), choisir ses tests (<code>session_entry_test</code>)</li>
         <li>Groupes de participants (<code>participant_group</code>)</li>
@@ -51,7 +57,7 @@
         <li>Modifier et supprimer un participant</li>
         <li>Commencer le moteur de calcul</li>
       </ul></td></tr>
-    <tr><td><strong>S4</strong><br>07/12/2026</td><td>Moteur de calcul validé par des tests unitaires</td><td>
+    <tr><td><strong>S4</strong><br>07/12/2026 <span class="tag done">fait</span></td><td>Moteur de calcul validé par des tests unitaires</td><td>
       <ul>
         <li>Saisie des performances (<code>result</code>)</li>
         <li>Calcul du niveau : âge à la date de la session → tranche d'âge → ligne de barème → niveau</li>
@@ -68,9 +74,8 @@
 <h2>Écrans prévus mais pas encore créés</h2>
 <p>Ils apparaissent grisés dans le menu (<code>MENUS</code> dans <code>AppShell.jsx</code>) :</p>
 <ul>
-  <li>Admin : <strong>Utilisateurs</strong>, <strong>Rôles &amp; permissions</strong>, <strong>Clubs</strong> (structures), <strong>Paramètres</strong> ;</li>
-  <li>Délégué : <strong>Importer des participants</strong>, <strong>Mon profil</strong> ;</li>
-  <li>Sessions : bouton « Nouvelle session » (désactivé, prévu en S3).</li>
+  <li>Admin : <strong>Utilisateurs</strong>, <strong>Rôles &amp; permissions</strong>, <strong>Clubs</strong> (structures) ;</li>
+  <li>Délégué : <strong>Mon profil</strong>.</li>
 </ul>
 <p>Les maquettes de référence sont dans <a href="../maquettes/"><code>documents/maquettes/</code></a>.</p>
 
@@ -87,10 +92,10 @@
 <h2>Dette technique et points de vigilance</h2>
 <ul>
   <li>Pas de <strong>migrations</strong> : toute modification du schéma oblige à recréer la base. À mettre en place avant le premier déploiement.</li>
-  <li>Pas de <strong>tests automatisés</strong>, ni côté Go ni côté React.</li>
+  <li><strong>Tests automatisés</strong> : Go via <code>backend/run-tests.sh</code> (base MySQL jetable ; sans elle, les tests d'API sont ignorés) et React via <code>npm test</code>. Les paquets <code>sessions</code>, <code>tests</code>, <code>settings</code> et <code>contact</code> n'ont pas de tests unitaires propres : ils ne sont couverts que par les tests d'API. Le calcul du niveau à partir de l'âge n'est testé qu'en intégration (<code>TestResultEntryComputesTheLevel</code>), pas en test unitaire.</li>
   <li>Pas de <strong>limitation des tentatives de connexion</strong>.</li>
   <li><code>action_log</code> n'est pas encore alimenté (connexions, imports, exports…).</li>
-  <li>Le jeton d'accès des participants est un <strong>provisoire aléatoire</strong> : le vrai lien / QR reste à faire.</li>
+  <li>Le lien d'accès participant fonctionne (jeton haché en base) ; l'envoi par e-mail et le QR code restent à faire (S7 – S8).</li>
   <li>Les unités de test sont listées à trois endroits (voir <a href="recettes.html#enum">recette enum</a>).</li>
   <li>Retirer <code>demo.sql</code> du <code>database/Dockerfile</code> avant tout déploiement réel.</li>
 </ul>
