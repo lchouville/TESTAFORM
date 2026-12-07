@@ -126,3 +126,8 @@ export function saveResult(sessionId, participantId, testId, performance) {
     body: { participant_id: participantId, test_id: testId, performance },
   })
 }
+
+/** GET /api/p/{token}/sheet : fiche de résultats d'un participant, sans connexion. */
+export function fetchParticipantSheet(token) {
+  return apiFetch(`/api/p/${encodeURIComponent(token)}/sheet`)
+}
