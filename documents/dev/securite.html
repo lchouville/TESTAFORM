@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authentification &amp; sécurité — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Authentification &amp; sécurité</h1>
+<p class="lead">Les sessions sont gérées côté serveur avec un cookie HttpOnly. Les rôles sont vérifiés route par route, et le périmètre de chaque utilisateur est appliqué dans chaque requête SQL.</p>
+
+<h2>Les rôles</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Rôle (table <code>role</code>)</th><th>Qui</th><th>Accès actuel</th></tr></thead>
+  <tbody>
+    <tr><td><code>league_admin</code></td><td>Admin de la Ligue</td><td>Tout, sur toutes les structures ; seul rôle autorisé à gérer le catalogue de tests.</td></tr>
+    <tr><td><code>delegate_user</code></td><td>Utilisateur délégué d'une structure (club, école…)</td><td>Ses sessions et ses participants uniquement ; consultation des tests.</td></tr>
+    <tr><td><code>accountant_reader</code></td><td>Lecteur comptable</td><td>Sessions et participants en lecture seule ; <strong>aucun accès aux tests ni aux résultats</strong> (CDC §5.4).</td></tr>
+    <tr><td><code>participant</code></td><td>Personne testée</td><td>Pas de compte ni de mot de passe : accès par lien / QR code (pas encore développé).</td></tr>
+  </tbody>
+</table></div>
+<p>Les droits sont appliqués <strong>par le backend</strong>, dans <code>main.go</code> (<code>RequireRole</code>) et dans les requêtes (<code>Scope()</code>). Le front masque aussi les boutons et les pages interdits (<code>PAGE_ROLES</code> dans <code>App.jsx</code>), mais c'est seulement du confort : il ne faut jamais compter sur lui pour la sécurité.</p>
+
+<h2>Connexion et session</h2>
+<ol>
+  <li><code>POST /api/login</code> : l'e-mail est mis en minuscules, puis le mot de passe est comparé au hash <strong>bcrypt</strong> de <code>app_user.password_hash</code>. Un compte inactif, ou sans mot de passe (participant), ne peut pas se connecter.</li>
+  <li>Le serveur tire un jeton aléatoire de 256 bits (<code>crypto/rand</code>). Il stocke en base son <strong>empreinte SHA-256</strong> (<code>user_session.token_hash</code>) et jamais le jeton lui-même : une fuite de la base ne donne donc pas de sessions utilisables.</li>
+  <li>Le jeton est envoyé dans le cookie <code>testaform_session</code>, avec les attributs <code>HttpOnly</code>, <code>SameSite=Strict</code>, <code>Path=/api</code> et <code>Secure</code> sauf si <code>COOKIE_SECURE=false</code>. La session dure <strong>12 h</strong>.</li>
+  <li>À chaque requête, <code>RequireSession</code> retrouve l'utilisateur à partir de l'empreinte, vérifie que la session n'a pas expiré et que le compte est actif, puis le place dans le contexte de la requête. Les handlers le lisent avec <code>auth.CurrentUser(r)</code>.</li>
+  <li><code>POST /api/logout</code> supprime la ligne en base et efface le cookie. Les sessions expirées sont nettoyées à chaque nouvelle connexion.</li>
+</ol>
+<p>Côté front, le jeton est invisible (<code>HttpOnly</code>). Au chargement, <code>App.jsx</code> appelle <code>GET /api/me</code> pour savoir qui est connecté.</p>
+
+<h2 id="bootstrap">Le premier admin</h2>
+<p>MySQL ne sait pas calculer de hash bcrypt, donc <code>seed.sql</code> ne peut pas créer l'admin. C'est le backend qui le fait au démarrage (<code>auth.EnsureAdmin</code>, appelé dans <code>main.go</code>) à partir de <code>ADMIN_EMAIL</code> et <code>ADMIN_PASSWORD</code>, <strong>seulement si aucun compte n'a encore cet e-mail</strong> (l'admin de démo de <code>demo.sql</code> ne l'empêche donc pas). Une fois l'admin créé, modifier <code>ADMIN_PASSWORD</code> dans <code>.env</code> n'a plus d'effet.</p>
+
+<h2>Les protections en place</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Risque</th><th>Protection</th><th>Où</th></tr></thead>
+  <tbody>
+    <tr><td>Injection SQL</td><td>Requêtes toujours paramétrées avec <code>?</code>, jamais de concaténation.</td><td>tous les handlers</td></tr>
+    <tr><td id="csrf">CSRF</td><td>(1) Les écritures exigent <code>Content-Type: application/json</code>, ce qu'un formulaire HTML ne peut pas envoyer. (2) Le cookie est <code>SameSite=Strict</code>. (3) Le CORS n'autorise qu'une seule origine.</td><td><code>httpx.RequireJSON</code>, <code>session.go</code>, <code>httpx.CORS</code></td></tr>
+    <tr><td>Vol de session par XSS</td><td>Cookie <code>HttpOnly</code>. React échappe tout le texte affiché ; ne jamais utiliser <code>dangerouslySetInnerHTML</code>.</td><td><code>session.go</code>, front</td></tr>
+    <tr><td>Contenu interprété comme HTML</td><td><code>X-Content-Type-Options: nosniff</code> et <code>Content-Security-Policy: default-src 'none'</code> sur toutes les réponses de l'API.</td><td><code>httpx.SecurityHeaders</code></td></tr>
+    <tr><td>Clickjacking</td><td><code>X-Frame-Options: DENY</code></td><td><code>httpx.SecurityHeaders</code></td></tr>
+    <tr><td>Corps de requête énorme</td><td>Taille maximale : 1 Kio pour le login, 64 Kio pour les autres requêtes.</td><td><code>handler.go</code>, <code>httpx.DecodeJSON</code></td></tr>
+    <tr><td>Champs inattendus (affectation de masse)</td><td><code>DisallowUnknownFields</code> : un champ inconnu dans le JSON donne une erreur 400.</td><td><code>httpx.DecodeJSON</code></td></tr>
+    <tr><td>Énumération des comptes</td><td>Le même message <code>"invalid credentials"</code> que l'e-mail ou le mot de passe soit faux.</td><td><code>auth.LoginHandler</code></td></tr>
+    <tr><td>Fuite d'informations internes</td><td>Une erreur SQL ou serveur répond seulement <code>"internal error"</code>.</td><td>tous les handlers</td></tr>
+    <tr><td>Accès hors de son périmètre</td><td><code>Scope()</code> dans chaque requête ; un identifiant hors périmètre est traité comme introuvable.</td><td><code>sessions/handler.go</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="participant">Accès participant (à venir)</h2>
+<p>Le cahier des charges ne prévoit pas de compte pour les participants : ils accèdent à leur saisie ou à leurs résultats par un <strong>lien ou un QR code individuel</strong>. Le schéma le prévoit déjà avec <code>participant.access_token_hash</code>, une valeur unique. Comme pour les sessions, on ne stockera que l'empreinte SHA-256 du jeton.</p>
+<p>Pour l'instant, la création d'un participant (et <code>demo.sql</code>) enregistre une empreinte aléatoire provisoire. Le vrai jeton sera généré au moment d'émettre le lien ou le QR : il faudra alors une route qui crée le jeton, enregistre son empreinte et renvoie le lien <strong>une seule fois</strong>.</p>
+
+<h2>À faire / points de vigilance</h2>
+<ul>
+  <li><strong>Pas de limitation des tentatives de connexion</strong> : à ajouter avant la mise en production (compteur par IP ou par e-mail).</li>
+  <li><code>.env.example</code> est versionné avec des valeurs d'exemple. <code>start.sh</code> les remplace par des mots de passe aléatoires, mais il ne faut jamais committer un vrai <code>.env</code>, ni réutiliser ces valeurs en production.</li>
+  <li><code>demo.sql</code> crée des comptes avec un mot de passe connu : il faut retirer sa ligne du <code>database/Dockerfile</code> avant tout déploiement réel.</li>
+  <li>En production : servir en HTTPS, et laisser <code>COOKIE_SECURE</code> à sa valeur par défaut (<code>true</code>).</li>
+  <li>Les actions sensibles devront être tracées dans <code>action_log</code> (la table existe, mais rien n'y écrit encore).</li>
+</ul>
+    </article>
+  </main>
+</div>
+</body>
+</html>

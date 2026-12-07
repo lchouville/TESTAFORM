@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TESTAFORM® BVAN — Avancement du projet</title>
+<style>
+:root{--bg:#0d1226;--surface:#161c33;--text:#f2f4fa;--dim:#b6bdd6;--blue:#66b4fa;--gold:#eebe2c;--red:#c4161d;--navy:#192996;--ok:#7bd88f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 Inter,system-ui,sans-serif}
+header{padding:20px 16px;border-bottom:4px solid;border-image:linear-gradient(90deg,var(--blue),var(--gold),var(--red),var(--navy)) 1}
+main{max-width:56rem;margin:0 auto;padding:16px}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.2}
+h1{margin:0;font-size:1.6rem}
+a{color:var(--blue)}
+.lead{color:var(--dim)}
+.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
+.cta:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--surface);border-radius:12px;padding:16px;margin:16px 0}
+ul.steps{list-style:none;margin:0;padding:0}
+ul.steps li{display:flex;gap:12px;padding:10px 0;border-top:1px solid #2a3150}
+ul.steps li:first-child{border-top:0}
+.mark{flex:none;width:1.6rem;height:1.6rem;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#2a3150;color:var(--dim)}
+.done .mark{background:var(--ok);color:#0d1226}
+.date{color:var(--dim);font-size:.875rem}
+.skip{position:absolute;left:8px;top:-100px;background:#fff;color:#000;padding:10px 14px;border-radius:8px}
+.skip:focus{top:8px}
+footer{max-width:56rem;margin:0 auto;padding:16px;color:var(--dim);font-size:.875rem}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header><h1>TESTAFORM® BVAN</h1><p class="lead" style="margin:4px 0 0">Suivi des performances — Ligue de Normandie d’Athlétisme</p></header>
+<main id="contenu">
+<h2>Où en est le projet ?</h2>
+<p class="lead">État au 07/12/2026 (semaine projet S4). Les livrables des semaines S2 à S4 sont atteints ; la prochaine étape est l’export Excel et PDF de la fiche de résultats.</p>
+
+<p><a class="cta" href="demo/">Essayer l’application (démo en lecture seule)</a></p>
+<p class="date">Connexion de la démo : identifiant <b>test</b>, mot de passe <b>test</b>. Un sélecteur permet de visualiser l’application avec chacun des trois rôles (administrateur de la Ligue, délégué de structure, lecteur comptable). Les données sont fictives et rien n’est enregistré.</p>
+
+<section class="card" aria-labelledby="planning">
+<h2 id="planning">Feuille de route</h2>
+<ul class="steps">
+<li class="done"><span class="mark" aria-hidden="true">✓</span><div><b>S2 — Base de données et authentification</b> <span class="date">fait</span><br>Schéma validé, connexion sécurisée, rôles (administrateur, délégué, comptable).</div></li>
+<li class="done"><span class="mark" aria-hidden="true">✓</span><div><b>S3 — Parcours session → participants</b> <span class="date">fait · 09/11/2026</span><br>Création de sessions, choix des tests, groupes, import CSV / Excel des participants.</div></li>
+<li class="done"><span class="mark" aria-hidden="true">✓</span><div><b>S4 — Moteur de calcul</b> <span class="date">fait · 07/12/2026</span><br>Saisie des performances, calcul du niveau selon l’âge et le barème, édition des barèmes, tests automatisés. Déjà en avance : fiche de résultats, score global provisoire et lien personnel du participant.</div></li>
+<li><span class="mark" aria-hidden="true">○</span><div><b>S5 — Fiche de résultats et export</b> <span class="date">04/01/2027</span><br>Génération de la fiche, export Excel et PDF.</div></li>
+<li><span class="mark" aria-hidden="true">○</span><div><b>S6 — Démonstration n°1 devant la Ligue</b> <span class="date">01/02/2027</span></div></li>
+<li><span class="mark" aria-hidden="true">○</span><div><b>S7 – S8 — Envoi des résultats et statistiques</b><br>E-mail, QR code, statistiques, consentement.</div></li>
+<li><span class="mark" aria-hidden="true">○</span><div><b>S9 – S12 — Démonstration n°2, recette, soutenance</b> <span class="date">soutenance le 28/06/2027</span></div></li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="questions">
+<h2 id="questions">Ce que nous attendons de la Ligue</h2>
+<ul>
+<li>La formule du score global (étoiles) : une version provisoire est en place.</li>
+<li>Les barèmes officiels du cahier des charges des tests physiques : ceux de la démo sont fictifs.</li>
+<li>Les catégories de structures à retenir.</li>
+</ul>
+</section>
+</main>
+<footer>TESTAFORM® BVAN — projet Zone01 Rouen pour la Ligue de Normandie d’Athlétisme.</footer>
+</body>
+</html>

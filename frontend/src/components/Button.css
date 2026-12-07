@@ -1,0 +1,68 @@
+.btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: .8125rem;
+  cursor: pointer;
+  transition: filter .15s ease, border-color .15s ease;
+}
+.btn svg{ width: 15px; height: 15px; flex-shrink: 0; }
+.btn:disabled{ opacity: .7; cursor: default; }
+
+.btn--primary,
+.btn--block{
+  border: 2px solid var(--red);
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-title);
+}
+.btn--primary:hover:not(:disabled),
+.btn--block:hover:not(:disabled){ filter: brightness(1.1); }
+
+.btn--block{
+  width: 100%;
+  min-height: 46px;
+  font-size: .969rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  border-radius: 10px;
+}
+.btn--block svg{ width: 18px; height: 18px; }
+
+.btn--secondary{
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.btn--secondary svg{ color: var(--text-dim); }
+.btn--secondary:hover:not(:disabled){ border-color: var(--blue); }
+
+/* bouton carré à icône seule (burger, afficher le mot de passe…) */
+.btn--icon{
+  width: 44px; height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.btn--icon svg{ width: 18px; height: 18px; }
+.btn--icon:hover{ background: var(--border); }
+
+.btn--ghost{
+  width: 44px; height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+}
+.btn--ghost svg{ width: 19px; height: 19px; color: inherit; }
+.btn--ghost:hover{ background: var(--border); color: var(--text); }
+
+@media (min-width: 861px){ .btn--icon{ width: 36px; height: 36px; } }

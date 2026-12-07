@@ -1,0 +1,17 @@
+.alert{
+  background: var(--alert-error-bg);
+  color: var(--alert-error-text);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: .8125rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.alert--warning{
+  background: var(--alert-warning-bg);
+  color: var(--alert-warning-text);
+}
+.alert--success{
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+  color: var(--blue-text);
+}

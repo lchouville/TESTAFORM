@@ -1,0 +1,140 @@
+.shell{
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* mobile-first : menu replié derrière le burger, puis barre latérale fixe */
+.shell__layout{
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 861px){
+  .shell__layout{ flex-direction: row; }
+  .shell__burger{ display: none; }
+}
+
+.sidebar{
+  width: 100%;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0 0 16px 16px;
+  padding: 18px 16px;
+  display: none;
+  flex-direction: column;
+  position: relative;
+  z-index: 5;
+  box-shadow: 0 20px 32px -18px rgba(20,20,15,.32);
+}
+.sidebar.is-open{ display: flex; }
+@media (min-width: 861px){
+  .sidebar{
+    display: flex;
+    width: 230px;
+    flex-shrink: 0;
+    border-bottom: none;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    padding: 22px 14px;
+    box-shadow: none;
+  }
+}
+.sidebar__accent{
+  height: 5px;
+  border-radius: 3px;
+  background: var(--gradient-brand);
+  margin-bottom: 20px;
+}
+.sidebar__label{
+  font-size: .656rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 0 10px;
+  margin-bottom: 8px;
+}
+.sidebar__menu{ display: flex; flex-direction: column; gap: 2px; margin-bottom: 22px; }
+.sidebar__menu button,
+.sidebar__menu a{
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: .844rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sidebar__menu svg{ width: 17px; height: 17px; flex-shrink: 0; }
+.sidebar__menu a:hover{ background: var(--hover); color: var(--text); }
+.sidebar__menu button:disabled{ opacity: .55; cursor: default; }
+.sidebar__menu a.is-active{
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  color: var(--red-text);
+  font-weight: 600;
+}
+
+.sidebar__footer{
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.profile{
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+.profile__avatar{
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--navy));
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  color: #fff; font-family: var(--font-title); font-weight: 700; font-size: .8125rem;
+}
+.profile__name{ font-size: .8125rem; font-weight: 600; }
+.profile__role{ font-size: .719rem; color: var(--text-dim); }
+.sidebar__logout{
+  display: flex; align-items: center; gap: 8px;
+  border: none; background: transparent;
+  font-size: .75rem; color: var(--text-dim);
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.sidebar__logout svg{ width: 14px; height: 14px; }
+.sidebar__logout:hover{ color: var(--red); }
+
+.shell__content{
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  padding: 22px 16px 32px;
+}
+@media (min-width: 600px){ .shell__content{ padding: 28px 24px 36px; } }
+@media (min-width: 861px){ .shell__content{ padding: 30px 34px 40px; } }
+
+.shell__footer{
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 18px;
+}
+@media (min-width: 600px){ .shell__footer{ padding: 20px 34px; } }
+.shell__footer-accent{
+  height: 5px; border-radius: 3px;
+  background: var(--gradient-brand);
+  margin-bottom: 14px;
+}
+.shell__footer-inner{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
+.shell__footer-brand{ font-family: var(--font-title); font-weight: 700; font-size: .875rem; }
+.shell__footer-mention{ font-size: .719rem; color: var(--text-dim); }
+.shell__footer-mention a{ color: inherit; }
+.shell__footer-links{ display: flex; gap: 16px; font-size: .781rem; font-weight: 600; }
+.shell__footer-links a{ display: inline-flex; align-items: center; min-height: 44px; color: var(--text-dim); text-decoration: none; }
+.shell__footer-links a:hover,
+.shell__footer-links a[aria-current="page"]{ color: var(--red-text); }

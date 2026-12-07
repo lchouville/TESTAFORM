@@ -1,0 +1,94 @@
+/* Pages À propos et Contact */
+.info-text{
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: .875rem;
+  max-width: 75ch;
+}
+.info-text--pre{ white-space: pre-line; }
+.info-text a{ color: var(--blue-text); font-weight: 600; }
+
+.info-steps{
+  list-style: none;
+  counter-reset: step;
+  padding: 18px 22px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 800px){
+  .info-steps{ grid-template-columns: repeat(3, 1fr); }
+}
+.info-steps li{
+  counter-increment: step;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: .8125rem;
+  color: var(--text-dim);
+}
+.info-steps li::before{
+  content: counter(step);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  color: var(--red-text);
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+.info-steps strong{ display: block; margin-bottom: 4px; font-size: .875rem; color: var(--text); }
+
+.info-tags{ display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 22px; }
+
+.contact-list{
+  display: grid;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 800px){
+  .contact-list{ grid-template-columns: repeat(3, 1fr); }
+}
+.contact-item{
+  display: flex;
+  gap: 14px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+}
+.contact-item:last-child{ border-bottom: none; }
+@media (min-width: 800px){
+  .contact-item{ border-bottom: none; border-right: 1px solid var(--border); }
+  .contact-item:last-child{ border-right: none; }
+}
+.contact-item > svg{ flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; color: var(--navy-text); }
+.contact-item dt{
+  margin-bottom: 4px;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.contact-item dd{ font-size: .9375rem; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.contact-item a{ color: inherit; }
+.contact-item a:hover{ color: var(--red-text); }
+
+/* Formulaire de contact */
+.contact-form{ max-width: 640px; gap: 0; }
+.contact-form__from{ margin-bottom: 12px; font-size: .8125rem; color: var(--text-dim); }
+.contact-form__actions{ display: flex; justify-content: flex-end; }
+
+/* Messages reçus (admin) */
+.inbox__title{ display: flex; align-items: center; gap: 10px; font-family: var(--font-title); font-weight: 600; font-size: 1rem; }
+.inbox{ list-style: none; }
+.inbox__item{ padding: 16px 22px; border-bottom: 1px solid var(--border); }
+.inbox__item.is-new{ box-shadow: inset 3px 0 0 var(--red); }
+.inbox__head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.inbox__head h3{ font-size: .9375rem; font-weight: 600; }
+.inbox__meta{ margin-top: 2px; font-size: .75rem; color: var(--text-dim); }
+.inbox__body{ margin: 10px 0 12px; font-size: .875rem; white-space: pre-line; overflow-wrap: anywhere; max-width: 75ch; }
+.inbox__actions{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inbox__actions .btn--secondary{ text-decoration: none; }

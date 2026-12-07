@@ -1,0 +1,60 @@
+.settings__body{ padding: 18px 22px; }
+.settings__section{
+  margin: 18px 0 10px;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.settings__section:first-of-type{ margin-top: 0; }
+.settings__footer{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.settings__meta{ font-size: .75rem; color: var(--text-dim); }
+
+/* Choix du thème : trois cartes avec un aperçu */
+.theme-choice{
+  border: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 640px){
+  .theme-choice{ grid-template-columns: repeat(3, 1fr); }
+}
+.theme-choice legend{
+  margin-bottom: 10px;
+  font-size: .844rem;
+  font-weight: 700;
+}
+.theme-choice__option{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.theme-choice__option:has(input:checked){ border-color: var(--red); }
+.theme-choice__option:has(input:focus-visible){ outline: 2px solid var(--blue); outline-offset: 2px; }
+.theme-choice__option input{ accent-color: var(--red); }
+.theme-choice__preview{
+  flex-shrink: 0;
+  width: 40px; height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.theme-choice__preview--light{ background: linear-gradient(135deg, #ffffff 50%, #eef3fb 50%); }
+.theme-choice__preview--dark{ background: linear-gradient(135deg, #161c33 50%, #0a1030 50%); }
+.theme-choice__preview--system{ background: linear-gradient(135deg, #ffffff 50%, #161c33 50%); }
+.theme-choice__label{ display: block; font-size: .875rem; font-weight: 600; }
+.theme-choice__hint{ display: block; font-size: .75rem; color: var(--text-dim); }
+.settings__help{ margin: -4px 0 10px; font-size: .75rem; color: var(--text-dim); }

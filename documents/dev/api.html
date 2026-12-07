@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Référence de l'API — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Référence de l'API</h1>
+<p class="lead">Toutes les routes, qui peut les appeler, ce qu'elles attendent et ce qu'elles renvoient. Toutes les réponses sont en JSON.</p>
+
+<div class="callout">
+  <strong>Règles communes</strong>
+  <ul>
+    <li>Sauf <code>/api/login</code>, toutes les routes exigent une session : sans cookie valide, la réponse est <code>401 {"error":"not authenticated"}</code>.</li>
+    <li>Rôle non autorisé : <code>403 {"error":"forbidden"}</code>.</li>
+    <li>Écriture sans <code>Content-Type: application/json</code> : <code>415</code>.</li>
+    <li>Corps JSON invalide, ou contenant un champ inconnu : <code>400 {"error":"invalid request body"}</code>.</li>
+    <li>Erreur de validation : <code>400</code> avec un message en français à afficher tel quel.</li>
+  </ul>
+</div>
+<p>Abréviations des rôles : <strong>A</strong> = admin Ligue (<code>league_admin</code>), <strong>D</strong> = délégué (<code>delegate_user</code>), <strong>C</strong> = lecteur comptable (<code>accountant_reader</code>).</p>
+
+<h2>Vue d'ensemble</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Méthode</th><th>Route</th><th>Rôles</th><th>Rôle de la route</th><th>Handler</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag post">POST</span></td><td><code>/api/login</code></td><td>public</td><td>Connexion, pose le cookie</td><td><code>auth.LoginHandler</code></td></tr>
+    <tr><td><span class="tag post">POST</span></td><td><code>/api/logout</code></td><td>tous</td><td>Révoque la session</td><td><code>auth.LogoutHandler</code></td></tr>
+    <tr><td><span class="tag get">GET</span></td><td><code>/api/me</code></td><td>connecté</td><td>Utilisateur courant</td><td><code>auth.MeHandler</code></td></tr>
+    <tr><td><span class="tag get">GET</span></td><td><code>/api/dashboard</code></td><td>A D</td><td>Chiffres de l'accueil</td><td><code>dashboard.Handler</code></td></tr>
+    <tr><td><span class="tag get">GET</span></td><td><code>/api/sessions</code></td><td>A D C</td><td>Sessions visibles</td><td><code>sessions.ListSessions</code></td></tr>
+    <tr><td><span class="tag get">GET</span></td><td><code>/api/participants</code></td><td>A D C</td><td>Participants visibles</td><td><code>sessions.ListParticipants</code></td></tr>
+    <tr><td><span class="tag post">POST</span></td><td><code>/api/participants</code></td><td>A D</td><td>Saisie manuelle d'un participant</td><td><code>sessions.CreateParticipant</code></td></tr>
+    <tr><td><span class="tag get">GET</span></td><td><code>/api/tests</code></td><td>A D</td><td>Catalogue des tests</td><td><code>tests.List</code></td></tr>
+    <tr><td><span class="tag get">GET</span></td><td><code>/api/tests/{id}</code></td><td>A D</td><td>Fiche + barèmes</td><td><code>tests.Detail</code></td></tr>
+    <tr><td><span class="tag post">POST</span></td><td><code>/api/tests</code></td><td>A</td><td>Ajout d'un test</td><td><code>tests.Create</code></td></tr>
+    <tr><td><span class="tag put">PUT</span></td><td><code>/api/tests/{id}</code></td><td>A</td><td>Modification d'un test</td><td><code>tests.Update</code></td></tr>
+    <tr><td><span class="tag delete">DELETE</span></td><td><code>/api/tests/{id}</code></td><td>A</td><td>Suppression d'un test</td><td><code>tests.Delete</code></td></tr>
+    <tr><td><span class="tag get">GET</span></td><td><code>/api/qualities</code></td><td>A</td><td>Qualités physiques (formulaire de test)</td><td><code>tests.Qualities</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2>Authentification</h2>
+<h3><span class="tag post">POST</span> <code>/api/login</code></h3>
+<pre><code>// requête
+{ "email": "sophie.martin@acrouen.example", "password": "…" }
+// 200 + cookie testaform_session (HttpOnly, SameSite=Strict, 12 h)
+{ "id": "…", "first_name": "Sophie", "last_name": "Martin",
+  "email": "…", "role": "delegate_user", "organization": "AC Rouen" }</code></pre>
+<p><code>400</code> si l'e-mail est mal formé, <code>401 "invalid credentials"</code> si l'e-mail ou le mot de passe est faux. Le message est volontairement le même dans les deux cas, pour ne pas révéler quels comptes existent. <code>organization</code> est absent pour l'admin et le comptable.</p>
+<h3><span class="tag get">GET</span> <code>/api/me</code></h3>
+<p>Même format que la réponse du login. Le front l'appelle au chargement pour restaurer la session ; <code>401</code> signifie « non connecté ».</p>
+<h3><span class="tag post">POST</span> <code>/api/logout</code></h3>
+<p><code>204</code>. Supprime la session en base et efface le cookie, même si la session avait déjà expiré.</p>
+
+<h2>Tableau de bord</h2>
+<h3><span class="tag get">GET</span> <code>/api/dashboard</code></h3>
+<p>La réponse dépend du rôle :</p>
+<pre><code>// admin Ligue : toute la plateforme
+{ "active_sessions": 4, "tested_participants": 12, "delegates": 2, "organizations": 3,
+  "users": [ { "first_name", "last_name", "email", "role", "is_active" } ] }   // 5 derniers
+
+// délégué : sa structure
+{ "sessions": 3, "participants": 18, "pending_tests": 6,
+  "recent_sessions": [ { "id", "name", "date", "status", "participants" } ],         // 3
+  "recent_participants": [ { "id", "first_name", "last_name", "age_label", "session", "tested" } ] } // 4</code></pre>
+
+<h2>Sessions et participants</h2>
+<h3><span class="tag get">GET</span> <code>/api/sessions</code></h3>
+<pre><code>[ { "id", "name", "date": "2026-09-12", "location", "category": "event|group|education",
+    "status": "draft|in_progress|closed", "organization", "participants": 12 } ]</code></pre>
+<p>Triées de la plus récente à la plus ancienne. Le délégué ne reçoit que celles de sa structure.</p>
+
+<h3><span class="tag get">GET</span> <code>/api/participants</code></h3>
+<pre><code>[ { "id", "first_name", "last_name", "sex": "F|M", "age": 14, "age_label": "U16",
+    "session": "Bilan de rentrée", "tested": false } ]</code></pre>
+<p><code>age</code> est calculé <strong>à la date de la session</strong>, pas à la date du jour. <code>age_label</code> est la catégorie club (U14, U16, U18) quand l'âge correspond, sinon <code>""</code>. <code>tested</code> vaut vrai dès qu'il existe au moins un résultat.</p>
+
+<h3><span class="tag post">POST</span> <code>/api/participants</code></h3>
+<pre><code>{ "session_id": "…", "first_name": "Léa", "last_name": "Durand",
+  "birth_date": "2012-05-01", "sex": "F", "height_cm": 150, "weight_kg": 40,
+  "email": "" }                       // e-mail facultatif
+// 201
+{ "id": "…" }</code></pre>
+<p>Contrôles : session visible par l'utilisateur et non terminée (<code>"Session introuvable"</code>, <code>"Cette session est terminée"</code>), noms de 100 caractères au plus, date de naissance passée, taille entre 50 et 250 cm, poids entre 10 et 300 kg. L'origine de la saisie est enregistrée comme <code>manual</code>. Le jeton d'accès du participant est une valeur aléatoire provisoire (voir <a href="securite.html#participant">accès participant</a>).</p>
+
+<h2>Tests et barèmes</h2>
+<h3><span class="tag get">GET</span> <code>/api/tests</code></h3>
+<pre><code>[ { "id", "name", "quality": "Endurance", "unit": "sec",
+    "direction": "higher_is_better|lower_is_better", "rules": 40 } ]</code></pre>
+<p><code>rules</code> est le nombre de lignes de barème. La liste est triée par qualité, puis par nom.</p>
+
+<h3><span class="tag get">GET</span> <code>/api/tests/{id}</code></h3>
+<pre><code>{ "id", "name", "quality", "quality_id", "unit", "direction", "rules",
+  "description", "instructions", "equipment", "video_url",
+  "grids": [ { "sex": "F", "age_band": "11-18", "level": "Entretenir", "level_order": 3,
+               "level_badge": "blue", "comparator": "&lt;=", "threshold": 5.3 } ] }</code></pre>
+<p><code>404 "test not found"</code> si l'identifiant n'existe pas. <code>description</code> et <code>instructions</code> contiennent une étape par ligne.</p>
+
+<h3><span class="tag post">POST</span> <code>/api/tests</code> et <span class="tag put">PUT</span> <code>/api/tests/{id}</code></h3>
+<pre><code>{ "name": "Navette 4×10 m", "quality_id": "…", "unit": "sec",
+  "direction": "lower_is_better",
+  "description": "", "instructions": "", "equipment": "", "video_url": "" }
+// 201 (POST) / 200 (PUT)
+{ "id": "…" }</code></pre>
+<p>Unités acceptées : <code>nbre</code>, <code>sec</code>, <code>cm</code>, <code>m</code>, <code>kg</code>. Les mêmes valeurs sont listées dans <code>labels.js</code> et <code>TestFormDialog.jsx</code> : il faut modifier les trois endroits ensemble. <code>video_url</code> doit commencer par <code>http://</code> ou <code>https://</code>. Le PUT remplace toute la fiche mais ne touche pas aux barèmes.</p>
+
+<h3><span class="tag delete">DELETE</span> <code>/api/tests/{id}</code></h3>
+<p><code>204</code>. Les barèmes du test, ses tranches d'âge et ses inscriptions dans les sessions sont supprimés avec lui (<code>ON DELETE CASCADE</code>). Un test qui a déjà des <strong>résultats</strong> est refusé avec <code>409</code>, pour préserver l'historique des participants. <code>404</code> si le test n'existe pas.</p>
+
+<h3><span class="tag get">GET</span> <code>/api/qualities</code></h3>
+<pre><code>[ { "id": "…", "name": "Endurance" } ]   // qualités actives, dans l'ordre d'affichage</code></pre>
+    </article>
+  </main>
+</div>
+</body>
+</html>

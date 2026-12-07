@@ -1,0 +1,33 @@
+.backdrop{
+  position: absolute;
+  inset: 0;
+  z-index: -1; /* le parent pose isolation: isolate */
+  pointer-events: none;
+  background-color: var(--backdrop);
+  background-image: url('../assets/images/background-light.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.backdrop--fixed{ position: fixed; }
+
+/* image très panoramique : sur mobile on décale le cadrage pour garder un
+   coureur visible, et on sert la variante 960 px */
+@media (max-width: 680px){
+  .backdrop{
+    background-image: url('../assets/images/background-light-960.webp');
+    background-position: 85% center;
+  }
+}
+
+/* Thème sombre (forcé, ou système sans choix contraire) */
+:root[data-theme="dark"] .backdrop{ background-image: url('../assets/images/background-dark.webp'); }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .backdrop{ background-image: url('../assets/images/background-dark.webp'); }
+}
+@media (max-width: 680px){
+  :root[data-theme="dark"] .backdrop{ background-image: url('../assets/images/background-dark-960.webp'); }
+}
+@media (max-width: 680px) and (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .backdrop{ background-image: url('../assets/images/background-dark-960.webp'); }
+}

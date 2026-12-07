@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tableau de bord — BVAN</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #f8f8f8;
+    --surface: #ffffff;
+    --border: #e3e3e0;
+    --text: #14140f;
+    --text-dim: #6f6f6a;
+
+    --blue: #66b4fa;
+    --gold: #eebe2c;
+    --red: #db1d25;
+    --navy: #192996;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* ---------- header ---------- */
+  /* mobile-first: compact header, TITRE + Logo only — no user info here */
+  header{
+    background: var(--surface);
+    border-bottom: 3px solid transparent;
+    border-image: linear-gradient(90deg, var(--blue), var(--gold), var(--red), var(--navy)) 1;
+    padding: 14px 18px;
+    display:flex; align-items:center; justify-content:space-between;
+    gap: 16px;
+  }
+  header .titre{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 18px;
+    letter-spacing: .03em;
+  }
+  header .logo{
+    display:flex; align-items:center; gap:8px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size: 15px;
+    color: var(--navy);
+  }
+  header .logo i{
+    width: 22px; height:22px; border-radius:6px;
+    background: linear-gradient(135deg, var(--red), var(--navy));
+    display:block;
+  }
+  header .header-actions{ display:flex; align-items:center; gap:12px; }
+  @media (min-width: 600px){
+    header{ padding: 14px 28px; }
+  }
+
+  /* burger toggle — mobile only, hidden once the sidebar is always visible */
+  .burger-btn{
+    display:flex; align-items:center; justify-content:center;
+    width: 34px; height:34px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    cursor:pointer;
+  }
+  .burger-btn svg{ width:18px; height:18px; }
+  .burger-btn .icon-close{ display:none; }
+  .burger-btn.is-active .icon-burger{ display:none; }
+  .burger-btn.is-active .icon-close{ display:block; }
+  @media (min-width: 861px){
+    .burger-btn{ display:none; }
+  }
+
+  /* ---------- layout ---------- */
+  /* mobile-first: stacked column (header / menu / content), sidebar collapsed
+     behind the burger toggle by default; becomes a left-hand sidebar,
+     always visible, from the tablet breakpoint up */
+  .layout{
+    flex:1;
+    display:flex;
+    flex-direction: column;
+    align-items:stretch;
+  }
+
+  .sidebar{
+    width: 100%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 0 16px 16px;
+    padding: 18px 16px;
+    display:none;
+    flex-direction:column;
+    position:relative;
+    z-index:5;
+    box-shadow: 0 20px 32px -18px rgba(20,20,15,.32);
+  }
+  .sidebar.is-open{ display:flex; }
+  @media (min-width: 861px){
+    .layout{ flex-direction: row; }
+    .sidebar{
+      display:flex;
+      width: 230px;
+      flex-shrink:0;
+      border-bottom:none;
+      border-right: 1px solid var(--border);
+      border-radius: 0;
+      padding: 22px 14px;
+      box-shadow: none;
+    }
+  }
+  .sidebar .accent-bar{
+    height: 5px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--navy), var(--blue), var(--gold), var(--red));
+    margin-bottom: 20px;
+  }
+  .nav-label{
+    font-size: 10.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 0 10px;
+    margin-bottom: 8px;
+  }
+  nav.menu{ display:flex; flex-direction:column; gap: 2px; margin-bottom: 22px; }
+  nav.menu a{
+    display:flex; align-items:center; gap:10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    text-decoration:none;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    font-weight:500;
+  }
+  nav.menu a svg{ width:17px; height:17px; flex-shrink:0; }
+  nav.menu a:hover{ background: #f5f5f5; color: var(--text); }
+  nav.menu a.active{
+    background: color-mix(in srgb, var(--red) 10%, transparent);
+    color: var(--red);
+    font-weight:600;
+  }
+
+  /* profile is placed only at the bottom of the menu, never in the header */
+  .sidebar-footer{
+    margin-top:auto;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .profile-block{
+    display:flex; align-items:center; gap:10px;
+    padding: 8px;
+    border-radius: 10px;
+    background: #fafafa;
+    border: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+  .profile-block .avatar{
+    width: 36px; height:36px; border-radius:50%;
+    background: linear-gradient(135deg, var(--blue), var(--navy));
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    color:#fff; font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:13px;
+  }
+  .profile-block .profile-name{ font-size: 13px; font-weight:600; }
+  .profile-block .profile-role{ font-size: 11.5px; color: var(--text-dim); }
+  .sidebar-footer a{
+    font-size: 12px; color: var(--text-dim); text-decoration:none;
+    display:flex; align-items:center; gap:8px;
+  }
+  .sidebar-footer a:hover{ color: var(--red); }
+  .sidebar-footer a svg{ width:14px; height:14px; }
+
+  /* ---------- content ---------- */
+  /* mobile-first: full-width single column, more breathing room from tablet up */
+  /* fond décoratif sur la boîte de contenu uniquement (pas le header,
+     pas le menu latéral, qui gardent leur aplat blanc). Un voile blanc
+     est superposé à l'image pour garantir le contraste du texte posé
+     directement sur .content (page-head) — les cartes internes sont
+     déjà opaques et ne dépendent donc pas de ce voile. */
+  .content{
+    flex:1;
+    padding: 22px 16px 32px;
+    min-width:0;
+    position: relative;
+    background-color: #eef3fb;
+    background-image:
+      linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,.18)),
+      url('../../assets/images/background-light.png');
+    background-size: cover, cover;
+    background-position: center, center;
+    background-repeat: no-repeat, no-repeat;
+  }
+  @media (min-width: 600px){
+    .content{ padding: 28px 24px 36px; }
+  }
+  @media (min-width: 861px){
+    .content{ padding: 30px 34px 40px; }
+  }
+  /* image très panoramique : sur mobile (menu replié, contenu plein
+     écran) un cadrage centré ne garde que le centre neutre — on décale
+     pour garder un coureur visible sur le bord, comme sur le login */
+  @media (max-width: 680px){
+    .content{ background-position: center, 85% center; }
+  }
+  /* le fond de .content est désormais peu voilé (plus fidèle à l'image) :
+     le page-head, seul texte hors carte, reçoit sa propre légère
+     transparence pour garantir le contraste quel que soit le décor */
+  .page-head{
+    margin-bottom: 24px;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .page-head h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 21px;
+    margin-bottom: 4px;
+  }
+  @media (min-width: 600px){
+    .page-head h1{ font-size: 24px; }
+  }
+  .page-head p{ font-size: 13.5px; color: var(--text-dim); }
+
+  .stats-grid{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  @media (min-width: 560px){
+    .stats-grid{ grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  }
+  @media (min-width: 900px){
+    .stats-grid{ grid-template-columns: repeat(4, 1fr); }
+  }
+  .stat-card{
+    background: rgba(255,255,255,.92); /* légère transparence : laisse deviner le fond */
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    display:flex; align-items:flex-start; justify-content:space-between;
+  }
+  .stat-card .icon{
+    width: 38px; height:38px; border-radius: 10px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .stat-card .icon svg{ width:18px; height:18px; color:#fff; }
+  .stat-card .val{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 26px;
+    margin-top: 12px;
+  }
+  .stat-card .lbl{ font-size: 12.5px; color: var(--text-dim); margin-top: 2px; }
+
+  .card-shadow{
+    border-radius: 14px;
+    box-shadow: 0 18px 40px -24px rgba(20,20,15,.22);
+    background: rgba(255,255,255,.92); /* légère transparence : laisse deviner le fond */
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .card-block-head{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding: 16px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  @media (min-width: 600px){
+    .card-block-head{ padding: 18px 22px; }
+  }
+  .card-block-head h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size: 16px;
+  }
+  .head-actions{ display:flex; align-items:center; gap:14px; flex-wrap: wrap; }
+
+  /* horizontal scroll on narrow viewports instead of crushed columns */
+  .table-scroll{ width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+  .filters-btn{
+    display:flex; align-items:center; gap:6px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fafafa;
+    font-size: 12.5px; font-weight:500; color: var(--text);
+    cursor:pointer;
+  }
+  .filters-btn svg{ width:13px; height:13px; }
+
+  .see-all{ font-size: 12.5px; font-weight:600; color: var(--red); text-decoration:none; }
+  .see-all:hover{ text-decoration:underline; }
+
+  button.primary{
+    display:flex; align-items:center; gap:7px;
+    padding: 9px 15px;
+    border:none;
+    border-radius: 9px;
+    background: var(--red);
+    color: #ffffff;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size: 13px;
+    cursor:pointer;
+    box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--red) 65%, transparent);
+  }
+  button.primary svg{ width:14px; height:14px; }
+  button.primary:hover{ filter: brightness(1.08); }
+
+  button.secondary{
+    display:flex; align-items:center; gap:7px;
+    padding: 9px 15px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size: 13px;
+    cursor:pointer;
+  }
+  button.secondary svg{ width:14px; height:14px; color: var(--text-dim); }
+  button.secondary:hover{ border-color: var(--blue); }
+
+  table{ width:100%; border-collapse:collapse; }
+  thead th{
+    text-align:left;
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight:600;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td{
+    padding: 14px 22px;
+    font-size: 13.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background: #fafafa; }
+  .cell-name{ font-weight:600; }
+  .cell-sub{ display:block; font-size:11.5px; color: var(--text-dim); font-weight:400; margin-top:1px; }
+
+  .badge{
+    display:inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight:600;
+  }
+  .badge-blue{ background: color-mix(in srgb, var(--blue) 22%, transparent); color: #0c5fb3; }
+  .badge-gold{ background: color-mix(in srgb, var(--gold) 28%, transparent); color: #8a6100; }
+  .badge-navy{ background: color-mix(in srgb, var(--navy) 14%, transparent); color: var(--navy); }
+  .badge-red{ background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+  .badge-grey{ background: #ececea; color: var(--text-dim); }
+
+  .row-actions{ display:flex; gap:10px; }
+  .row-actions button{
+    width:28px; height:28px;
+    border-radius:7px;
+    border:1px solid var(--border);
+    background: var(--surface);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .row-actions svg{ width:14px; height:14px; color: var(--text-dim); }
+  .row-actions button:hover{ border-color: var(--red); }
+  .row-actions button:hover svg{ color: var(--red); }
+
+  /* ---------- footer ---------- */
+  footer{
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 20px 18px;
+  }
+  @media (min-width: 600px){
+    footer{ padding: 22px 34px; }
+  }
+  .footer-accent{
+    height: 5px; border-radius: 3px;
+    background: linear-gradient(90deg, var(--blue), var(--gold), var(--red), var(--navy));
+    margin-bottom: 18px;
+  }
+  .footer-inner{
+    display:flex; flex-direction:column; align-items:flex-start; gap:14px;
+  }
+  @media (min-width: 700px){
+    .footer-inner{ flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  }
+  .footer-brand{ display:flex; align-items:center; gap:10px; }
+  .footer-brand i{
+    width: 26px; height:26px; border-radius:7px;
+    background: linear-gradient(135deg, var(--red), var(--navy));
+    display:block;
+  }
+  .footer-brand .ft-titre{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:14px; }
+  .footer-mention{ font-size: 11.5px; color: var(--text-dim); max-width: 360px; }
+  .footer-links{ display:flex; gap: 18px; }
+  .footer-links a{ font-size: 12px; color: var(--text-dim); text-decoration:none; }
+  .footer-links a:hover{ color: var(--red); }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="header-actions">
+      <button class="burger-btn" id="menuToggle" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false">
+        <svg class="icon-burger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <span class="titre">TESTAFORM</span>
+    </div>
+    <span class="logo"><i></i>Logo</span>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="accent-bar"></div>
+      <div class="nav-label">Menu</div>
+      <nav class="menu">
+        <a href="#" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          Tableau de bord
+        </a>
+        <a href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          Sessions
+        </a>
+        <a href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Utilisateurs
+        </a>
+        <a href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Rôles &amp; permissions
+        </a>
+        <a href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          Clubs
+        </a>
+        <a href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Paramètres
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="profile-block">
+          <div class="avatar">CM</div>
+          <div>
+            <div class="profile-name">Camille Martin</div>
+            <div class="profile-role">Administrateur</div>
+          </div>
+        </div>
+        <a href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          Déconnexion
+        </a>      </div>
+    </aside>
+
+    <main class="content">
+      <div class="page-head">
+        <h1>Tableau de bord</h1>
+        <p>Vue d'ensemble de la plateforme TESTAFORM® BVAN — Normandie Athlétisme</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div>
+            <div class="val">12</div>
+            <div class="lbl">Sessions actives</div>
+          </div>
+          <div class="icon" style="background: var(--red);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="val">482</div>
+            <div class="lbl">Participants testés</div>
+          </div>
+          <div class="icon" style="background: var(--navy);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="val">18</div>
+            <div class="lbl">Utilisateurs délégués</div>
+          </div>
+          <div class="icon" style="background: color-mix(in srgb, var(--blue) 85%, #000 15%);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="val">7</div>
+            <div class="lbl">Clubs partenaires</div>
+          </div>
+          <div class="icon" style="background: color-mix(in srgb, var(--gold) 85%, #000 20%);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-shadow">
+        <div class="card-block-head">
+          <h2>Sessions récentes</h2>
+          <div class="head-actions">
+            <button class="filters-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+              Filtres
+            </button>
+            <a class="see-all" href="#">voir tout</a>
+            <button class="primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              Nouvelle session
+            </button>
+          </div>
+        </div>
+        <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Club</th>
+              <th>Délégué</th>
+              <th>Participants</th>
+              <th>Statut</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="cell-name">Détection U14 — Rouen<span class="cell-sub">12 sept. 2026</span></td>
+              <td>AC Rouen</td>
+              <td>Sophie Lambert</td>
+              <td>28</td>
+              <td><span class="badge badge-navy">Terminée</span></td>
+              <td class="row-actions">
+                <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </td>
+            </tr>
+            <tr>
+              <td class="cell-name">Bilan physique — Le Havre<span class="cell-sub">15 sept. 2026</span></td>
+              <td>Le Havre AC</td>
+              <td>Julien Petit</td>
+              <td>19</td>
+              <td><span class="badge badge-gold">En cours</span></td>
+              <td class="row-actions">
+                <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </td>
+            </tr>
+            <tr>
+              <td class="cell-name">Détection U16 — Caen<span class="cell-sub">18 sept. 2026</span></td>
+              <td>Caen Athlé</td>
+              <td>Anaïs Roux</td>
+              <td>34</td>
+              <td><span class="badge badge-blue">Planifiée</span></td>
+              <td class="row-actions">
+                <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </td>
+            </tr>
+            <tr>
+              <td class="cell-name">Bilan physique — Évreux<span class="cell-sub">9 sept. 2026</span></td>
+              <td>Évreux AC</td>
+              <td>Marc Fontaine</td>
+              <td>22</td>
+              <td><span class="badge badge-navy">Terminée</span></td>
+              <td class="row-actions">
+                <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="card-shadow">
+        <div class="card-block-head">
+          <h2>Utilisateurs</h2>
+          <div class="head-actions">
+            <a class="see-all" href="#">voir tout</a>
+            <button class="secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+              Ajouter un utilisateur
+            </button>
+          </div>
+        </div>
+        <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Role</th>
+              <th>Statut</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="cell-name">Sophie Lambert<span class="cell-sub">s.lambert@acrouen.fr</span></td>
+              <td><span class="badge badge-red">Délégué</span></td>
+              <td><span class="badge badge-navy">Actif</span></td>
+              <td class="row-actions">
+                <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </td>
+            </tr>
+            <tr>
+              <td class="cell-name">Julien Petit<span class="cell-sub">j.petit@lehavreac.fr</span></td>
+              <td><span class="badge badge-red">Délégué</span></td>
+              <td><span class="badge badge-navy">Actif</span></td>
+              <td class="row-actions">
+                <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </td>
+            </tr>
+            <tr>
+              <td class="cell-name">Camille Martin<span class="cell-sub">c.martin@normandie-athle.fr</span></td>
+              <td><span class="badge badge-grey">Administrateur</span></td>
+              <td><span class="badge badge-navy">Actif</span></td>
+              <td class="row-actions">
+                <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </td>
+            </tr>
+            <tr>
+              <td class="cell-name">Anaïs Roux<span class="cell-sub">a.roux@caenathle.fr</span></td>
+              <td><span class="badge badge-red">Délégué</span></td>
+              <td><span class="badge badge-gold">Invitation envoyée</span></td>
+              <td class="row-actions">
+                <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer>
+    <div class="footer-accent"></div>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <i></i>
+        <span class="ft-titre">Logo</span>
+        <span class="ft-titre" style="color:var(--text-dim); font-weight:500;">Titre</span>
+      </div>
+      <div class="footer-mention">Mention légale TESTAFORM® BVAN — plateforme d'administration réservée aux comptes autorisés par Normandie Athlétisme.</div>
+      <div class="footer-links">
+        <a href="#">Contact</a>
+        <a href="#">À propos</a>
+        <a href="#">Aide</a>
+        <a href="#">Mentions légales</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('menuToggle');
+      var sidebar = document.getElementById('sidebar');
+      if(!btn || !sidebar) return;
+      btn.addEventListener('click', function(){
+        var open = sidebar.classList.toggle('is-open');
+        btn.classList.toggle('is-active', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      sidebar.querySelectorAll('nav.menu a').forEach(function(link){
+        link.addEventListener('click', function(){
+          sidebar.classList.remove('is-open');
+          btn.classList.remove('is-active');
+          btn.setAttribute('aria-expanded', 'false');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Architecture</h1>
+<p class="lead">Trois conteneurs : nginx sert l'interface React et relaie l'API, Go répond en JSON, MySQL stocke tout. Le navigateur ne parle qu'à une seule origine.</p>
+
+<h2>Le trajet d'une requête</h2>
+<div class="flow" role="img" aria-label="Navigateur vers nginx, nginx vers l'API Go, l'API Go vers MySQL">
+  <div class="flow__box blue"><strong>Navigateur</strong><small>React (SPA)</small><small>cookie <code>testaform_session</code></small></div>
+  <div class="flow__arrow" aria-hidden="true">→</div>
+  <div class="flow__box gold"><strong>nginx</strong><small><code>:8080</code> sur la machine</small><small>fichiers statiques + <code>/api/*</code></small></div>
+  <div class="flow__arrow" aria-hidden="true">→</div>
+  <div class="flow__box red"><strong>API Go</strong><small><code>backend:8081</code></small><small>middlewares → rôle → handler</small></div>
+  <div class="flow__arrow" aria-hidden="true">→</div>
+  <div class="flow__box navy"><strong>MySQL 8</strong><small><code>database:3306</code></small><small>volume <code>testaform_db_data</code></small></div>
+</div>
+<p>Exemple : un délégué ouvre la page Participants.</p>
+<ol>
+  <li>React affiche la page <code>#/participants</code> et appelle <code>GET /api/participants</code> (<code>frontend/src/api/sessions.js</code>).</li>
+  <li>Le navigateur joint automatiquement le cookie de session : même origine, chemin <code>/api</code>.</li>
+  <li>nginx voit <code>/api/</code> et relaie la requête vers <code>http://backend:8081</code> (<code>frontend/nginx.conf</code>).</li>
+  <li>Dans Go, les middlewares s'exécutent : en-têtes de sécurité, CORS, contrôle du JSON. Ensuite <code>RequireRole</code> retrouve l'utilisateur grâce au cookie et vérifie son rôle.</li>
+  <li>Le handler <code>sessions.ListParticipants</code> lit l'utilisateur, applique son périmètre (le délégué ne voit que sa structure) et interroge MySQL.</li>
+  <li>La réponse JSON remonte jusqu'à React, qui l'affiche.</li>
+</ol>
+
+<h2>Pourquoi une seule origine ?</h2>
+<p>Le jeton de session est dans un cookie <code>HttpOnly</code> + <code>SameSite=Strict</code> : JavaScript ne peut pas le lire, et le navigateur ne l'envoie qu'aux requêtes de la même origine. Pour que ça marche, le front et l'API doivent donc paraître au même endroit :</p>
+<ul>
+  <li><strong>en Docker</strong> : nginx relaie <code>/api</code> vers le conteneur backend ;</li>
+  <li><strong>en dev</strong> : le serveur Vite relaie <code>/api</code> vers <code>localhost:8081</code>.</li>
+</ul>
+<p>Résultat : pas de CORS à gérer côté navigateur et pas de jeton à stocker en JavaScript. Le détail est sur la page <a href="securite.html">Authentification &amp; sécurité</a>.</p>
+
+<h2>Arborescence du dépôt</h2>
+<pre class="tree"><code>TESTAFORM/
+├── start.sh                 lancement : up | stop | logs | reset
+├── docker-compose.yml       les 3 services + réseau + volume
+├── .env.example             modèle du .env (copié par start.sh)
+├── backend/                 API Go
+│   ├── cmd/server/main.go   point d'entrée : connexion BDD, routes, middlewares
+│   └── internal/
+│       ├── auth/            connexion, sessions, rôles, premier admin
+│       ├── dashboard/       GET /api/dashboard
+│       ├── sessions/        sessions de test et participants
+│       ├── tests/           catalogue des tests et barèmes
+│       ├── db/              ouverture de la connexion MySQL
+│       └── httpx/           réponses JSON, lecture JSON, middlewares
+├── frontend/                interface React (Vite)
+│   ├── nginx.conf           relais /api + cache des assets (image Docker)
+│   ├── vite.config.js       proxy /api en dev
+│   └── src/
+│       ├── main.jsx, App.jsx   démarrage, session, choix de la page
+│       ├── router.js           routage par hash (#/tests/&lt;id&gt;)
+│       ├── api/                un fichier par ressource + client + useApi
+│       ├── components/         composants réutilisables (+ leur CSS)
+│       ├── pages/              une page = un écran (+ ses fenêtres)
+│       ├── labels.js, roles.js libellés français des valeurs de l'API
+│       └── index.css           variables de couleur, polices, reset
+├── database/
+│   ├── bibliotheque-donnees.html  dictionnaire + MCD/MLD/MPD (source du schéma)
+│   ├── generate-schema.sh         régénère schema.sql depuis ce HTML
+│   ├── schema.sql                 tables (généré, ne pas éditer à la main)
+│   ├── seed.sql                   données de référence (rôles, niveaux…)
+│   └── demo.sql                   données fictives de développement
+└── documents/
+    ├── maquettes/           wireframes SVG + mockups HTML
+    ├── edition/             sources Excalidraw des maquettes
+    └── dev/                 cette documentation</code></pre>
+
+<h2>Choix techniques et raisons</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Choix</th><th>Pourquoi</th></tr></thead>
+  <tbody>
+    <tr><td>Go sans framework</td><td>Le routeur de Go 1.22 gère les méthodes et les paramètres (<code>PUT /api/tests/{id}</code>). Peu de dépendances : seulement le driver MySQL et bcrypt.</td></tr>
+    <tr><td>SQL écrit à la main, sans ORM</td><td>Requêtes lisibles et toujours paramétrées (<code>?</code>), ce qui protège contre l'injection SQL.</td></tr>
+    <tr><td>React sans routeur ni bibliothèque d'état</td><td>Une quarantaine de lignes suffisent (<code>router.js</code>, <code>useApi.js</code>). Bundle léger, en accord avec la démarche green IT.</td></tr>
+    <tr><td>Routage par hash (<code>#/…</code>)</td><td>Aucune configuration serveur, et le rechargement de la page garde l'écran courant.</td></tr>
+    <tr><td>Une page = un chunk (<code>lazy()</code>)</td><td>L'écran de connexion ne télécharge pas le code des autres pages.</td></tr>
+    <tr><td>Polices auto-hébergées, images WebP</td><td>Aucune requête vers un tiers ; les assets sont mis en cache un an par nginx.</td></tr>
+    <tr><td>Schéma SQL généré depuis la bibliothèque de données</td><td>Une seule source de vérité pour le modèle : le document de conception et la base ne divergent pas.</td></tr>
+    <tr><td>Code en anglais, interface en français</td><td>Les identifiants, les tables et les valeurs d'enum sont en anglais ; <code>labels.js</code> fait la traduction pour l'affichage.</td></tr>
+  </tbody>
+</table></div>
+    </article>
+  </main>
+</div>
+</body>
+</html>

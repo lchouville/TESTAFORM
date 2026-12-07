@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__claude_ai_Atlassian_Rovo__*",
+      "mcp__claude_ai_Google_Drive__*",
+      "mcp__claude_ai_Notion__*",
+      "mcp__claude_ai_Supabase__*"
+    ]
+  }
+}

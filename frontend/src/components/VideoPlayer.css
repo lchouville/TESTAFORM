@@ -1,0 +1,74 @@
+.video-player{ padding: 20px 22px 14px; }
+.video-player__frame{
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0d1226;
+}
+.video-player__frame iframe,
+.video-player__frame video{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* couverture avant lecture : le lecteur tiers n'est pas encore chargé */
+.video-player__cover{
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  background: linear-gradient(135deg, #192996, #0d1226);
+  color: #ffffff;
+  cursor: pointer;
+}
+.video-player__cover img{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* rogne les bandes noires des vignettes 4:3 */
+}
+/* voile sombre sur l'aperçu : garde le texte blanc lisible quelle que soit l'image */
+.video-player__cover.has-poster::after{
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(13,18,38,.85), rgba(13,18,38,.25) 60%, rgba(13,18,38,.35));
+}
+.video-player__play,
+.video-player__label,
+.video-player__note{ position: relative; z-index: 1; }
+.video-player__cover.has-poster{ justify-content: flex-end; padding-bottom: 22px; }
+.video-player__cover.has-poster .video-player__play{
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.video-player__cover.has-poster:hover .video-player__play{ transform: translate(-50%, -50%) scale(1.06); }
+.video-player__play{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #db1d25;
+  transition: transform .15s ease;
+}
+.video-player__play svg{ width: 26px; height: 26px; margin-left: 3px; fill: currentColor; }
+.video-player__cover:hover .video-player__play{ transform: scale(1.06); }
+.video-player__cover:focus-visible{ outline: 3px solid var(--blue); outline-offset: -3px; }
+.video-player__label{ font-family: var(--font-title); font-weight: 600; font-size: 1rem; }
+.video-player__note{ font-size: .75rem; color: #d5d9ea; }
+
+.video-player__source{ margin-top: 10px; font-size: .8125rem; }
+.video-player__source a{ color: var(--blue-text); font-weight: 600; }

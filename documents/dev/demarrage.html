@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lancer le projet — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Lancer le projet</h1>
+<p class="lead">Tout tourne dans Docker : un seul script suffit. Pour développer avec rechargement à chaud, on peut aussi lancer le front et l'API hors de Docker.</p>
+
+<h2>Prérequis</h2>
+<ul>
+  <li><strong>Docker</strong> avec Docker Compose v2 (Docker Desktop ou moteur Docker).</li>
+  <li>Pour développer hors Docker : <strong>Node 20+</strong> (front) et <strong>Go 1.22+</strong> (API).</li>
+  <li>Node sert aussi à régénérer le schéma SQL (<code>database/generate-schema.sh</code>).</li>
+</ul>
+
+<h2>Lancement complet (Docker)</h2>
+<pre><code>./start.sh          # menu de choix (Entrée = démarrer)
+./start.sh up       # construit les images et démarre tout
+./start.sh doc      # ouvre cette doc (http://localhost:8090/documents/dev/)
+./start.sh logs     # suit les logs des 3 conteneurs
+./start.sh stop     # arrête (les données sont conservées)
+./start.sh reset    # arrête et SUPPRIME la base (volume testaform_db_data)</code></pre>
+<p>Lancé sans argument dans un terminal, le script propose un menu ; Entrée choisit <code>up</code>. Dans un script ou en CI (pas de terminal), il fait <code>up</code> directement.</p>
+<p>Au premier lancement, le script copie <code>.env.example</code> en <code>.env</code> et y génère des mots de passe aléatoires (base et admin). Il attend ensuite que l'API réponde, puis affiche :</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Service</th><th>Adresse</th><th>Conteneur</th></tr></thead>
+  <tbody>
+    <tr><td>Application (front + <code>/api</code> relayé par nginx)</td><td><a href="http://localhost:8080">http://localhost:8080</a></td><td><code>testaform_frontend</code></td></tr>
+    <tr><td>API Go en direct</td><td><code>http://localhost:8081</code></td><td><code>testaform_backend</code></td></tr>
+    <tr><td>MySQL</td><td><code>localhost:3374</code></td><td><code>testaform_db</code></td></tr>
+  </tbody>
+</table></div>
+<p>Les ports se changent dans <code>.env</code> (<code>FRONT_PORT</code>, <code>BACK_PORT</code>, <code>DB_HOST_PORT</code>).</p>
+
+<h2>Comptes pour se connecter</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Compte</th><th>Rôle</th><th>Mot de passe</th></tr></thead>
+  <tbody>
+    <tr><td><code>admin@testaform.local</code></td><td>Admin Ligue</td><td><code>ADMIN_PASSWORD</code> dans <code>.env</code></td></tr>
+    <tr><td><code>marc.lefebvre@ligue.example</code></td><td>Admin Ligue (démo)</td><td rowspan="4"><code>Main2026</code></td></tr>
+    <tr><td><code>sophie.martin@acrouen.example</code></td><td>Délégué (AC Rouen)</td></tr>
+    <tr><td><code>julien.roux@college-moulin.example</code></td><td>Délégué (Collège Jean Moulin)</td></tr>
+    <tr><td><code>claire.petit@ligue.example</code></td><td>Lecteur comptable</td></tr>
+  </tbody>
+</table></div>
+<p>L'admin est créé par le backend au démarrage si aucun compte n'a encore cet e-mail (voir <a href="securite.html#bootstrap">premier admin</a>). Les autres comptes viennent de <code>database/demo.sql</code>, des données <strong>fictives</strong> chargées uniquement en développement. Les participants n'ont pas de compte : ils accèdent par lien/QR.</p>
+
+<h2>Développer avec rechargement à chaud</h2>
+<p>On garde la base dans Docker, et on lance le front et l'API sur la machine :</p>
+<pre><code># 1. la base seule (lit le .env de la racine)
+docker compose up -d database
+
+# 2. l'API Go, branchée sur la base exposée en 3374
+cd backend
+set -a; . ../.env; set +a
+DB_HOST=localhost DB_PORT=3374 APP_PORT=8081 \
+ALLOWED_ORIGIN=http://localhost:5173 COOKIE_SECURE=false \
+go run ./cmd/server
+
+# 3. le front (autre terminal) : http://localhost:5173
+cd frontend
+npm install
+npm run dev</code></pre>
+<p>Vite relaie <code>/api</code> vers <code>http://localhost:8081</code> (<code>vite.config.js</code>, modifiable avec <code>API_PROXY_TARGET</code>). Le front et l'API sont donc sur la même origine, comme derrière nginx en Docker : c'est indispensable pour que le cookie de session circule.</p>
+<div class="callout warn">
+  <strong>Le backend ne lit pas de fichier .env</strong>
+  <p>Il ne lit que des variables d'environnement (<code>internal/db/db.go</code> et <code>cmd/server/main.go</code>). D'où le <code>set -a; . ../.env</code> ci-dessus. Sans <code>ALLOWED_ORIGIN</code>, le serveur refuse de démarrer.</p>
+</div>
+
+<h2>Variables d'environnement</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Variable</th><th>Utilisée par</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>DB_ROOT_PASSWORD</code></td><td>MySQL</td><td>Mot de passe root, lu <strong>uniquement</strong> à la création du volume</td></tr>
+    <tr><td><code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>MySQL + API</td><td>Base et compte applicatif</td></tr>
+    <tr><td><code>DB_HOST</code>, <code>DB_PORT</code></td><td>API</td><td><code>database:3306</code> en Docker, <code>localhost:3374</code> hors Docker</td></tr>
+    <tr><td><code>APP_PORT</code></td><td>API</td><td>Port d'écoute (8081 par défaut)</td></tr>
+    <tr><td><code>ALLOWED_ORIGIN</code></td><td>API</td><td>Seule origine autorisée par le CORS (obligatoire)</td></tr>
+    <tr><td><code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code></td><td>API</td><td>Premier admin Ligue, créé s'il n'y en a aucun</td></tr>
+    <tr><td><code>COOKIE_SECURE</code></td><td>API</td><td><code>false</code> seulement en local http ; <code>true</code> (défaut) en production HTTPS</td></tr>
+    <tr><td><code>FRONT_PORT</code>, <code>BACK_PORT</code>, <code>DB_HOST_PORT</code></td><td>Compose</td><td>Ports exposés sur la machine</td></tr>
+    <tr><td><code>VITE_API_URL</code></td><td>Front (build)</td><td>Laisser vide : même origine</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Dépannage</h2>
+<h3>« Docker n'est pas joignable »</h3>
+<p>Docker Desktop est arrêté, ou la CLI vise le mauvais moteur. Sous Linux :</p>
+<pre><code>docker context ls                         # le contexte actif a une *
+systemctl --user start docker-desktop     # démarrer Docker Desktop
+# ou utiliser le moteur système :
+sudo usermod -aG docker $USER             # puis se déconnecter / reconnecter
+docker context use default</code></pre>
+
+<h3>« Access denied » au démarrage de l'API</h3>
+<p>MySQL ne lit les mots de passe qu'à la <strong>création</strong> du volume. Si <code>.env</code> a été recréé après coup, ses mots de passe ne correspondent plus à ceux de la base. Deux solutions : remettre les anciens mots de passe dans <code>.env</code>, ou repartir d'une base vide avec <code>./start.sh reset &amp;&amp; ./start.sh</code>.</p>
+
+<h3>J'ai modifié <code>schema.sql</code>, <code>seed.sql</code> ou <code>demo.sql</code>, mais rien ne change</h3>
+<p>Ces scripts ne s'exécutent qu'au premier démarrage, sur un volume vide. Lancez <code>./start.sh reset &amp;&amp; ./start.sh</code> (vous perdez les données locales). Voir <a href="base-de-donnees.html">Base de données</a>.</p>
+
+<h3>Ouvrir un terminal MySQL</h3>
+<pre><code>docker exec -it testaform_db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'</code></pre>
+
+<h3>Tester l'API au terminal</h3>
+<pre><code>curl -c /tmp/cj -H 'Content-Type: application/json' \
+  -d '{"email":"sophie.martin@acrouen.example","password":"Main2026"}' \
+  http://localhost:8080/api/login
+curl -b /tmp/cj http://localhost:8080/api/sessions</code></pre>
+<p>Toute requête qui modifie des données doit envoyer <code>Content-Type: application/json</code>, sinon l'API répond 415 (voir <a href="securite.html#csrf">CSRF</a>).</p>
+    </article>
+  </main>
+</div>
+</body>
+</html>

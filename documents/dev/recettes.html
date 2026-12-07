@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recettes pas à pas — Doc dev TESTAFORM</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/nav.js" defer></script>
+</head>
+<body>
+<header class="doc-header">
+  <a href="index.html"><strong>TESTAFORM®</strong></a>
+  <span>Documentation de développement</span>
+</header>
+<div class="doc-layout">
+  <nav id="doc-nav" class="doc-nav" aria-label="Sommaire"><noscript><a href="index.html">Sommaire</a></noscript></nav>
+  <main>
+    <article class="page">
+<h1>Recettes pas à pas</h1>
+<p class="lead">Les gestes qu'on refait souvent, dans le bon ordre. Les exemples cités viennent du code actuel : ouvrez les fichiers en même temps.</p>
+
+<h2 id="route">Ajouter une route d'API</h2>
+<p>Exemple : <code>POST /api/sessions</code> (création de session).</p>
+<ol>
+  <li><strong>Handler</strong>, dans le package du domaine (<code>internal/sessions/handler.go</code>) :
+<pre><code>type newSession struct {
+    Name     string `json:"name"`
+    Date     string `json:"date"`
+    // …
+}
+
+func (s *newSession) validate() string { /* trim + premier message d'erreur en français */ }
+
+// CreateSession handles POST /api/sessions. Wrap it with RequireRole.
+func CreateSession(db *sql.DB) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        var s newSession
+        if !httpx.DecodeJSON(w, r, &amp;s) { return }
+        if msg := s.validate(); msg != "" {
+            httpx.WriteJSONError(w, http.StatusBadRequest, msg)
+            return
+        }
+        limited, orgID := auth.CurrentUser(r).Scope()   // le délégué ne crée que chez lui
+        // … SELECT UUID(), INSERT paramétré …
+        httpx.WriteJSON(w, http.StatusCreated, map[string]string{"id": id})
+    }
+}</code></pre></li>
+  <li><strong>Route</strong> dans <code>cmd/server/main.go</code>, avec la méthode et les rôles :
+<pre><code>mux.Handle("POST /api/sessions", auth.RequireRole(conn, sessions.CreateSession(conn), "league_admin", "delegate_user"))</code></pre></li>
+  <li><strong>Vérifier</strong> : <code>./start.sh</code> (la compilation échoue en cas d'erreur Go), puis tester avec <code>curl</code> le cas normal, une erreur de validation et un rôle interdit (403).</li>
+  <li><strong>Documenter</strong> la route dans <a href="api.html">Référence de l'API</a>.</li>
+</ol>
+
+<h2 id="page">Ajouter une page</h2>
+<ol>
+  <li>Créer <code>src/api/&lt;ressource&gt;.js</code> si l'appel n'existe pas encore (une fonction par route).</li>
+  <li>Créer <code>src/pages/MaPage.jsx</code>, en s'inspirant de <code>Sessions.jsx</code> :
+<pre><code>export default function MaPage({ user, onLogout }) {
+  const { data, error } = useApi(fetchTruc)
+  return (
+    &lt;AppShell user={user} current="truc" onLogout={onLogout}&gt;
+      &lt;PageHead title="Trucs" subtitle="…" /&gt;
+      {error ? &lt;Alert&gt;Impossible de charger les trucs&lt;/Alert&gt; : &lt;Panel&gt;…&lt;/Panel&gt;}
+    &lt;/AppShell&gt;
+  )
+}</code></pre></li>
+  <li>Dans <code>App.jsx</code> : ajouter un <code>lazy(() =&gt; import('./pages/MaPage'))</code>, une entrée dans <code>PAGE_ROLES</code> et un cas dans <code>Page</code>.</li>
+  <li>Dans <code>components/AppShell.jsx</code> : ajouter l'identifiant de la page à <code>AVAILABLE</code>. L'entrée de menu existe souvent déjà dans <code>MENUS</code>, grisée.</li>
+  <li><code>npm run lint &amp;&amp; npm run build</code>.</li>
+</ol>
+
+<h2 id="formulaire">Ajouter un formulaire en fenêtre</h2>
+<p>Modèle à suivre : <code>pages/TestFormDialog.jsx</code> (création et modification) ou <code>pages/NewParticipantDialog.jsx</code>.</p>
+<ol>
+  <li>Créer <code>pages/TrucDialog.jsx</code> : un <code>&lt;Dialog title onClose&gt;</code> qui contient un <code>&lt;form onSubmit&gt;</code>, une <code>&lt;Alert&gt;</code> pour l'erreur, des <code>TextField</code> / <code>SelectField</code> (grouper par deux avec <code>FieldRow</code>), puis <code>&lt;DialogActions&gt;</code>.</li>
+  <li>Dans la page : un état <code>const [creating, setCreating] = useState(false)</code>, un bouton qui le passe à <code>true</code>, et <code>{creating &amp;&amp; &lt;TrucDialog … /&gt;}</code>.</li>
+  <li>Après l'enregistrement : fermer la fenêtre et appeler <code>reload()</code> (liste), ou naviguer vers la fiche créée.</li>
+  <li>Masquer le bouton pour les rôles qui n'ont pas le droit (<code>user.role === 'league_admin'</code>). Le backend refuse de toute façon.</li>
+</ol>
+
+<h2 id="table">Ajouter ou modifier une table / un champ</h2>
+<ol>
+  <li>Modifier le modèle dans <code>database/bibliotheque-donnees.html</code> (<code>ENTITIES</code> / <code>ASSOCS</code>).</li>
+  <li>Lancer <code>./database/generate-schema.sh</code>.</li>
+  <li>Adapter <code>seed.sql</code> (données de référence) et <code>demo.sql</code> (données fictives) si besoin.</li>
+  <li>Recréer la base : <code>./start.sh reset &amp;&amp; ./start.sh</code> (efface les données locales).</li>
+  <li>Adapter les requêtes Go qui lisent ou écrivent la table.</li>
+</ol>
+
+<h2 id="enum">Ajouter une valeur d'enum (statut, unité…)</h2>
+<p>Une même valeur vit à plusieurs endroits. Pour une unité de test, par exemple :</p>
+<ul>
+  <li>le backend : <code>units</code> dans <code>internal/tests/handler.go</code> ;</li>
+  <li>le libellé : <code>UNITS</code> dans <code>frontend/src/labels.js</code> ;</li>
+  <li>les choix du formulaire : <code>UNIT_OPTIONS</code> dans <code>TestFormDialog.jsx</code> ;</li>
+  <li>pour un vrai <code>ENUM</code> SQL (statuts), aussi le modèle de la bibliothèque de données, puis régénérer le schéma.</li>
+</ul>
+
+<h2 id="icone">Ajouter une icône</h2>
+<p>Dans <code>components/Icon.jsx</code>, ajouter une entrée <code>nom: &lt;path d="…" /&gt;</code> au format 24×24 en trait (style Feather/Lucide), puis l'utiliser avec <code>&lt;Icon name="nom" /&gt;</code> ou <code>&lt;Button icon="nom"&gt;</code>.</p>
+
+<h2 id="verifier">Avant de committer</h2>
+<pre><code>cd frontend &amp;&amp; npm run lint &amp;&amp; npm run build
+cd ../backend &amp;&amp; gofmt -l . &amp;&amp; go vet ./...     # ou ./start.sh si Go n'est pas installé
+# puis : tester à la main dans le navigateur avec les différents rôles</code></pre>
+    </article>
+  </main>
+</div>
+</body>
+</html>
