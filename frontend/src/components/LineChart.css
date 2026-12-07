@@ -1,0 +1,21 @@
+.line-chart{ margin: 0 0 18px; }
+.line-chart figcaption{ font-weight: 600; font-size: .875rem; margin-bottom: 6px; color: var(--text); }
+.line-chart__plot{ position: relative; }
+.line-chart svg{ display: block; width: 100%; height: auto; overflow: visible; }
+.line-chart__axis{ stroke: var(--border); stroke-width: 1; }
+.line-chart__line{ fill: none; stroke: var(--blue-text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line-chart__dot{ fill: var(--blue-text); stroke: var(--surface); stroke-width: 2; cursor: pointer; }
+.line-chart__dot:focus-visible{ outline: 2px solid var(--gold); outline-offset: 2px; }
+.line-chart__value{ fill: var(--text); font-size: 11px; font-weight: 600; }
+.line-chart__date{ fill: var(--text-dim); font-size: 10px; }
+.line-chart__tip{
+  position: absolute; transform: translate(-50%, calc(-100% - 12px));
+  display: flex; flex-direction: column; gap: 2px; pointer-events: none;
+  padding: 6px 10px; border-radius: 8px; font-size: .75rem; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+.line-chart__tip span{ color: var(--text-dim); }
+.line-chart__table summary{ cursor: pointer; font-size: .8125rem; color: var(--text-dim); min-height: 44px; display: flex; align-items: center; }
+.line-chart__table table{ width: 100%; border-collapse: collapse; font-size: .8125rem; }
+.line-chart__table th, .line-chart__table td{ text-align: left; padding: 6px 8px; border-top: 1px solid var(--border); }

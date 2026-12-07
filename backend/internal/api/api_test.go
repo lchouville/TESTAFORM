@@ -1115,3 +1115,48 @@ func TestParticipantSheet(t *testing.T) {
 	anonymous(t).expect(401, "GET", "/api/participants/"+pid+"/sheet", nil)
 	login(t, accountant).expect(403, "GET", "/api/participants/"+pid+"/sheet", nil)
 }
+
+// The history is reached with the participant's secret link and links the
+// results of the same person (name + birth date) across sessions, oldest
+// first, per test.
+func TestParticipantHistory(t *testing.T) {
+	// demo.sql gives Léo Bertrand ("Détection U14") this fixed token.
+	const token = "demo-participant-token"
+	h := decode[struct {
+		Tests []struct {
+			Name      string `json:"name"`
+			Unit      string `json:"unit"`
+			Direction string `json:"direction"`
+			Points    []struct {
+				Date        string  `json:"date"`
+				Session     string  `json:"session"`
+				Performance float64 `json:"performance"`
+			} `json:"points"`
+		} `json:"tests"`
+	}](t, anonymous(t).expect(200, "GET", "/api/p/"+token+"/history", nil))
+
+	found := false
+	for _, ts := range h.Tests {
+		if ts.Name != "Course navette" {
+			continue
+		}
+		found = true
+		if len(ts.Points) != 3 || ts.Unit == "" || ts.Direction != "higher_is_better" {
+			t.Fatalf("course navette = %+v", ts)
+		}
+		for i := 1; i < len(ts.Points); i++ {
+			if ts.Points[i].Date <= ts.Points[i-1].Date {
+				t.Errorf("points not in chronological order: %+v", ts.Points)
+			}
+		}
+		if ts.Points[2].Performance != 1240 || ts.Points[2].Session != "Détection U14" {
+			t.Errorf("latest point = %+v", ts.Points[2])
+		}
+	}
+	if !found {
+		t.Error("course navette missing from the history")
+	}
+
+	// The link is the only credential: unknown token, generic 404.
+	anonymous(t).expect(404, "GET", "/api/p/unknown/history", nil)
+}

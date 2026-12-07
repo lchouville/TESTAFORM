@@ -34,3 +34,4 @@
 .sheet-tests__value{ font-family: var(--font-title); font-size: 1.125rem; font-weight: 700; }
 .sheet-tests__reco{ margin-top: 8px; color: var(--text-dim); font-size: .875rem; }
 .sheet-empty{ padding: 16px; }
+.history{ padding: 16px; display: grid; gap: 4px; }
