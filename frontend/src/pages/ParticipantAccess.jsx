@@ -3,6 +3,7 @@ import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import AppHeader from '../components/AppHeader'
 import { PageHead } from '../components/Panel'
+import ParticipantSheet from './ParticipantSheet'
 
 // Page publique (#/p/<token>) : accueil du participant, sans compte.
 export default function ParticipantAccess({ token }) {
@@ -16,7 +17,7 @@ export default function ParticipantAccess({ token }) {
         {data && (
           <>
             <PageHead title={`Bonjour ${data.first_name}`} subtitle={data.session} />
-            {/* TODO merge : <ParticipantSheet token={token} /> (import './ParticipantSheet', agent « fiche résultats ») */}
+            <ParticipantSheet token={token} />
           </>
         )}
       </main>
