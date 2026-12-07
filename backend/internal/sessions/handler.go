@@ -3,10 +3,7 @@
 package sessions
 
 import (
-	"crypto/rand"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"net/http"
 	"strings"
@@ -208,24 +205,23 @@ func CreateParticipant(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		token := make([]byte, 32)
-		if _, err := rand.Read(token); err != nil {
+		_, tokenHash, err := auth.NewAccessToken()
+		if err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		tokenHash := sha256.Sum256(token)
 
 		var id string
 		if err := db.QueryRow(`SELECT UUID()`).Scan(&id); err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		_, err := db.Exec(`
+		_, err = db.Exec(`
 			INSERT INTO participant (id, last_name, first_name, birth_date, sex, email, height_cm, weight_kg,
 			                         access_token_hash, entry_source, session_id, group_id)
 			VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, 'manual', ?, NULLIF(?, ''))
 		`, id, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg,
-			hex.EncodeToString(tokenHash[:]), p.SessionID, p.GroupID)
+			tokenHash, p.SessionID, p.GroupID)
 		if err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return

@@ -962,3 +962,38 @@ func TestPublicProgressNeedsNoSession(t *testing.T) {
 		t.Fatalf("unexpected payload: %v", res)
 	}
 }
+
+func TestParticipantAccessToken(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée")
+	id := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", participantBody(session)))["id"]
+
+	first := decode[map[string]string](t, a.expect(200, "POST", "/api/participants/"+id+"/access-token", nil))
+	if len(first["token"]) != 64 || first["url"] != origin+"/#/p/"+first["token"] {
+		t.Fatalf("unexpected token payload: %v", first)
+	}
+	// The link works without any session and exposes the identity only.
+	got := decode[row](t, anonymous(t).expect(200, "GET", "/api/p/"+first["token"], nil))
+	if got["first_name"] != "Ada" || got["session"] != "Bilan de rentrée" || len(got) != 3 {
+		t.Errorf("public payload: %v", got)
+	}
+
+	// Regenerating revokes the old link.
+	second := decode[map[string]string](t, a.expect(200, "POST", "/api/participants/"+id+"/access-token", nil))
+	anonymous(t).expect(404, "GET", "/api/p/"+first["token"], nil)
+	anonymous(t).expect(200, "GET", "/api/p/"+second["token"], nil)
+	anonymous(t).expect(404, "GET", "/api/p/unknown", nil)
+
+	// Staff only, and a delegate cannot touch another structure's participant.
+	anonymous(t).expect(401, "POST", "/api/participants/"+id+"/access-token", nil)
+	login(t, accountant).expect(403, "POST", "/api/participants/"+id+"/access-token", nil)
+	refused := 0
+	for _, email := range []string{delegate, delegate2} {
+		if login(t, email).send("POST", "/api/participants/"+id+"/access-token", nil).Code == 404 {
+			refused++
+		}
+	}
+	if refused == 0 {
+		t.Error("no delegate was refused on a foreign participant")
+	}
+}
