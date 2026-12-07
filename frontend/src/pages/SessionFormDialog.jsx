@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fetchTests } from '../api/tests'
-import { createSession, fetchOrganizations, fetchSession, updateSession } from '../api/sessions'
+import { createSession, fetchGroups, fetchOrganizations, fetchSession, fetchSessionGroups, setSessionGroups, updateSession } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import Dialog, { DialogActions, FieldRow } from '../components/Dialog'
@@ -22,6 +22,11 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
   const { data: catalog } = useApi(fetchTests, [])
   // Tests cochés : null tant que l'utilisateur n'a rien changé (on affiche alors ceux de la session).
   const [picked, setPicked] = useState(null)
+  const { data: allGroups } = useApi(fetchGroups, [])
+  const { data: assigned } = useApi(() => (sessionId ? fetchSessionGroups(sessionId) : Promise.resolve([])), [sessionId])
+  const [pickedGroups, setPickedGroups] = useState(null) // idem pour les groupes
+  const [category, setCategory] = useState(null) // null = celle de la session
+  const [orgId, setOrgId] = useState('')
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -35,8 +40,9 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
     setError(null)
     setLoading(true)
     try {
-      if (editing) await updateSession(sessionId, body)
-      else await createSession(body)
+      const saved = editing ? await updateSession(sessionId, body) : await createSession(body)
+      // Les groupes ne concernent que les sessions de groupe ; sans changement, on ne touche à rien.
+      if ((category ?? session?.category) === 'group' && pickedGroups) await setSessionGroups(sessionId ?? saved.id, [...pickedGroups])
       onSaved()
     } catch (err) {
       setError(err.message)
@@ -59,6 +65,16 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
     if (!next.delete(id)) next.add(id)
     setPicked(next)
   }
+  const currentCategory = category ?? session?.category
+  const chosenGroups = pickedGroups ?? new Set((assigned ?? []).map((g) => g.id))
+  function toggleGroup(id) {
+    const next = new Set(chosenGroups)
+    if (!next.delete(id)) next.add(id)
+    setPickedGroups(next)
+  }
+  // Seuls les groupes de la structure de la session sont proposables.
+  const org = chooseOrg ? orgId || session?.organization_id : null
+  const groupOptions = (allGroups ?? []).filter((g) => !org || g.organization_id === org)
   // Catalogue groupé par qualité physique (déjà trié côté API).
   const byQuality = (catalog ?? []).reduce((acc, t) => {
     ;(acc[t.quality] ??= []).push(t)
@@ -80,6 +96,7 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
             options={(organizations ?? []).map((o) => ({ value: o.id, label: o.name }))}
             placeholder={organizations ? 'Choisir une structure' : 'Chargement…'}
             defaultValue={session?.organization_id ?? ''}
+            onChange={(e) => setOrgId(e.target.value)}
             required
           />
         )}
@@ -94,10 +111,26 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
             options={CATEGORY_OPTIONS}
             placeholder="Choisir"
             defaultValue={session?.category ?? ''}
+            onChange={(e) => setCategory(e.target.value)}
             required
           />
           <SelectField id="status" label="Statut" options={STATUS_OPTIONS} defaultValue={session?.status ?? 'draft'} required />
         </FieldRow>
+        {currentCategory === 'group' && (
+          <fieldset className="field">
+            <legend>Groupes de la session ({chosenGroups.size} choisi{chosenGroups.size > 1 ? 's' : ''})</legend>
+            {!allGroups && <p className="field__hint">Chargement…</p>}
+            {allGroups && groupOptions.length === 0 && (
+              <p className="field__hint">Aucun groupe{chooseOrg && !org ? ' : choisissez d’abord une structure' : ' dans cette structure : créez-en depuis la page Groupes'}</p>
+            )}
+            {groupOptions.map((g) => (
+              <label key={g.id} style={{ display: "block" }}>
+                <input type="checkbox" checked={chosenGroups.has(g.id)} onChange={() => toggleGroup(g.id)} /> {g.name}
+                <span className="field__hint"> · {g.participants} participant{g.participants > 1 ? 's' : ''}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         <fieldset className="field test-picker">
           <legend>Tests proposés ({checked.size} choisi{checked.size > 1 ? 's' : ''})</legend>
           {!catalog && <p className="field__hint">Chargement…</p>}
