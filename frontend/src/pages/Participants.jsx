@@ -100,18 +100,22 @@ export default function Participants({ user, onLogout }) {
                         aria-label={`Lien d'accès de ${p.first_name} ${p.last_name}`}
                         onClick={() => setDialog({ mode: 'link', participant: p })}
                       />
-                      <Button
-                        variant="ghost"
-                        icon="edit"
-                        aria-label={`Modifier ${p.first_name} ${p.last_name}`}
-                        onClick={() => setDialog({ mode: 'edit', participant: p })}
-                      />
-                      <Button
-                        variant="ghost"
-                        icon="trash"
-                        aria-label={`Supprimer ${p.first_name} ${p.last_name}`}
-                        onClick={() => setDialog({ mode: 'delete', participant: p })}
-                      />
+                      {!p.session_closed && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            icon="edit"
+                            aria-label={`Modifier ${p.first_name} ${p.last_name}`}
+                            onClick={() => setDialog({ mode: 'edit', participant: p })}
+                          />
+                          <Button
+                            variant="ghost"
+                            icon="trash"
+                            aria-label={`Supprimer ${p.first_name} ${p.last_name}`}
+                            onClick={() => setDialog({ mode: 'delete', participant: p })}
+                          />
+                        </>
+                      )}
                     </>
                   )
                 }
