@@ -324,6 +324,10 @@ func UpdateSession(db *sql.DB) http.HandlerFunc {
 		if !ok {
 			return
 		}
+		if current.Status == "closed" {
+			httpx.WriteJSONError(w, http.StatusConflict, errSessionClosed)
+			return
+		}
 		if !resolveOrganization(w, r, db, &s) {
 			return
 		}

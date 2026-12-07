@@ -39,6 +39,8 @@ type participantRow struct {
 	Session   string `json:"session"`
 	Group     string `json:"group"`
 	Tested    bool   `json:"tested"`
+	// SessionClosed: the session is finished, so the participant is read-only.
+	SessionClosed bool `json:"session_closed"`
 }
 
 // ListSessions returns GET /api/sessions, newest first. Delegates only get
@@ -107,7 +109,8 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 			       COALESCE((SELECT b.code FROM age_band b
 			                 WHERE a.age >= b.age_min AND (b.age_max IS NULL OR a.age <= b.age_max) LIMIT 1), ''),
 			       s.name, COALESCE(g.name, ''),
-			       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id)
+			       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id),
+			       s.status = 'closed'
 			FROM participant p
 			JOIN test_session s ON s.id = p.session_id
 			LEFT JOIN participant_group g ON g.id = p.group_id
@@ -124,7 +127,7 @@ func ListParticipants(db *sql.DB) http.HandlerFunc {
 		res := []participantRow{}
 		for rows.Next() {
 			var p participantRow
-			if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.Group, &p.Tested); err != nil {
+			if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.Group, &p.Tested, &p.SessionClosed); err != nil {
 				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 				return
 			}
@@ -264,7 +267,13 @@ type participantDetail struct {
 	Email     string  `json:"email"`
 	GroupID   string  `json:"group_id"`
 	Tested    bool    `json:"tested"`
+	// closed: the session of the participant is finished (read-only).
+	closed bool
 }
+
+// errSessionClosed explains why a finished session or its participants
+// cannot be changed any more.
+const errSessionClosed = "Cette session est terminée : elle n'est plus modifiable"
 
 // findParticipant loads a participant the current user can see. Otherwise
 // it writes the error (404 when not found) and returns false.
@@ -277,12 +286,13 @@ func findParticipant(w http.ResponseWriter, r *http.Request, db *sql.DB, id stri
 	err := db.QueryRow(`
 		SELECT p.id, p.session_id, p.first_name, p.last_name, p.birth_date, p.sex,
 		       p.height_cm, p.weight_kg, COALESCE(p.email, ''), COALESCE(p.group_id, ''),
-		       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id)
+		       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id),
+		       s.status = 'closed'
 		FROM participant p
 		JOIN test_session s ON s.id = p.session_id
 		WHERE p.id = ? AND (? = FALSE OR s.organization_id = ?)
 	`, id, limited, orgID).Scan(&p.ID, &p.SessionID, &p.FirstName, &p.LastName, &birth, &p.Sex,
-		&p.HeightCm, &p.WeightKg, &p.Email, &p.GroupID, &p.Tested)
+		&p.HeightCm, &p.WeightKg, &p.Email, &p.GroupID, &p.Tested, &p.closed)
 	if errors.Is(err, sql.ErrNoRows) {
 		httpx.WriteJSONError(w, http.StatusNotFound, "participant not found")
 		return p, false
@@ -322,6 +332,10 @@ func UpdateParticipant(db *sql.DB) http.HandlerFunc {
 
 		current, ok := findParticipant(w, r, db, r.PathValue("id"))
 		if !ok {
+			return
+		}
+		if current.closed {
+			httpx.WriteJSONError(w, http.StatusConflict, errSessionClosed)
 			return
 		}
 		if p.SessionID != current.SessionID {
@@ -365,6 +379,10 @@ func DeleteParticipant(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, ok := findParticipant(w, r, db, r.PathValue("id"))
 		if !ok {
+			return
+		}
+		if p.closed {
+			httpx.WriteJSONError(w, http.StatusConflict, errSessionClosed)
 			return
 		}
 		if _, err := db.Exec(`DELETE FROM participant WHERE id = ?`, p.ID); err != nil {

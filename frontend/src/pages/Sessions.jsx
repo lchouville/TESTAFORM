@@ -78,12 +78,14 @@ export default function Sessions({ user, onLogout }) {
                           onClick={() => (window.location.hash = href('sessions', s.id, 'saisie'))}
                         />
                       )}
-                      <Button
-                        variant="ghost"
-                        icon="edit"
-                        aria-label={`Modifier la session ${s.name}`}
-                        onClick={() => setDialog({ mode: 'edit', session: s })}
-                      />
+                      {s.status !== 'closed' && (
+                        <Button
+                          variant="ghost"
+                          icon="edit"
+                          aria-label={`Modifier la session ${s.name}`}
+                          onClick={() => setDialog({ mode: 'edit', session: s })}
+                        />
+                      )}
                       <Button
                         variant="ghost"
                         icon="trash"
