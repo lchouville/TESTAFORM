@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { IMPORT_KINDS } from './importKinds'
 import { mapTable, parseCsv, templateCsv } from './importFile'
 
 describe('parseCsv', () => {
@@ -37,3 +38,31 @@ describe('mapTable', () => {
     expect(lines).toEqual([2, 4])
   })
 })
+
+describe('import kinds', () => {
+  it.each(Object.keys(IMPORT_KINDS))('the %s template maps back to its own columns, nothing missing nor ignored', (kind) => {
+    const { columns, example } = IMPORT_KINDS[kind]
+    const { rows, missing, ignored } = mapTable(parseCsv(templateCsv(columns, example)), columns)
+    expect(missing).toEqual([])
+    expect(ignored).toEqual([])
+    expect(Object.keys(rows[0])).toEqual(columns.map((c) => c.key))
+  })
+
+  it('reads a file exported by the server (French headers) as is', () => {
+    const { rows, missing } = mapTable(
+      [
+        ['Test', 'Sexe', "Tranche d'âge", 'Niveau', 'Seuil', 'Recommandations'],
+        ['Course navette', 'M', '11-18', 'Bien', '12,5', 'Bravo'],
+      ],
+      IMPORT_KINDS.grids.columns,
+    )
+    expect(missing).toEqual([])
+    expect(rows[0]).toEqual({ test: 'Course navette', sex: 'M', age_band: '11-18', level: 'Bien', threshold: '12,5', recommendations: 'Bravo' })
+  })
+
+  it('reports the missing required columns of the kind', () => {
+    const { missing } = mapTable([['Nom']], IMPORT_KINDS.sessions.columns)
+    expect(missing).toEqual(['Date', 'Catégorie'])
+  })
+})
+

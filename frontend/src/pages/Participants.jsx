@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { deleteParticipant, fetchParticipants } from '../api/sessions'
+import { deleteParticipant, EXPORTS_AVAILABLE, fetchParticipants, participantPdfUrl } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import AppShell from '../components/AppShell'
 import Button from '../components/Button'
+import Icon from '../components/Icon'
 import ConfirmDialog from '../components/ConfirmDialog'
+import DownloadLinks from '../components/DownloadLinks'
 import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
@@ -68,6 +70,7 @@ export default function Participants({ user, onLogout, startCreating }) {
                 <FilterSelect label="Statut" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
                 <FilterSelect label="Âge" value={ageBand} onChange={setAgeBand} options={ageBands} />
                 <FilterSelect label="Groupe" value={group} onChange={setGroup} options={groups} />
+                {canEdit && <DownloadLinks kind="participants" noun="les participants" />}
                 {canEdit && (
                   <Button variant="secondary" icon="upload" onClick={() => setDialog({ mode: 'import' })}>
                     Importer
@@ -103,6 +106,12 @@ export default function Participants({ user, onLogout, startCreating }) {
                       >
                         Lien
                       </Button>
+                      {EXPORTS_AVAILABLE && (
+                        <a className="btn btn--secondary" href={participantPdfUrl(p.id)} download aria-label={`Fiche PDF de ${p.first_name} ${p.last_name}`}>
+                          <Icon name="download" />
+                          PDF
+                        </a>
+                      )}
                           <Button
                             variant="secondary"
                             icon="edit"

@@ -1257,3 +1257,346 @@ func TestParticipantListHasSessionID(t *testing.T) {
 		t.Error("no participant found in the demo session")
 	}
 }
+
+// ------------------------------------------------------------- exports
+
+func TestExportSessionResults(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Détection U14")
+
+	csvRec := a.expect(200, "GET", "/api/sessions/"+session+"/export.csv", nil)
+	if ct := csvRec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/csv") {
+		t.Errorf("csv content type = %q", ct)
+	}
+	if cd := csvRec.Header().Get("Content-Disposition"); !strings.HasPrefix(cd, "attachment; filename=") || !strings.HasSuffix(cd, ".csv\"") {
+		t.Errorf("csv disposition = %q", cd)
+	}
+	body := csvRec.Body.String()
+	for _, want := range []string{"Nom;Prénom", "Bertrand", "Course navette"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("csv lacks %q", want)
+		}
+	}
+	for _, leak := range []string{"@", "access_token"} {
+		if strings.Contains(body, leak) {
+			t.Errorf("csv must not contain %q (e-mails, tokens)", leak)
+		}
+	}
+
+	xlsx := a.expect(200, "GET", "/api/sessions/"+session+"/export.xlsx", nil)
+	if !strings.HasPrefix(xlsx.Body.String(), "PK") || !strings.Contains(xlsx.Header().Get("Content-Type"), "spreadsheetml") {
+		t.Error("xlsx is not a spreadsheet zip")
+	}
+
+	login(t, accountant).expect(200, "GET", "/api/sessions/"+session+"/export.csv", nil)
+	login(t, delegate).expect(200, "GET", "/api/sessions/"+session+"/export.csv", nil)
+	login(t, delegate2).expect(404, "GET", "/api/sessions/"+session+"/export.csv", nil)
+	login(t, delegate2).expect(404, "GET", "/api/sessions/"+session+"/export.xlsx", nil)
+	a.expect(404, "GET", "/api/sessions/nope/export.csv", nil)
+	anonymous(t).expect(401, "GET", "/api/sessions/"+session+"/export.csv", nil)
+}
+
+func TestExportParticipantSheetPDF(t *testing.T) {
+	a := login(t, admin)
+	var pid string
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
+		if p["last_name"] == "Bertrand" {
+			pid = p["id"].(string)
+		}
+	}
+	rec := a.expect(200, "GET", "/api/participants/"+pid+"/sheet.pdf", nil)
+	if rec.Header().Get("Content-Type") != "application/pdf" || !strings.HasPrefix(rec.Body.String(), "%PDF-") {
+		t.Error("not a PDF")
+	}
+	if !strings.Contains(rec.Body.String(), "Bertrand") {
+		t.Error("PDF lacks the participant name")
+	}
+	login(t, delegate2).expect(404, "GET", "/api/participants/"+pid+"/sheet.pdf", nil)
+	login(t, accountant).expect(403, "GET", "/api/participants/"+pid+"/sheet.pdf", nil)
+
+	// The personal link works without an account; an unknown one is a generic 404.
+	pub := anonymous(t).expect(200, "GET", "/api/p/demo-participant-token/sheet.pdf", nil)
+	if !strings.HasPrefix(pub.Body.String(), "%PDF-") {
+		t.Error("public PDF is not a PDF")
+	}
+	anonymous(t).expect(404, "GET", "/api/p/unknown-token/sheet.pdf", nil)
+}
+
+// -------------------------------------------------- list exports / imports
+
+func TestExportLists(t *testing.T) {
+	a, d, d2, acc := login(t, admin), login(t, delegate), login(t, delegate2), login(t, accountant)
+	const csvType = "text/csv"
+
+	body := func(c *client, want int, path string) string {
+		rec := c.expect(want, "GET", path, nil)
+		if want == 200 && !strings.HasPrefix(rec.Header().Get("Content-Type"), csvType) && strings.HasSuffix(path, ".csv") {
+			t.Errorf("%s content type = %q", path, rec.Header().Get("Content-Type"))
+		}
+		return rec.Body.String()
+	}
+
+	// participants: staff only, scoped to the structure; no token in the file.
+	all := body(a, 200, "/api/participants/export.csv")
+	for _, want := range []string{"Nom;Prénom;Date de naissance", "Bertrand", "Garnier"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("participants csv lacks %q", want)
+		}
+	}
+	if own := body(d, 200, "/api/participants/export.csv"); !strings.Contains(own, "Bertrand") || strings.Contains(own, "Garnier") {
+		t.Error("delegate export must hold only their structure's participants")
+	}
+	body(acc, 403, "/api/participants/export.csv")
+	if strings.Contains(all, "access_token") {
+		t.Error("tokens must not be exported")
+	}
+
+	// sessions: any role that sees sessions, scoped.
+	if s := body(a, 200, "/api/sessions/export.csv"); !strings.Contains(s, "Détection U14") || !strings.Contains(s, "Course navette") {
+		t.Errorf("sessions csv = %q", s)
+	}
+	body(acc, 200, "/api/sessions/export.csv")
+	if s := body(d2, 200, "/api/sessions/export.csv"); strings.Contains(s, "Détection U14") {
+		t.Error("a session leaked into another structure's export")
+	}
+
+	// tests and grids: league admin and delegates, never the accountant.
+	if s := body(a, 200, "/api/tests/export.csv"); !strings.Contains(s, "Course navette") || !strings.Contains(s, "Endurance") {
+		t.Errorf("tests csv = %q", s[:min(len(s), 200)])
+	}
+	if s := body(d, 200, "/api/grids/export.csv"); !strings.Contains(s, "Course navette") || !strings.Contains(s, "Seuil") {
+		t.Errorf("grids csv = %q", s[:min(len(s), 200)])
+	}
+	body(acc, 403, "/api/tests/export.csv")
+	body(acc, 403, "/api/grids/export.csv")
+
+	for _, p := range []string{"participants", "sessions", "tests", "grids"} {
+		rec := a.expect(200, "GET", "/api/"+p+"/export.xlsx", nil)
+		if !strings.HasPrefix(rec.Body.String(), "PK") {
+			t.Errorf("%s xlsx is not a zip", p)
+		}
+		anonymous(t).expect(401, "GET", "/api/"+p+"/export.csv", nil)
+	}
+}
+
+type importResult struct {
+	Created, Updated, Skipped, Errors int
+	Lines                             []struct {
+		Index   int
+		Status  string
+		Message string
+	}
+}
+
+func runImport(t *testing.T, c *client, path string, rows []map[string]string, dry bool, onDup string) importResult {
+	t.Helper()
+	return decode[importResult](t, c.expect(200, "POST", path, row{"rows": rows, "dry_run": dry, "on_duplicate": onDup}))
+}
+
+func TestImportTests(t *testing.T) {
+	a := login(t, admin)
+	quality := decode[[]row](t, a.expect(200, "GET", "/api/qualities", nil))[0]["name"].(string)
+	name := "Test importé"
+	count := func() int { return len(decode[[]row](t, a.expect(200, "GET", "/api/tests", nil))) }
+	before := count()
+	good := map[string]string{"name": name, "quality": quality, "unit": "sec", "direction": "lower_is_better", "description": "Desc"}
+	rows := []map[string]string{
+		good,
+		{"name": "Sans qualité", "quality": "Inconnue", "unit": "sec", "direction": "lower_is_better"},
+		{"name": "Mauvaise unité", "quality": quality, "unit": "parsec", "direction": "lower_is_better"},
+		{"name": "Mauvais sens", "quality": quality, "unit": "sec", "direction": "sideways"},
+		{"name": "Course navette", "quality": quality, "unit": "m", "direction": "higher_is_better"},
+	}
+
+	dry := runImport(t, a, "/api/tests/import", rows, true, "skip")
+	if dry.Created != 1 || dry.Errors != 3 || dry.Skipped != 1 || count() != before {
+		t.Fatalf("dry run = %+v, tests %d -> %d (must change nothing)", dry, before, count())
+	}
+	real := runImport(t, a, "/api/tests/import", rows, false, "skip")
+	if real.Created != 1 || count() != before+1 {
+		t.Fatalf("import = %+v", real)
+	}
+	id := idByName(t, a, "/api/tests", name)
+	defer a.send("DELETE", "/api/tests/"+id, nil)
+
+	// French labels are accepted, and a second pass updates only when asked.
+	fr := []map[string]string{{"name": name, "quality": quality, "unit": "sec", "direction": "Plus petit = meilleur", "description": "Nouvelle"}}
+	if r := runImport(t, a, "/api/tests/import", fr, false, "skip"); r.Skipped != 1 {
+		t.Errorf("skip = %+v", r)
+	}
+	if r := runImport(t, a, "/api/tests/import", fr, false, "update"); r.Updated != 1 {
+		t.Errorf("update = %+v", r)
+	}
+	if got := decode[row](t, a.expect(200, "GET", "/api/tests/"+id, nil)); got["description"] != "Nouvelle" {
+		t.Errorf("description = %v", got["description"])
+	}
+
+	login(t, delegate).expect(403, "POST", "/api/tests/import", row{"rows": rows})
+	a.expect(400, "POST", "/api/tests/import", row{"rows": []map[string]string{}})
+}
+
+func TestImportGrids(t *testing.T) {
+	a := login(t, admin)
+	quality := decode[[]row](t, a.expect(200, "GET", "/api/qualities", nil))[0]["id"].(string)
+	b := row{"name": "Test barème import", "quality_id": quality, "unit": "nbre", "direction": "higher_is_better"}
+	tid := decode[map[string]string](t, a.expect(201, "POST", "/api/tests", b))["id"]
+	defer a.send("DELETE", "/api/tests/"+tid, nil)
+
+	opts := decode[row](t, a.expect(200, "GET", "/api/grid-options", nil))
+	levels := opts["levels"].([]any)
+	level := levels[0].(map[string]any)
+	band := opts["age_bands"].([]any)[0].(string)
+	g := func(over map[string]string) map[string]string {
+		m := map[string]string{"test": "Test barème import", "sex": "Masculin", "age_band": band, "level": level["label"].(string), "threshold": "12,5", "recommendations": "Bravo"}
+		for k, v := range over {
+			m[k] = v
+		}
+		return m
+	}
+	rows := []map[string]string{
+		g(nil),
+		g(map[string]string{"test": "Inconnu"}),
+		g(map[string]string{"sex": "?"}),
+		g(map[string]string{"age_band": "99-99"}),
+		g(map[string]string{"level": "Niveau fantôme"}),
+		g(map[string]string{"threshold": "beaucoup"}),
+		g(map[string]string{"sex": "F", "level": "1"}), // level by its order number
+	}
+	if dry := runImport(t, a, "/api/grids/import", rows, true, "skip"); dry.Created != 2 || dry.Errors != 5 {
+		t.Fatalf("dry run = %+v", dry)
+	}
+	if got := decode[row](t, a.expect(200, "GET", "/api/tests/"+tid, nil)); len(got["grids"].([]any)) != 0 {
+		t.Fatal("a dry run must not store anything")
+	}
+	runImport(t, a, "/api/grids/import", rows, false, "skip")
+	grids := decode[row](t, a.expect(200, "GET", "/api/tests/"+tid, nil))["grids"].([]any)
+	if len(grids) != 2 || grids[0].(map[string]any)["comparator"] != ">=" {
+		t.Fatalf("grids = %v", grids)
+	}
+
+	if r := runImport(t, a, "/api/grids/import", rows[:1], false, "skip"); r.Skipped != 1 {
+		t.Errorf("second pass = %+v", r)
+	}
+	again := []map[string]string{g(map[string]string{"threshold": "20"})}
+	if r := runImport(t, a, "/api/grids/import", again, false, "update"); r.Updated != 1 {
+		t.Errorf("update = %+v", r)
+	}
+	found := false
+	for _, x := range decode[row](t, a.expect(200, "GET", "/api/tests/"+tid, nil))["grids"].([]any) {
+		if x.(map[string]any)["sex"] == "M" && x.(map[string]any)["threshold"] == 20.0 {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("threshold was not updated")
+	}
+	login(t, delegate).expect(403, "POST", "/api/grids/import", row{"rows": rows})
+}
+
+func TestImportSessions(t *testing.T) {
+	a := login(t, admin)
+	good := map[string]string{
+		"name": "Session importée", "date": "12/03/2027", "location": "Stade", "category": "Événementiel",
+		"status": "Planifiée", "structure": "AC Rouen", "tests": "Course navette; Pompes",
+	}
+	with := func(over map[string]string) map[string]string {
+		m := map[string]string{}
+		for k, v := range good {
+			m[k] = v
+		}
+		for k, v := range over {
+			m[k] = v
+		}
+		return m
+	}
+	rows := []map[string]string{
+		good,
+		with(map[string]string{"name": "Structure inconnue", "structure": "Nulle part"}),
+		with(map[string]string{"name": "Test inconnu", "tests": "Saut sur la lune"}),
+		with(map[string]string{"name": "Mauvaise date", "date": "demain"}),
+		with(map[string]string{"name": "Mauvaise catégorie", "category": "mystère"}),
+		with(map[string]string{"name": "Sans structure", "structure": ""}),
+	}
+	if dry := runImport(t, a, "/api/sessions/import", rows, true, "skip"); dry.Created != 1 || dry.Errors != 5 {
+		t.Fatalf("dry run = %+v %v", dry, dry.Lines)
+	}
+	runImport(t, a, "/api/sessions/import", rows, false, "skip")
+	id := idByName(t, a, "/api/sessions", "Session importée")
+	defer a.send("DELETE", "/api/sessions/"+id, nil)
+	got := decode[row](t, a.expect(200, "GET", "/api/sessions/"+id, nil))
+	if got["date"] != "2027-03-12" || got["category"] != "event" || got["status"] != "draft" || len(got["test_ids"].([]any)) != 2 {
+		t.Errorf("session = %v", got)
+	}
+
+	if r := runImport(t, a, "/api/sessions/import", rows[:1], false, "skip"); r.Skipped != 1 {
+		t.Errorf("second pass = %+v", r)
+	}
+	upd := []map[string]string{with(map[string]string{"location": "Gymnase", "tests": "Pompes"})}
+	if r := runImport(t, a, "/api/sessions/import", upd, false, "update"); r.Updated != 1 {
+		t.Errorf("update = %+v", r)
+	}
+	got = decode[row](t, a.expect(200, "GET", "/api/sessions/"+id, nil))
+	if got["location"] != "Gymnase" || len(got["test_ids"].([]any)) != 1 {
+		t.Errorf("after update = %v", got)
+	}
+
+	// A finished session cannot be changed by an import either.
+	closedSession := decode[[]row](t, a.expect(200, "GET", "/api/sessions", nil))
+	for _, s := range closedSession {
+		if s["status"] == "closed" {
+			c := map[string]string{"name": s["name"].(string), "date": s["date"].(string), "category": "Groupe", "structure": s["organization"].(string), "location": "Changé"}
+			if r := runImport(t, a, "/api/sessions/import", []map[string]string{c}, false, "update"); r.Errors != 1 {
+				t.Errorf("closed session update = %+v", r)
+			}
+			break
+		}
+	}
+
+	// A delegate always imports into their own structure.
+	d := login(t, delegate)
+	own := []map[string]string{with(map[string]string{"name": "Session du délégué", "structure": ""})}
+	if r := runImport(t, d, "/api/sessions/import", own, false, "skip"); r.Created != 1 {
+		t.Fatalf("delegate import = %+v", r)
+	}
+	did := idByName(t, d, "/api/sessions", "Session du délégué")
+	defer a.send("DELETE", "/api/sessions/"+did, nil)
+	if org := decode[row](t, a.expect(200, "GET", "/api/sessions/"+did, nil))["organization_id"]; org != idByName(t, a, "/api/organizations", "AC Rouen") {
+		t.Errorf("delegate session organization = %v", org)
+	}
+	login(t, accountant).expect(403, "POST", "/api/sessions/import", row{"rows": rows})
+}
+
+func TestImportParticipantsWithoutSession(t *testing.T) {
+	a := login(t, admin)
+	rouen := idByName(t, a, "/api/organizations", "AC Rouen")
+	r := map[string]string{"last_name": "Sanssession", "first_name": "Zoé", "birth_date": "01/02/2012", "sex": "F", "height_cm": "150", "weight_kg": "40"}
+	req := func(c *client, org string, dry bool) importResult {
+		return decode[importResult](t, c.expect(200, "POST", "/api/participants/import", row{"organization_id": org, "rows": []map[string]string{r}, "dry_run": dry}))
+	}
+	a.expect(400, "POST", "/api/participants/import", row{"rows": []map[string]string{r}}) // no structure
+	if got := req(a, rouen, true); got.Created != 1 {
+		t.Fatalf("dry run = %+v", got)
+	}
+	if got := req(a, rouen, false); got.Created != 1 {
+		t.Fatalf("import = %+v", got)
+	}
+	var pid string
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
+		if p["last_name"] == "Sanssession" {
+			pid = p["id"].(string)
+			if p["session_count"] != 0.0 {
+				t.Errorf("session_count = %v, want 0", p["session_count"])
+			}
+		}
+	}
+	if pid == "" {
+		t.Fatal("participant not imported")
+	}
+	defer a.send("DELETE", "/api/participants/"+pid, nil)
+	if got := req(a, rouen, false); got.Skipped != 1 {
+		t.Errorf("second pass = %+v", got)
+	}
+	// A delegate uses their own structure, whatever organization_id says.
+	login(t, delegate).expect(200, "POST", "/api/participants/import", row{"organization_id": "other", "rows": []map[string]string{r}, "dry_run": true})
+	login(t, accountant).expect(403, "POST", "/api/participants/import", row{"rows": []map[string]string{r}})
+}

@@ -5,12 +5,14 @@ import Alert from '../components/Alert'
 import AppShell from '../components/AppShell'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
+import DownloadLinks from '../components/DownloadLinks'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ItemCard, { ItemGrid } from '../components/ItemCard'
 import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/ListToolbar'
 import Panel, { PageHead } from '../components/Panel'
 import { formatDate, matchesWords, SESSION_CATEGORY, SESSION_STATUS } from '../labels'
 import { href } from '../router'
+import DataImportDialog from './DataImportDialog'
 import SessionFormDialog from './SessionFormDialog'
 
 const STATUS_OPTIONS = Object.entries(SESSION_STATUS).map(([value, s]) => ({ value, label: s.label }))
@@ -47,6 +49,12 @@ export default function Sessions({ user, onLogout, startCreating }) {
             actions={
               <>
                 <FilterSelect label="Statut" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
+                <DownloadLinks kind="sessions" noun="les sessions" />
+                {canEdit && (
+                  <Button variant="secondary" icon="upload" onClick={() => setDialog({ mode: 'import' })}>
+                    Importer
+                  </Button>
+                )}
                 {canEdit && (
                   <Button icon="plus" onClick={() => setDialog({ mode: 'create' })}>
                     Nouvelle session
@@ -125,6 +133,7 @@ export default function Sessions({ user, onLogout, startCreating }) {
           Cette action est irréversible.
         </ConfirmDialog>
       )}
+      {dialog?.mode === 'import' && <DataImportDialog kind="sessions" onClose={() => setDialog(null)} onDone={closeAndReload} />}
     </AppShell>
   )
 }
