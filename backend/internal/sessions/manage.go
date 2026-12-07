@@ -338,6 +338,19 @@ func UpdateSession(db *sql.DB) http.HandlerFunc {
 			return
 		}
 		defer tx.Rollback()
+		if s.OrganizationID != current.OrganizationID {
+			// Groups and people belong to a structure: those of the old one leave with it.
+			if current.HasResults {
+				httpx.WriteJSONError(w, http.StatusConflict, "Cette session a déjà des résultats enregistrés : sa structure ne peut pas changer")
+				return
+			}
+			for _, table := range []string{"session_group", "session_participant"} {
+				if _, err := tx.Exec(`DELETE FROM `+table+` WHERE session_id = ?`, current.ID); err != nil {
+					httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+					return
+				}
+			}
+		}
 		_, err = tx.Exec(`
 			UPDATE test_session
 			SET name = ?, session_date = ?, location = NULLIF(?, ''), category = ?, staff = NULLIF(?, ''),

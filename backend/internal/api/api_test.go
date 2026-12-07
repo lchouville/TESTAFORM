@@ -740,6 +740,46 @@ joined:
 	login(t, accountant).expect(403, "PUT", "/api/sessions/"+s1+"/groups", row{"group_ids": []string{}})
 }
 
+// Moving a session to another structure drops the groups and participants
+// of the old one: they do not belong to the new structure.
+func TestChangingSessionStructureDropsOldGroupsAndParticipants(t *testing.T) {
+	a := login(t, admin)
+	rouen := idByName(t, a, "/api/organizations", "AC Rouen")
+	college := idByName(t, a, "/api/organizations", "Collège Jean Moulin")
+	b := sessionBody("Changement de structure")
+	b["organization_id"], b["category"] = rouen, "group"
+	sid := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions", b))["id"]
+	defer a.send("DELETE", "/api/sessions/"+sid, nil)
+
+	gid := newGroup(t, a, rouen, "Groupe ancienne structure")
+	defer a.send("DELETE", "/api/groups/"+gid, nil)
+	pb := participantBody("")
+	pb["organization_id"], pb["group_id"] = rouen, gid
+	pid := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", pb))["id"]
+	defer a.send("DELETE", "/api/participants/"+pid, nil)
+	a.expect(204, "PUT", "/api/sessions/"+sid+"/groups", row{"group_ids": []string{gid}})
+	if n := len(decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+sid+"/participants", nil))); n != 1 {
+		t.Fatalf("participants before = %d, want 1", n)
+	}
+
+	// Same structure: nothing is dropped.
+	a.expect(200, "PUT", "/api/sessions/"+sid, b)
+	if n := len(decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+sid+"/groups", nil))); n != 1 {
+		t.Fatalf("groups after a save in the same structure = %d, want 1", n)
+	}
+
+	b["organization_id"] = college
+	a.expect(200, "PUT", "/api/sessions/"+sid, b)
+	if n := len(decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+sid+"/groups", nil))); n != 0 {
+		t.Errorf("groups after the change = %d, want 0", n)
+	}
+	if n := len(decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+sid+"/participants", nil))); n != 0 {
+		t.Errorf("participants after the change = %d, want 0", n)
+	}
+	// The person is still in their structure.
+	a.expect(200, "GET", "/api/participants/"+pid, nil)
+}
+
 // A person is added to and removed from a session on their own.
 func TestAddAndRemoveSessionParticipant(t *testing.T) {
 	a := login(t, admin)
