@@ -35,6 +35,8 @@ type importRequest struct {
 	Rows        []importRow `json:"rows"`
 	DryRun      bool        `json:"dry_run"`
 	OnDuplicate string      `json:"on_duplicate"` // "skip" (default) or "update"
+	// OrganizationID: the structure, for an import without a session (admin only).
+	OrganizationID string `json:"organization_id"`
 }
 
 type importLine struct {
@@ -143,30 +145,34 @@ func (r *importRow) toParticipant(sessionID string) (newParticipant, sql.NullBoo
 	return p, licensed, ""
 }
 
+// validImport writes a 400 and returns false for an unusable request.
+func validImport(w http.ResponseWriter, req importRequest) bool {
+	switch {
+	case len(req.Rows) == 0:
+		httpx.WriteJSONError(w, http.StatusBadRequest, "Le fichier ne contient aucune ligne")
+	case len(req.Rows) > maxImportRows:
+		httpx.WriteJSONError(w, http.StatusBadRequest, "Trop de lignes (2000 maximum par import)")
+	case req.OnDuplicate != "" && req.OnDuplicate != "skip" && req.OnDuplicate != "update":
+		httpx.WriteJSONError(w, http.StatusBadRequest, "Choix de doublon invalide")
+	default:
+		return true
+	}
+	return false
+}
+
 // ImportParticipants handles POST /api/sessions/{id}/participants/import.
 // The file is parsed by the browser; each row is validated, matched to an
-// existing participant (same name and birth date in the session, which also
-// catches duplicates inside the file) and its group is found or created.
-// With dry_run the work is done in a transaction that is rolled back, so the
-// preview is exactly what the real import would do. Wrap it with RequireRole.
+// existing person of the session's structure (same name and birth date, which
+// also catches duplicates inside the file), its group is found or created, and
+// the person joins the session. With dry_run the work is done in a transaction
+// that is rolled back, so the preview is exactly what the real import would
+// do. Wrap it with RequireRole.
 func ImportParticipants(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req importRequest
-		if !httpx.DecodeJSON(w, r, &req) {
+		if !httpx.DecodeJSON(w, r, &req) || !validImport(w, req) {
 			return
 		}
-		switch {
-		case len(req.Rows) == 0:
-			httpx.WriteJSONError(w, http.StatusBadRequest, "Le fichier ne contient aucune ligne")
-			return
-		case len(req.Rows) > maxImportRows:
-			httpx.WriteJSONError(w, http.StatusBadRequest, "Trop de lignes (2000 maximum par import)")
-			return
-		case req.OnDuplicate != "" && req.OnDuplicate != "skip" && req.OnDuplicate != "update":
-			httpx.WriteJSONError(w, http.StatusBadRequest, "Choix de doublon invalide")
-			return
-		}
-
 		s, ok := findSession(w, r, db, r.PathValue("id"))
 		if !ok {
 			return
@@ -175,44 +181,73 @@ func ImportParticipants(db *sql.DB) http.HandlerFunc {
 			httpx.WriteJSONError(w, http.StatusBadRequest, "Cette session est terminée")
 			return
 		}
+		runParticipantImport(w, db, req, s.ID, s.OrganizationID)
+	}
+}
 
-		tx, err := db.Begin()
+// ImportStructureParticipants handles POST /api/participants/import: the same
+// import without a session, into a structure (a delegate's own, else the one in
+// organization_id). Wrap it with RequireRole.
+func ImportStructureParticipants(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req importRequest
+		if !httpx.DecodeJSON(w, r, &req) || !validImport(w, req) {
+			return
+		}
+		org := req.OrganizationID
+		if limited, own := auth.CurrentUser(r).Scope(); limited {
+			org = own
+		}
+		var exists bool
+		if err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM organization WHERE id = ?)`, org).Scan(&exists); err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		if !exists {
+			httpx.WriteJSONError(w, http.StatusBadRequest, "Choisissez une structure")
+			return
+		}
+		runParticipantImport(w, db, req, "", org)
+	}
+}
+
+func runParticipantImport(w http.ResponseWriter, db *sql.DB, req importRequest, sessionID, orgID string) {
+	tx, err := db.Begin()
+	if err != nil {
+		httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	defer tx.Rollback()
+
+	report := importReport{DryRun: req.DryRun, Lines: make([]importLine, 0, len(req.Rows))}
+	groups := map[string]string{} // lowercase name -> id
+	for i := range req.Rows {
+		line, err := importOne(tx, sessionID, orgID, &req.Rows[i], req.OnDuplicate == "update", groups)
 		if err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		defer tx.Rollback()
-
-		report := importReport{DryRun: req.DryRun, Lines: make([]importLine, 0, len(req.Rows))}
-		groups := map[string]string{} // lowercase name -> id
-		for i := range req.Rows {
-			line, err := importOne(tx, s.ID, s.OrganizationID, &req.Rows[i], req.OnDuplicate == "update", groups)
-			if err != nil {
-				httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
-				return
-			}
-			line.Index = i
-			switch line.Status {
-			case "new":
-				report.Created++
-			case "updated":
-				report.Updated++
-			case "duplicate":
-				report.Skipped++
-			default:
-				report.Errors++
-			}
-			report.Lines = append(report.Lines, line)
+		line.Index = i
+		switch line.Status {
+		case "new":
+			report.Created++
+		case "updated":
+			report.Updated++
+		case "duplicate":
+			report.Skipped++
+		default:
+			report.Errors++
 		}
+		report.Lines = append(report.Lines, line)
+	}
 
-		if req.DryRun {
-			tx.Rollback()
-		} else if err := tx.Commit(); err != nil {
+	if !req.DryRun {
+		if err := tx.Commit(); err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
-		httpx.WriteJSON(w, http.StatusOK, report)
 	}
+	httpx.WriteJSON(w, http.StatusOK, report)
 }
 
 // importOne validates and stores one row. A person already in the structure
@@ -241,15 +276,23 @@ func importOne(tx *sql.Tx, sessionID, orgID string, row *importRow, update bool,
 	}
 
 	if existing != "" {
-		var inSession bool
-		if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM session_participant WHERE session_id = ? AND participant_id = ?)`, sessionID, existing).Scan(&inSession); err != nil {
-			return importLine{}, err
+		inSession := false
+		if sessionID != "" {
+			if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM session_participant WHERE session_id = ? AND participant_id = ?)`, sessionID, existing).Scan(&inSession); err != nil {
+				return importLine{}, err
+			}
 		}
-		if inSession && !update {
-			return importLine{Status: "duplicate", Message: "Déjà dans la session"}, nil
+		if !update && (sessionID == "" || inSession) {
+			msg := "Déjà dans la session"
+			if sessionID == "" {
+				msg = "Déjà dans la structure"
+			}
+			return importLine{Status: "duplicate", Message: msg}, nil
 		}
-		if _, err := tx.Exec(`INSERT IGNORE INTO session_participant (session_id, participant_id) VALUES (?, ?)`, sessionID, existing); err != nil {
-			return importLine{}, err
+		if sessionID != "" {
+			if _, err := tx.Exec(`INSERT IGNORE INTO session_participant (session_id, participant_id) VALUES (?, ?)`, sessionID, existing); err != nil {
+				return importLine{}, err
+			}
 		}
 		if !update {
 			return importLine{Status: "updated", Message: "Personne existante ajoutée à la session"}, nil
@@ -279,7 +322,7 @@ func importOne(tx *sql.Tx, sessionID, orgID string, row *importRow, update bool,
 		        ?, 'excel_import', ?, NULLIF(?, ''))
 	`, id, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg,
 		row.Structure, row.Group, licensed, row.Sport, hash, orgID, groupID)
-	if err == nil {
+	if err == nil && sessionID != "" {
 		_, err = tx.Exec(`INSERT INTO session_participant (session_id, participant_id) VALUES (?, ?)`, sessionID, id)
 	}
 	return importLine{Status: "new"}, err

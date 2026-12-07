@@ -119,11 +119,18 @@ export function deleteGroup(id) {
  * POST /api/sessions/{id}/participants/import : importe les lignes d'un fichier.
  * dryRun = true renvoie l'aperçu sans rien enregistrer ; onDuplicate : 'skip' | 'update'.
  */
-export function importParticipants(sessionId, rows, { dryRun, onDuplicate }) {
-  return apiFetch(`/api/sessions/${encodeURIComponent(sessionId)}/participants/import`, {
+export function importParticipants(sessionId, rows, { dryRun, onDuplicate, organizationId }) {
+  // Sans session : la personne est ajoutée à sa structure seulement.
+  const path = sessionId ? `/api/sessions/${encodeURIComponent(sessionId)}/participants/import` : '/api/participants/import'
+  return apiFetch(path, {
     method: 'POST',
-    body: { rows, dry_run: dryRun, on_duplicate: onDuplicate },
+    body: { rows, dry_run: dryRun, on_duplicate: onDuplicate, organization_id: organizationId },
   })
+}
+
+/** Import de sessions, tests ou barèmes (voir importKinds.js) : même aperçu / confirmation que les participants. */
+export function importRows(path, rows, { dryRun, onDuplicate }) {
+  return apiFetch(path, { method: 'POST', body: { rows, dry_run: dryRun, on_duplicate: onDuplicate } })
 }
 
 /** GET /api/groups/{id}/members : participants de la structure du groupe, avec leur appartenance. */
@@ -161,3 +168,11 @@ export function sendQueuedResult({ sessionId, participantId, testId, performance
 export function fetchParticipantSheet(token) {
   return apiFetch(`/api/p/${encodeURIComponent(token)}/sheet`)
 }
+
+// Exports : fichiers servis par l'API (liens de téléchargement, même origine).
+// Indisponibles dans la démo (pas de backend).
+export const EXPORTS_AVAILABLE = !import.meta.env.VITE_DEMO
+export const listExportUrl = (kind, ext) => `/api/${kind}/export.${ext}` // participants | sessions | tests | grids
+export const sessionExportUrl = (sessionId, ext) => `/api/sessions/${encodeURIComponent(sessionId)}/export.${ext}`
+export const participantPdfUrl = (participantId) => `/api/participants/${encodeURIComponent(participantId)}/sheet.pdf`
+export const publicPdfUrl = (token) => `/api/p/${encodeURIComponent(token)}/sheet.pdf`

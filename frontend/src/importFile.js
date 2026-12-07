@@ -25,11 +25,11 @@ const normalize = (s) =>
     .replace(/\(.*?\)/g, '')
     .replace(/[^a-z0-9]/g, '')
 
+const PARTICIPANT_EXAMPLE = ['Dupont', 'Léa', '12/03/2012', 'F', '152', '41,5', 'lea.dupont@example.com', 'AC Rouen', '6e B', 'oui', 'Athlétisme']
+
 /** Modèle à télécharger : CSV avec séparateur « ; » et BOM (Excel français). */
-export function templateCsv() {
-  const header = IMPORT_COLUMNS.map((c) => c.label).join(';')
-  const example = ['Dupont', 'Léa', '12/03/2012', 'F', '152', '41,5', 'lea.dupont@example.com', 'AC Rouen', '6e B', 'oui', 'Athlétisme'].join(';')
-  return `﻿${header}\r\n${example}\r\n`
+export function templateCsv(columns = IMPORT_COLUMNS, example = PARTICIPANT_EXAMPLE) {
+  return `\uFEFF${columns.map((c) => c.label).join(';')}\r\n${example.join(';')}\r\n`
 }
 
 /** Analyse un texte CSV (séparateur « ; », « , » ou tabulation détecté, guillemets gérés). */
@@ -93,23 +93,23 @@ export async function readTable(file) {
  * de ligne dans le fichier de chaque entrée, `missing` les colonnes obligatoires
  * absentes, `ignored` les colonnes non reconnues.
  */
-export function mapTable(table) {
+export function mapTable(table, columns = IMPORT_COLUMNS) {
   const [header = [], ...body] = table
   const index = {}
   const ignored = []
   header.forEach((h, i) => {
     const norm = normalize(h)
-    const col = IMPORT_COLUMNS.find((c) => c.aliases.includes(norm))
+    const col = columns.find((c) => c.aliases.includes(norm))
     if (col && !(col.key in index)) index[col.key] = i
     else if (String(h).trim()) ignored.push(String(h).trim())
   })
-  const missing = IMPORT_COLUMNS.filter((c) => c.required && !(c.key in index)).map((c) => c.label)
+  const missing = columns.filter((c) => c.required && !(c.key in index)).map((c) => c.label)
 
   const rows = []
   const lines = []
   body.forEach((cells, i) => {
     if (cells.every((c) => !c)) return // ligne vide
-    rows.push(Object.fromEntries(IMPORT_COLUMNS.map((c) => [c.key, cells[index[c.key]] ?? ''])))
+    rows.push(Object.fromEntries(columns.map((c) => [c.key, cells[index[c.key]] ?? ''])))
     lines.push(i + 2)
   })
   return { rows, lines, missing, ignored }

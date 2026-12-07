@@ -1,7 +1,8 @@
-import { fetchParticipantByToken } from '../api/sessions'
+import { EXPORTS_AVAILABLE, fetchParticipantByToken, publicPdfUrl } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import AppHeader from '../components/AppHeader'
+import Icon from '../components/Icon'
 import ParticipantHistory from './ParticipantHistory'
 import ParticipantSheet from './ParticipantSheet'
 import './Public.css'
@@ -19,6 +20,14 @@ export default function ParticipantAccess({ token }) {
           <>
             <h1 className="public-hello">Bonjour {data.first_name}</h1>
             <p className="public-sub">Ta fiche de résultats — {data.session}</p>
+            {EXPORTS_AVAILABLE && (
+              <p>
+                <a className="btn btn--secondary" href={publicPdfUrl(token)} download>
+                  <Icon name="download" />
+                  Télécharger ma fiche (PDF)
+                </a>
+              </p>
+            )}
             <ParticipantSheet token={token} />
             <ParticipantHistory token={token} />
           </>
