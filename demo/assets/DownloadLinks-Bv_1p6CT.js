@@ -1,0 +1,1 @@
+import{t as e}from"./index-BuPxHywx.js";import"./AppHeader-BHTpp5_D.js";e();function t({kind:e,noun:t,label:n=``}){return null}export{t};

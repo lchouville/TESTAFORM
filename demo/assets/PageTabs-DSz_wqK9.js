@@ -1,1 +1,0 @@
-import{t as e}from"./index-D_RdwezI.js";var t=e();function n({tabs:e,current:n}){return(0,t.jsx)(`nav`,{className:`page-tabs`,"aria-label":`Sections de la page`,children:e.map(e=>(0,t.jsx)(`a`,{href:e.href,className:e.id===n?`is-active`:void 0,"aria-current":e.id===n?`page`:void 0,children:e.label},e.id))})}export{n as t};
