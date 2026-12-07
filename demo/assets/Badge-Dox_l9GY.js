@@ -1,0 +1,1 @@
+import{t as e}from"./index-C-ByLBVM.js";var t=e();function n({tone:e=`grey`,children:n}){return(0,t.jsx)(`span`,{className:`badge badge--${e}`,children:n})}export{n as t};

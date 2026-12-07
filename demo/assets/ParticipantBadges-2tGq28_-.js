@@ -1,1 +1,0 @@
-import{t as e}from"./index-DxxQfxZA.js";import{t}from"./Badge-D6TfQ_aM.js";import{t as n}from"./labels-B5kLirPy.js";var r=e();function i({tested:e}){let i=n[e?`tested`:`pending`];return(0,r.jsx)(t,{tone:i.tone,children:i.label})}function a({participant:e}){return(0,r.jsx)(t,{children:e.age_label||`${e.age} ans`})}export{i as n,a as t};

@@ -1,1 +1,0 @@
-import{t as e}from"./index-DxxQfxZA.js";var t=e();function n({tone:e=`error`,children:n}){return(0,t.jsx)(`div`,{className:`alert alert--${e}`,role:e===`error`?`alert`:`status`,children:n})}export{n as t};
