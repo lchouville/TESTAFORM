@@ -107,6 +107,8 @@ case "$action" in
         echo "    sophie.martin@acrouen.example       Délégué (AC Rouen)"
         echo "    julien.roux@college-moulin.example  Délégué (Collège Jean Moulin)"
         echo "    claire.petit@ligue.example          Lecteur comptable"
+        echo "  Page participant (démo, sans compte) :"
+        echo "    http://localhost:${FRONT_PORT:-8080}/#/p/demo-participant-token"
         exit 0
       fi
       if docker compose logs --since "$started" backend 2>/dev/null | grep -q "Access denied"; then
