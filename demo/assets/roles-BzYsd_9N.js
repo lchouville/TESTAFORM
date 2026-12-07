@@ -1,0 +1,1 @@
+var e={league_admin:{label:`Administrateur`,tone:`grey`},delegate_user:{label:`Délégué`,tone:`red`},accountant_reader:{label:`Lecteur comptable`,tone:`blue`},participant:{label:`Participant`,tone:`gold`}};function t(t){return e[t]?.label??t}export{t as n,e as t};
