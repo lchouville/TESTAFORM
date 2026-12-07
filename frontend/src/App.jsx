@@ -15,6 +15,7 @@ const TestDetail = lazy(() => import('./pages/TestDetail'))
 const Settings = lazy(() => import('./pages/Settings'))
 const About = lazy(() => import('./pages/About'))
 const Contact = lazy(() => import('./pages/Contact'))
+const Progress = lazy(() => import('./pages/Progress'))
 
 // Pages réservées à certains rôles (le backend refuse de toute façon les
 // données ; ici on évite d'afficher une page vide).
@@ -63,6 +64,7 @@ export default function App() {
   }
 
   if (user === undefined) return null
+  if (!user && path[0] === 'progression') return <Suspense fallback={null}><Progress /></Suspense>
 
   return (
     <Suspense fallback={null}>

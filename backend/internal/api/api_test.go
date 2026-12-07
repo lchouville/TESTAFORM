@@ -955,3 +955,10 @@ func TestResultEntryRefusals(t *testing.T) {
 	anonymous(t).expect(401, "GET", "/api/sessions/"+session+"/entry", nil)
 	login(t, accountant).expect(403, "GET", "/api/sessions/"+session+"/entry", nil)
 }
+
+func TestPublicProgressNeedsNoSession(t *testing.T) {
+	res := decode[row](t, anonymous(t).expect(200, "GET", "/api/progress", nil))
+	if _, ok := res["tested_participants"]; !ok || len(res) != 3 {
+		t.Fatalf("unexpected payload: %v", res)
+	}
+}

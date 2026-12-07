@@ -4,3 +4,8 @@ import { apiFetch } from './client'
 export function fetchDashboard() {
   return apiFetch('/api/dashboard')
 }
+
+/** GET /api/progress : totaux publics, sans connexion. */
+export function fetchProgress() {
+  return apiFetch('/api/progress')
+}
