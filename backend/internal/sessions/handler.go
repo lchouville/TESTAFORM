@@ -29,13 +29,14 @@ type sessionRow struct {
 }
 
 type participantRow struct {
-	ID        string `json:"id"`
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
-	Sex       string `json:"sex"`
-	Age       int    `json:"age"`
-	AgeLabel  string `json:"age_label"`
-	AgeBand   string `json:"age_band"`
+	ID             string `json:"id"`
+	FirstName      string `json:"first_name"`
+	LastName       string `json:"last_name"`
+	OrganizationID string `json:"organization_id"`
+	Sex            string `json:"sex"`
+	Age            int    `json:"age"`
+	AgeLabel       string `json:"age_label"`
+	AgeBand        string `json:"age_band"`
 	// Session is the most recent session of the participant ("" when none),
 	// SessionCount how many sessions they take part in.
 	Session      string `json:"session"`
@@ -112,7 +113,7 @@ func queryParticipants(db *sql.DB, limited bool, orgID, sessionID string) ([]par
 	}
 	args = append(args, limited, orgID)
 	rows, err := db.Query(`
-		SELECT p.id, p.first_name, p.last_name, p.sex, a.age,
+		SELECT p.id, p.first_name, p.last_name, p.organization_id, p.sex, a.age,
 		       COALESCE((SELECT l.label FROM age_display_label l
 		                 WHERE a.age BETWEEN l.age_min AND l.age_max LIMIT 1), ''),
 		       COALESCE((SELECT b.code FROM age_band b
@@ -135,7 +136,7 @@ func queryParticipants(db *sql.DB, limited bool, orgID, sessionID string) ([]par
 	res := []participantRow{}
 	for rows.Next() {
 		var p participantRow
-		if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.SessionID,
+		if err := rows.Scan(&p.ID, &p.FirstName, &p.LastName, &p.OrganizationID, &p.Sex, &p.Age, &p.AgeLabel, &p.AgeBand, &p.Session, &p.SessionID,
 			&p.SessionCount, &p.Group, &p.GroupID, &p.Tested); err != nil {
 			return nil, err
 		}
