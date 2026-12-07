@@ -17,6 +17,8 @@ export class ApiError extends Error {
  * (middleware RequireJSON) refuse le reste, c'est sa défense CSRF.
  */
 export async function apiFetch(path, { method = 'GET', body } = {}) {
+  // Build démo (GitHub Pages) : faux backend en lecture seule, retiré des autres builds.
+  if (import.meta.env.VITE_DEMO) return (await import('../demo/demoApi')).demoFetch(path, { method, body })
   const response = await fetch(`${API_URL}${path}`, {
     method,
     credentials: 'same-origin',
