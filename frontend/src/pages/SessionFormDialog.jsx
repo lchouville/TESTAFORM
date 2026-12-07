@@ -42,7 +42,7 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
     try {
       const saved = editing ? await updateSession(sessionId, body) : await createSession(body)
       // Les groupes ne concernent que les sessions de groupe ; sans changement, on ne touche à rien.
-      if ((category ?? session?.category) === 'group' && pickedGroups) await setSessionGroups(sessionId ?? saved.id, [...pickedGroups])
+      if ((category ?? session?.category) === 'group' && pickedGroups) await setSessionGroups(sessionId ?? saved.id, [...chosenGroups])
       onSaved()
     } catch (err) {
       setError(err.message)
@@ -66,15 +66,18 @@ export default function SessionFormDialog({ user, sessionId, onClose, onSaved })
     setPicked(next)
   }
   const currentCategory = category ?? session?.category
-  const chosenGroups = pickedGroups ?? new Set((assigned ?? []).map((g) => g.id))
+  const org = chooseOrg ? orgId || session?.organization_id : null
+  // Seuls les groupes de la structure de la session sont proposables.
+  const groupOptions = (allGroups ?? []).filter((g) => !org || g.organization_id === org)
+  // Changer de structure désélectionne les groupes de l'ancienne.
+  const chosenGroups = new Set(
+    (pickedGroups ? [...pickedGroups] : (assigned ?? []).map((g) => g.id)).filter((id) => groupOptions.some((g) => g.id === id)),
+  )
   function toggleGroup(id) {
     const next = new Set(chosenGroups)
     if (!next.delete(id)) next.add(id)
     setPickedGroups(next)
   }
-  // Seuls les groupes de la structure de la session sont proposables.
-  const org = chooseOrg ? orgId || session?.organization_id : null
-  const groupOptions = (allGroups ?? []).filter((g) => !org || g.organization_id === org)
   // Catalogue groupé par qualité physique (déjà trié côté API).
   const byQuality = (catalog ?? []).reduce((acc, t) => {
     ;(acc[t.quality] ??= []).push(t)
