@@ -42,6 +42,11 @@ function Page({ path, ...props }) {
   return id ? <TestDetail {...props} id={id} tab={tab} /> : <Tests {...props} />
 }
 
+const PAGE_TITLES = {
+  sessions: 'Sessions', groups: 'Groupes', participants: 'Participants', tests: 'Tests & barèmes',
+  settings: 'Paramètres', about: 'À propos', contact: 'Contact', progression: 'Progression', p: 'Fiche de résultats',
+}
+
 export default function App() {
   // undefined = session en cours de vérification, null = non connecté
   const [user, setUser] = useState(undefined)
@@ -63,6 +68,11 @@ export default function App() {
       window.location.hash = ''
     }
   }
+
+  useEffect(() => {
+    const name = PAGE_TITLES[path[0]]
+    document.title = name ? `${name} — TESTAFORM` : 'TESTAFORM — BVAN'
+  }, [path])
 
   if (user === undefined) return null
   if (!user && path[0] === 'progression') return <Suspense fallback={null}><Progress /></Suspense>

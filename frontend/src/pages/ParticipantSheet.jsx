@@ -2,9 +2,9 @@ import { fetchParticipantSheet } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import Badge from '../components/Badge'
-import Panel, { PageHead } from '../components/Panel'
-import StatCard, { StatGrid } from '../components/StatCard'
+import Panel from '../components/Panel'
 import { unitLabel } from '../labels'
+import './Public.css'
 
 // Pastille de niveau : la couleur vient du barème (level.color).
 function Level({ level }) {
@@ -25,33 +25,41 @@ export default function ParticipantSheet({ token }) {
 
   if (error) return <Alert>Fiche introuvable.</Alert>
   if (!data) return null
-  const { participant, stars, qualities } = data
+  const { stars, qualities } = data
 
   return (
     <>
-      <PageHead
-        title={`${participant.first_name} ${participant.last_name}`}
-        subtitle={`Fiche de résultats — ${participant.session}`}
-      />
       {stars != null && (
-        <StatGrid>
-          <StatCard
-            label="Évaluation globale"
-            value={<span role="img" aria-label={`${stars} étoiles sur 5`}>{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</span>}
-            icon="check"
-            tone="gold"
-          />
-        </StatGrid>
+        <Panel title="Évaluation globale">
+          <div className="sheet-empty">
+            <div className="stars" role="img" aria-label={`${stars} étoiles sur 5`}>
+              {'★'.repeat(stars)}
+              <span className="stars__off">{'★'.repeat(5 - stars)}</span>
+            </div>
+          </div>
+        </Panel>
       )}
-      {qualities.length === 0 && <Panel>Aucun test passé pour le moment.</Panel>}
+      {qualities.length === 0 && (
+        <Panel>
+          <p className="sheet-empty">Aucun test passé pour le moment.</p>
+        </Panel>
+      )}
       {qualities.map((q) => (
         <Panel key={q.name} title={q.name} actions={<Level level={q.level} />}>
-          {q.tests.map((t) => (
-            <div key={t.name} style={{ padding: '8px 0' }}>
-              <strong>{t.name}</strong> : {t.performance} {unitLabel(t.unit)} <Level level={t.level} />
-              {t.recommendation && <p>{t.recommendation}</p>}
-            </div>
-          ))}
+          <ul className="sheet-tests">
+            {q.tests.map((t) => (
+              <li key={t.name}>
+                <div className="sheet-tests__name">{t.name}</div>
+                <div className="sheet-tests__row">
+                  <span className="sheet-tests__value">
+                    {t.performance} {unitLabel(t.unit)}
+                  </span>
+                  <Level level={t.level} />
+                </div>
+                {t.recommendation && <p className="sheet-tests__reco">{t.recommendation}</p>}
+              </li>
+            ))}
+          </ul>
         </Panel>
       ))}
     </>

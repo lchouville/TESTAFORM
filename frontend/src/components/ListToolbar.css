@@ -5,6 +5,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -52,6 +53,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   padding: 7px 8px;
   border-radius: 6px;
   font-size: .8125rem;
@@ -59,7 +61,7 @@
   cursor: pointer;
 }
 .filter-select__option:hover{ background: var(--surface-muted); }
-.filter-select__option input{ accent-color: var(--red); }
+.filter-select__option input{ accent-color: var(--red); width: 20px; height: 20px; }
 .filter-select__reset{
   margin-top: 4px;
   padding: 7px 8px;

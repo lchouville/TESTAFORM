@@ -15,6 +15,7 @@
 /* Green IT : fond opaque au lieu du backdrop-filter des maquettes */
 .item-card{
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -29,7 +30,7 @@
 .item-card--link:focus-visible{ border-color: var(--blue); }
 .item-card--link:hover .item-card__go{ border-color: var(--red); color: var(--red); }
 
-.item-card__main{ min-width: 0; }
+.item-card__main{ flex: 1 1 12rem; min-width: 0; }
 .item-card__title{
   display: flex;
   align-items: center;
@@ -39,7 +40,7 @@
   font-size: .844rem;
 }
 .item-card__sub{ font-size: .719rem; color: var(--text-dim); margin-top: 3px; }
-.item-card__meta{ display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.item-card__meta{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 .item-card__go{
   width: 28px; height: 28px;
@@ -51,5 +52,6 @@
 }
 .item-card__go svg{ width: 14px; height: 14px; }
 
-.item-card__meta .btn--ghost{ width: 32px; height: 32px; }
+.item-card__meta .btn--ghost{ width: 44px; height: 44px; }
+@media (min-width: 861px){ .item-card__meta .btn--ghost{ width: 32px; height: 32px; } }
 .item-card__meta .btn--ghost svg{ width: 16px; height: 16px; }

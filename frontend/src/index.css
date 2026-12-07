@@ -40,7 +40,7 @@
   --blue-text: #0c5fb3;
   --gold-text: #8a6100;
   --navy-text: var(--navy);
-  --red-text: var(--red);
+  --red-text: #b3151c;
   --grey-badge: #ececea;
   --alert-error-bg: #fde2e1;
   --alert-error-text: #b3261e;
@@ -132,3 +132,11 @@ button, input, select, textarea{ font: inherit; }
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{ transition: none !important; animation: none !important; }
 }
+
+/* Lien d'évitement : visible uniquement au focus clavier */
+.skip-link{
+  position: absolute; left: 8px; top: -100px; z-index: 100;
+  padding: 10px 14px; border-radius: 8px;
+  background: var(--surface); color: var(--text); font-weight: 600;
+}
+.skip-link:focus{ top: 8px; }
