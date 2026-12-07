@@ -305,3 +305,15 @@ FROM (VALUES
 ) AS v(session, grp)
 JOIN test_session s ON s.name = v.session
 JOIN participant_group g ON g.name = v.grp;
+
+-- ============================================================
+-- TESTS CHOSEN FOR EACH SESSION (entry sheet columns)
+-- ============================================================
+INSERT IGNORE INTO session_entry_test (session_id, test_id)
+SELECT DISTINCT session_id, test_id FROM result;
+
+INSERT IGNORE INTO session_entry_test (session_id, test_id)
+SELECT s.id, t.id
+FROM test_session s
+JOIN physical_test t ON t.name IN ('Course navette', 'Pompes')
+WHERE s.name IN ('Bilan de rentrée', 'Bilan de mi-saison — hiver', 'Suivi mi-saison');

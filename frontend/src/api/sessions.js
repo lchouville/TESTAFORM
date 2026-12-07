@@ -152,6 +152,11 @@ export function saveResult(sessionId, participantId, testId, performance) {
   })
 }
 
+/** Envoi d'une entrée du tampon local (voir outbox.js). */
+export function sendQueuedResult({ sessionId, participantId, testId, performance }) {
+  return saveResult(sessionId, participantId, testId, performance)
+}
+
 /** GET /api/p/{token}/sheet : fiche de résultats d'un participant, sans connexion. */
 export function fetchParticipantSheet(token) {
   return apiFetch(`/api/p/${encodeURIComponent(token)}/sheet`)
