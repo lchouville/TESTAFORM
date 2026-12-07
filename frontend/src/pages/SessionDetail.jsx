@@ -47,7 +47,7 @@ export default function SessionDetail({ user, onLogout, id, tab = 'participants'
 
   const tabs = [
     { id: 'participants', label: 'Participants', href: href('sessions', id) },
-    { id: 'groupes', label: 'Groupes', href: href('sessions', id, 'groupes') },
+    ...(session?.category === 'group' ? [{ id: 'groupes', label: 'Groupes', href: href('sessions', id, 'groupes') }] : []),
     { id: 'tests', label: 'Tests', href: href('sessions', id, 'tests') },
   ]
 
