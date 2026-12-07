@@ -1,8 +1,10 @@
 .btn{
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-height: 44px;
   padding: 9px 15px;
   border-radius: 9px;
   font-weight: 600;
@@ -66,3 +68,5 @@
 .btn--ghost:hover{ background: var(--border); color: var(--text); }
 
 @media (min-width: 861px){ .btn--icon{ width: 36px; height: 36px; } }
+
+@media (min-width: 861px){ .btn{ min-height: 36px; } }

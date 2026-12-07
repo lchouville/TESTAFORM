@@ -76,8 +76,7 @@ export default function AppShell({ user, current = 'dashboard', onLogout, childr
           <div className="sidebar__accent" />
           <div className="sidebar__label">Menu</div>
           <nav className="sidebar__menu" aria-label="Menu principal">
-            {menu.map((item) =>
-              AVAILABLE.has(item.id) ? (
+            {menu.filter((item) => AVAILABLE.has(item.id)).map((item) => (
                 <a
                   key={item.id}
                   href={item.id === 'dashboard' ? '#/' : href(item.id)}
@@ -88,13 +87,7 @@ export default function AppShell({ user, current = 'dashboard', onLogout, childr
                   <Icon name={item.icon} />
                   {item.label}
                 </a>
-              ) : (
-                <button key={item.id} type="button" disabled title="Bientôt disponible">
-                  <Icon name={item.icon} />
-                  {item.label}
-                </button>
-              ),
-            )}
+            ))}
           </nav>
 
           <div className="sidebar__footer">

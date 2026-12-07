@@ -50,3 +50,4 @@
 /* lien « voir tout » d'un en-tête de bloc */
 .see-all{ font-size: .8125rem; font-weight: 600; color: var(--red); text-decoration: none; }
 .see-all:hover{ text-decoration: underline; }
+.quick-actions{ display: flex; flex-wrap: wrap; gap: 10px; padding: 16px; }
