@@ -2,10 +2,10 @@ package sessions
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
 	"time"
 
-	"github.com/lchouville/testaform/backend/internal/auth"
 	"github.com/lchouville/testaform/backend/internal/httpx"
 )
 
@@ -25,18 +25,24 @@ type HistoryTest struct {
 	Points    []HistoryPoint `json:"points"`
 }
 
-// ParticipantHistory handles GET /api/participants/{id}/history: the results of
-// the same person (same name and birth date) over all the sessions the user
-// can see, per test and oldest first, for the evolution charts. A participant
-// belongs to a single session, so this is the only link between sessions.
-// Wrap it with RequireRole.
-func ParticipantHistory(db *sql.DB) http.HandlerFunc {
+// PublicHistory handles GET /api/p/{token}/history, without session: the
+// secret link of the participant is the credential. It returns the results of
+// the same person (same name and birth date) in the sessions of the same
+// structure, per test and oldest first, for the evolution charts. A
+// participant belongs to a single session, so this is the only link between
+// sessions; staying in one structure limits mistaken matches between
+// namesakes. Unknown token: generic 404.
+func PublicHistory(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		p, ok := findParticipant(w, r, db, r.PathValue("id"))
-		if !ok {
+		id, err := ParticipantIDByToken(db, r.PathValue("token"))
+		if errors.Is(err, sql.ErrNoRows) {
+			httpx.WriteJSONError(w, http.StatusNotFound, "not found")
 			return
 		}
-		limited, orgID := auth.CurrentUser(r).Scope()
+		if err != nil {
+			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
 		rows, err := db.Query(`
 			SELECT t.id, t.name, t.unit, t.direction, s.session_date, s.name, r.performance
 			FROM participant ref
@@ -46,9 +52,10 @@ func ParticipantHistory(db *sql.DB) http.HandlerFunc {
 			JOIN test_session s ON s.id = q.session_id
 			JOIN result r ON r.participant_id = q.id AND r.status <> 'rejected'
 			JOIN physical_test t ON t.id = r.test_id
-			WHERE ref.id = ? AND (? = FALSE OR s.organization_id = ?)
+			WHERE ref.id = ?
+			  AND s.organization_id = (SELECT rs.organization_id FROM test_session rs WHERE rs.id = ref.session_id)
 			ORDER BY t.name, s.session_date
-		`, p.ID, limited, orgID)
+		`, id)
 		if err != nil {
 			httpx.WriteJSONError(w, http.StatusInternalServerError, "internal error")
 			return

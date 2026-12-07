@@ -1116,20 +1116,12 @@ func TestParticipantSheet(t *testing.T) {
 	login(t, accountant).expect(403, "GET", "/api/participants/"+pid+"/sheet", nil)
 }
 
-// The history links the results of the same person (name + birth date) across
-// sessions, oldest first, per test.
+// The history is reached with the participant's secret link and links the
+// results of the same person (name + birth date) across sessions, oldest
+// first, per test.
 func TestParticipantHistory(t *testing.T) {
-	a := login(t, admin)
-	var pid string
-	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
-		if p["last_name"] == "Bertrand" && p["session"] == "Détection U14" {
-			pid = p["id"].(string)
-		}
-	}
-	if pid == "" {
-		t.Fatal("demo participant not found")
-	}
-
+	// demo.sql gives Léo Bertrand ("Détection U14") this fixed token.
+	const token = "demo-participant-token"
 	h := decode[struct {
 		Tests []struct {
 			Name      string `json:"name"`
@@ -1141,7 +1133,7 @@ func TestParticipantHistory(t *testing.T) {
 				Performance float64 `json:"performance"`
 			} `json:"points"`
 		} `json:"tests"`
-	}](t, a.expect(200, "GET", "/api/participants/"+pid+"/history", nil))
+	}](t, anonymous(t).expect(200, "GET", "/api/p/"+token+"/history", nil))
 
 	found := false
 	for _, ts := range h.Tests {
@@ -1165,9 +1157,6 @@ func TestParticipantHistory(t *testing.T) {
 		t.Error("course navette missing from the history")
 	}
 
-	// Same scope rules as the participant itself.
-	login(t, delegate).expect(200, "GET", "/api/participants/"+pid+"/history", nil)
-	login(t, delegate2).expect(404, "GET", "/api/participants/"+pid+"/history", nil)
-	login(t, accountant).expect(403, "GET", "/api/participants/"+pid+"/history", nil)
-	anonymous(t).expect(401, "GET", "/api/participants/"+pid+"/history", nil)
+	// The link is the only credential: unknown token, generic 404.
+	anonymous(t).expect(404, "GET", "/api/p/unknown/history", nil)
 }

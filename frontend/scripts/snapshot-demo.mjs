@@ -47,12 +47,11 @@ for (const [role, email] of Object.entries(USERS)) {
   for (const p of data['/api/participants'] ?? []) {
     await grab(`/api/participants/${p.id}`)
     await grab(`/api/participants/${p.id}/sheet`)
-    await grab(`/api/participants/${p.id}/history`)
   }
   for (const t of data['/api/tests'] ?? []) await grab(`/api/tests/${t.id}`)
   out.users[role] = { me, data }
 }
-for (const p of ['/api/progress', `/api/p/${PUBLIC_TOKEN}`, `/api/p/${PUBLIC_TOKEN}/sheet`]) {
+for (const p of ['/api/progress', `/api/p/${PUBLIC_TOKEN}`, `/api/p/${PUBLIC_TOKEN}/sheet`, `/api/p/${PUBLIC_TOKEN}/history`]) {
   const r = await fetch(`${BASE}${p}`)
   if (r.ok) out.public[p] = await r.json()
 }
