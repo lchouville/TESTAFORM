@@ -16,6 +16,7 @@ const Settings = lazy(() => import('./pages/Settings'))
 const About = lazy(() => import('./pages/About'))
 const Contact = lazy(() => import('./pages/Contact'))
 const Progress = lazy(() => import('./pages/Progress'))
+const ParticipantAccess = lazy(() => import('./pages/ParticipantAccess'))
 
 // Pages réservées à certains rôles (le backend refuse de toute façon les
 // données ; ici on évite d'afficher une page vide).
@@ -65,6 +66,9 @@ export default function App() {
 
   if (user === undefined) return null
   if (!user && path[0] === 'progression') return <Suspense fallback={null}><Progress /></Suspense>
+
+  // Lien personnel d'un participant : public, même connecté en staff.
+  if (path[0] === 'p' && path[1]) return <Suspense fallback={null}><ParticipantAccess token={path[1]} /></Suspense>
 
   return (
     <Suspense fallback={null}>

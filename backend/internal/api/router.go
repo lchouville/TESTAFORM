@@ -45,6 +45,8 @@ func NewHandler(conn *sql.DB, allowedOrigin string, cookies auth.CookieOptions) 
 	mux.Handle("GET /api/participants/{id}", auth.RequireRole(conn, sessions.GetParticipant(conn), "league_admin", "delegate_user"))
 	mux.Handle("PUT /api/participants/{id}", auth.RequireRole(conn, sessions.UpdateParticipant(conn), "league_admin", "delegate_user"))
 	mux.Handle("DELETE /api/participants/{id}", auth.RequireRole(conn, sessions.DeleteParticipant(conn), "league_admin", "delegate_user"))
+	mux.Handle("POST /api/participants/{id}/access-token", auth.RequireRole(conn, sessions.NewAccessToken(conn, allowedOrigin), "league_admin", "delegate_user"))
+	mux.Handle("GET /api/p/{token}", sessions.ParticipantByToken(conn)) // public: the token is the credential
 	mux.Handle("POST /api/sessions/{id}/participants/import", auth.RequireRole(conn, sessions.ImportParticipants(conn), "league_admin", "delegate_user"))
 	mux.Handle("GET /api/sessions/{id}/entry", auth.RequireRole(conn, sessions.GetEntrySheet(conn), "league_admin", "delegate_user"))
 	mux.Handle("PUT /api/sessions/{id}/results", auth.RequireRole(conn, sessions.SaveResult(conn), "league_admin", "delegate_user"))
