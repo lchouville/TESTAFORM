@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { currentUser, logout } from './api/auth'
+import { startAutoFlush } from './api/outbox'
+import { sendQueuedResult } from './api/sessions'
 import { useRoute } from './router'
 
 // Chaque page est un chunk séparé : l'écran de connexion ne télécharge
@@ -66,6 +68,9 @@ export default function App() {
       .then(setUser)
       .catch(() => setUser(null))
   }, [])
+
+  // Renvoie les résultats mis en attente hors connexion, une fois connecté.
+  useEffect(() => (user ? startAutoFlush(sendQueuedResult) : undefined), [user])
 
   async function handleLogout() {
     try {
