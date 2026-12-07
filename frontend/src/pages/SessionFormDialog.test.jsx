@@ -9,10 +9,13 @@ const api = vi.hoisted(() => ({
 vi.mock('../api/sessions', () => ({
   ...api,
   updateSession: vi.fn(),
-  fetchOrganizations: async () => [],
+  fetchOrganizations: async () => [{ id: 'o1', name: 'AC Rouen' }, { id: 'o2', name: 'Collège' }],
   fetchSession: async () => null,
   fetchSessionGroups: async () => [],
-  fetchGroups: async () => [{ id: 'g1', name: '6e B', organization_id: 'o1', participants: 3 }],
+  fetchGroups: async () => [
+    { id: 'g1', name: '6e B', organization_id: 'o1', participants: 3 },
+    { id: 'g2', name: '5e A', organization_id: 'o2', participants: 2 },
+  ],
 }))
 vi.mock('../api/tests', () => ({ fetchTests: async () => [] }))
 
@@ -44,5 +47,27 @@ describe('SessionFormDialog groups', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Créer la session' }))
     await waitFor(() => expect(api.createSession).toHaveBeenCalled())
     expect(api.setSessionGroups).not.toHaveBeenCalled()
+  })
+})
+
+describe('SessionFormDialog structure change', () => {
+  it('drops the groups of the previous structure', async () => {
+    render(<SessionFormDialog user={{ role: 'league_admin' }} onClose={() => {}} onSaved={() => {}} />)
+    await screen.findByRole('option', { name: 'Collège' })
+    const org = screen.getByLabelText('Structure') // la liste est remontée une fois les structures chargées
+    fireEvent.change(org, { target: { value: 'o1' } })
+    fireEvent.change(screen.getByLabelText('Catégorie'), { target: { value: 'group' } })
+    fireEvent.click(await screen.findByLabelText(/6e B/))
+    expect(screen.getByText(/Groupes de la session \(1 choisi/)).toBeInTheDocument()
+
+    fireEvent.change(org, { target: { value: 'o2' } })
+    expect(screen.queryByLabelText(/6e B/)).toBeNull()
+    expect(screen.getByText(/Groupes de la session \(0 choisi/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText(/5e A/))
+    fireEvent.change(screen.getByLabelText('Nom de la session'), { target: { value: 'Bilan' } })
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-01-10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la session' }))
+    await waitFor(() => expect(api.setSessionGroups).toHaveBeenCalledWith('s1', ['g2']))
   })
 })
