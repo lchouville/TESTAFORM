@@ -7,6 +7,8 @@ package api_test
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -19,6 +21,7 @@ import (
 	"github.com/lchouville/testaform/backend/internal/api"
 	"github.com/lchouville/testaform/backend/internal/auth"
 	"github.com/lchouville/testaform/backend/internal/db"
+	"github.com/lchouville/testaform/backend/internal/scoring"
 )
 
 const (
@@ -961,4 +964,118 @@ func TestPublicProgressNeedsNoSession(t *testing.T) {
 	if _, ok := res["tested_participants"]; !ok || len(res) != 3 {
 		t.Fatalf("unexpected payload: %v", res)
 	}
+}
+
+// ParticipantStars reads result.level_id (demo.sql sets none): give one
+// participant levels 4 and 4 (max level 4 -> 5 stars), a rejected level-1
+// result must not count; levels are reset afterwards.
+func TestParticipantStars(t *testing.T) {
+	var id string
+	if err := conn.QueryRow(`SELECT participant_id FROM result GROUP BY participant_id HAVING COUNT(*) >= 3 LIMIT 1`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := scoring.ParticipantStars(conn, id); err != nil || ok {
+		t.Fatalf("no level yet: ok=%v err=%v, want no score", ok, err)
+	}
+	t.Cleanup(func() {
+		conn.Exec(`UPDATE result SET level_id = NULL, status = 'validated' WHERE participant_id = ?`, id)
+	})
+	conn.Exec(`UPDATE result SET level_id = (SELECT id FROM level WHERE level_order = 4) WHERE participant_id = ? LIMIT 2`, id)
+	conn.Exec(`UPDATE result SET level_id = (SELECT id FROM level WHERE level_order = 1), status = 'rejected'
+		WHERE participant_id = ? AND level_id IS NULL LIMIT 1`, id)
+	if stars, ok, err := scoring.ParticipantStars(conn, id); err != nil || !ok || stars != 5 {
+		t.Errorf("got (%d,%v,%v), want 5 stars", stars, ok, err)
+	}
+}
+
+func TestParticipantAccessToken(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée")
+	id := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", participantBody(session)))["id"]
+
+	first := decode[map[string]string](t, a.expect(200, "POST", "/api/participants/"+id+"/access-token", nil))
+	if len(first["token"]) != 64 || first["url"] != origin+"/#/p/"+first["token"] {
+		t.Fatalf("unexpected token payload: %v", first)
+	}
+	// The link works without any session and exposes the identity only.
+	got := decode[row](t, anonymous(t).expect(200, "GET", "/api/p/"+first["token"], nil))
+	if got["first_name"] != "Ada" || got["session"] != "Bilan de rentrée" || len(got) != 3 {
+		t.Errorf("public payload: %v", got)
+	}
+
+	// Regenerating revokes the old link.
+	second := decode[map[string]string](t, a.expect(200, "POST", "/api/participants/"+id+"/access-token", nil))
+	anonymous(t).expect(404, "GET", "/api/p/"+first["token"], nil)
+	anonymous(t).expect(200, "GET", "/api/p/"+second["token"], nil)
+	anonymous(t).expect(404, "GET", "/api/p/unknown", nil)
+
+	// Staff only, and a delegate cannot touch another structure's participant.
+	anonymous(t).expect(401, "POST", "/api/participants/"+id+"/access-token", nil)
+	login(t, accountant).expect(403, "POST", "/api/participants/"+id+"/access-token", nil)
+	refused := 0
+	for _, email := range []string{delegate, delegate2} {
+		if login(t, email).send("POST", "/api/participants/"+id+"/access-token", nil).Code == 404 {
+			refused++
+		}
+	}
+	if refused == 0 {
+		t.Error("no delegate was refused on a foreign participant")
+	}
+}
+
+func TestParticipantSheet(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Bilan de rentrée")
+	navette := idByName(t, a, "/api/tests", "Course navette")
+	cur := decode[row](t, a.expect(200, "GET", "/api/sessions/"+session, nil))
+	b := sessionBody(cur["name"].(string))
+	b["date"], b["organization_id"], b["category"], b["status"] = cur["date"], cur["organization_id"], cur["category"], cur["status"]
+	b["test_ids"] = []string{navette}
+	a.expect(200, "PUT", "/api/sessions/"+session, b)
+	defer func() { b["test_ids"] = []string{}; a.send("PUT", "/api/sessions/"+session, b) }()
+
+	pb := participantBody(session)
+	pb["sex"], pb["birth_date"] = "M", "2012-03-01"
+	pid := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", pb))["id"]
+	defer a.send("DELETE", "/api/participants/"+pid, nil)
+	a.expect(200, "PUT", "/api/sessions/"+session+"/results", row{"participant_id": pid, "test_id": navette, "performance": 1700})
+
+	check := func(sheet row) {
+		t.Helper()
+		qs, _ := sheet["qualities"].([]any)
+		if len(qs) != 1 {
+			t.Fatalf("qualities = %v", sheet["qualities"])
+		}
+		q := qs[0].(map[string]any)
+		tests := q["tests"].([]any)
+		first := tests[0].(map[string]any)
+		if q["level"].(map[string]any)["order"] != 4.0 || first["performance"] != 1700.0 || first["name"] != "Course navette" {
+			t.Errorf("quality = %v", q)
+		}
+		if _, ok := first["recommendation"]; !ok {
+			t.Error("missing recommendation")
+		}
+		if _, leaked := sheet["participant"].(map[string]any)["email"]; leaked {
+			t.Error("email must not be public")
+		}
+	}
+	check(decode[row](t, a.expect(200, "GET", "/api/participants/"+pid+"/sheet", nil)))
+
+	// Public link: the token is stored hashed.
+	h := sha256.Sum256([]byte("token-de-test-fiche"))
+	if _, err := conn.Exec(`UPDATE participant SET access_token_hash = ? WHERE id = ?`, hex.EncodeToString(h[:]), pid); err != nil {
+		t.Fatal(err)
+	}
+	check(decode[row](t, anonymous(t).expect(200, "GET", "/api/p/token-de-test-fiche/sheet", nil)))
+	anonymous(t).expect(404, "GET", "/api/p/inconnu/sheet", nil)
+
+	var n int
+	conn.QueryRow(`SELECT COUNT(*) FROM result_sheet WHERE participant_id = ?`, pid).Scan(&n)
+	if n != 1 {
+		t.Errorf("result_sheet rows = %d, want 1", n)
+	}
+
+	login(t, delegate2).expect(404, "GET", "/api/participants/"+pid+"/sheet", nil)
+	anonymous(t).expect(401, "GET", "/api/participants/"+pid+"/sheet", nil)
+	login(t, accountant).expect(403, "GET", "/api/participants/"+pid+"/sheet", nil)
 }

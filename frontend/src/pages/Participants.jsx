@@ -10,6 +10,7 @@ import ListToolbar, { FilterSelect, ListCount, SearchBox } from '../components/L
 import Panel, { PageHead } from '../components/Panel'
 import { AgeBadge, ParticipantStatus } from '../components/ParticipantBadges'
 import { ageBandOptions, matchesWords, PARTICIPANT_STATUS } from '../labels'
+import AccessLinkDialog from './AccessLinkDialog'
 import ImportParticipantsDialog from './ImportParticipantsDialog'
 import ParticipantFormDialog from './ParticipantFormDialog'
 
@@ -95,6 +96,12 @@ export default function Participants({ user, onLogout }) {
                     <>
                       <Button
                         variant="ghost"
+                        icon="link"
+                        aria-label={`Lien d'accès de ${p.first_name} ${p.last_name}`}
+                        onClick={() => setDialog({ mode: 'link', participant: p })}
+                      />
+                      <Button
+                        variant="ghost"
                         icon="edit"
                         aria-label={`Modifier ${p.first_name} ${p.last_name}`}
                         onClick={() => setDialog({ mode: 'edit', participant: p })}
@@ -121,6 +128,7 @@ export default function Participants({ user, onLogout }) {
           onSaved={closeAndReload}
         />
       )}
+      {dialog?.mode === 'link' && <AccessLinkDialog participant={dialog.participant} onClose={() => setDialog(null)} />}
       {dialog?.mode === 'import' && <ImportParticipantsDialog onClose={() => setDialog(null)} onDone={closeAndReload} />}
       {dialog?.mode === 'delete' && (
         <ConfirmDialog

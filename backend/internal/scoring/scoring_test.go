@@ -58,3 +58,28 @@ func TestLevelForIgnoresRuleOrder(t *testing.T) {
 		t.Errorf("got %q, want l3", got.LevelID)
 	}
 }
+
+func TestStars(t *testing.T) {
+	cases := []struct {
+		name   string
+		orders []int
+		max    int
+		want   int
+		ok     bool
+	}{
+		{"empty", nil, 4, 0, false},
+		{"maxLevel 0 does not panic", []int{1}, 0, 0, false},
+		{"lowest bounded to 1", []int{1}, 4, 1, true},
+		{"top is 5", []int{4, 4}, 4, 5, true},
+		{"above max bounded to 5", []int{9}, 4, 5, true},
+		{"mean 2.5/4*5=3.125 -> 3", []int{2, 3}, 4, 3, true},
+		{"mean 3/4*5=3.75 -> 4", []int{3}, 4, 4, true},
+		{"half rounds up (2/4*5=2.5)", []int{2}, 4, 3, true},
+	}
+	for _, c := range cases {
+		got, ok := Stars(c.orders, c.max)
+		if got != c.want || ok != c.ok {
+			t.Errorf("%s: got (%d,%v), want (%d,%v)", c.name, got, ok, c.want, c.ok)
+		}
+	}
+}

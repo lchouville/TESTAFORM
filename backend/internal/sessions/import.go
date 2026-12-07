@@ -1,10 +1,7 @@
 package sessions
 
 import (
-	"crypto/rand"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"net/http"
 	"strconv"
@@ -12,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/lchouville/testaform/backend/internal/auth"
 	"github.com/lchouville/testaform/backend/internal/httpx"
 )
 
@@ -253,11 +251,10 @@ func importOne(tx *sql.Tx, sessionID string, row *importRow, update bool, groups
 		return importLine{Status: "updated", Message: "Fiche mise à jour"}, err
 	}
 
-	token := make([]byte, 32)
-	if _, err := rand.Read(token); err != nil {
+	_, hash, err := auth.NewAccessToken()
+	if err != nil {
 		return importLine{}, err
 	}
-	hash := sha256.Sum256(token)
 	_, err = tx.Exec(`
 		INSERT INTO participant (id, last_name, first_name, birth_date, sex, email, height_cm, weight_kg,
 		                         organization_label, class_label, is_licensed, sport,
@@ -265,7 +262,7 @@ func importOne(tx *sql.Tx, sessionID string, row *importRow, update bool, groups
 		VALUES (UUID(), ?, ?, ?, ?, NULLIF(?, ''), ?, ?, NULLIF(?, ''), NULLIF(?, ''), ?, NULLIF(?, ''),
 		        ?, 'excel_import', ?, NULLIF(?, ''))
 	`, p.LastName, p.FirstName, p.BirthDate, p.Sex, p.Email, p.HeightCm, p.WeightKg,
-		row.Structure, row.Group, licensed, row.Sport, hex.EncodeToString(hash[:]), sessionID, groupID)
+		row.Structure, row.Group, licensed, row.Sport, hash, sessionID, groupID)
 	return importLine{Status: "new"}, err
 }
 

@@ -30,6 +30,16 @@ export function deleteParticipant(id) {
   return apiFetch(`/api/participants/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
+/** POST /api/participants/{id}/access-token : nouveau lien d'accès { token, url } (l'ancien cesse de marcher). */
+export function createAccessToken(id) {
+  return apiFetch(`/api/participants/${encodeURIComponent(id)}/access-token`, { method: 'POST' })
+}
+
+/** GET /api/p/{token} : identité du participant, sans connexion. */
+export function fetchParticipantByToken(token) {
+  return apiFetch(`/api/p/${encodeURIComponent(token)}`)
+}
+
 /** GET /api/sessions/{id} : champs modifiables d'une session. */
 export function fetchSession(id) {
   return apiFetch(`/api/sessions/${encodeURIComponent(id)}`)
@@ -115,4 +125,9 @@ export function saveResult(sessionId, participantId, testId, performance) {
     method: 'PUT',
     body: { participant_id: participantId, test_id: testId, performance },
   })
+}
+
+/** GET /api/p/{token}/sheet : fiche de résultats d'un participant, sans connexion. */
+export function fetchParticipantSheet(token) {
+  return apiFetch(`/api/p/${encodeURIComponent(token)}/sheet`)
 }
