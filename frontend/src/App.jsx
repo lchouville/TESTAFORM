@@ -8,6 +8,7 @@ const Login = lazy(() => import('./pages/Login'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Sessions = lazy(() => import('./pages/Sessions'))
 const SessionEntry = lazy(() => import('./pages/SessionEntry'))
+const SessionDetail = lazy(() => import('./pages/SessionDetail'))
 const Groups = lazy(() => import('./pages/Groups'))
 const Participants = lazy(() => import('./pages/Participants'))
 const Tests = lazy(() => import('./pages/Tests'))
@@ -35,7 +36,11 @@ const PAGE_ROLES = {
 function Page({ path, ...props }) {
   const [page, id, tab] = path
   if (!PAGE_ROLES[page]?.includes(props.user.role)) return <Dashboard {...props} />
-  if (page === 'sessions') return id && tab === 'saisie' ? <SessionEntry {...props} id={id} /> : <Sessions {...props} startCreating={id === 'new'} />
+  if (page === 'sessions') {
+    if (id && tab === 'saisie') return <SessionEntry {...props} id={id} />
+    if (id && id !== 'new') return <SessionDetail {...props} id={id} tab={tab} />
+    return <Sessions {...props} startCreating={id === 'new'} />
+  }
   if (page === 'groups') return <Groups {...props} />
   if (page === 'participants') return <Participants {...props} startCreating={id === 'new'} />
   if (page === 'settings') return <Settings {...props} />

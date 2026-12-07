@@ -62,7 +62,7 @@ export default function Sessions({ user, onLogout, startCreating }) {
             {sessions.map((s) => (
               <ItemCard
                 key={s.id}
-                title={s.name}
+                title={<a className="item-card__name" href={href('sessions', s.id)}>{s.name}</a>}
                 tag={<Badge>{SESSION_CATEGORY[s.category] ?? s.category}</Badge>}
                 sub={[formatDate(s.date), `${s.participants} participant${s.participants > 1 ? 's' : ''}`, `${s.tests} test${s.tests > 1 ? 's' : ''}`, multiOrg && s.organization]
                   .filter(Boolean)
