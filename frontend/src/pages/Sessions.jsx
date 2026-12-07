@@ -121,10 +121,8 @@ export default function Sessions({ user, onLogout, startCreating }) {
           onClose={() => setDialog(null)}
           onDone={closeAndReload}
         >
-          Supprimer définitivement « {dialog.session.name} »
-          {dialog.session.participants > 0 &&
-            ` et ses ${dialog.session.participants} participant${dialog.session.participants > 1 ? 's' : ''}`}{' '}
-          ? Cette action est irréversible.
+          Supprimer définitivement « {dialog.session.name} » ? Ses participants restent dans leur structure.
+          Cette action est irréversible.
         </ConfirmDialog>
       )}
     </AppShell>

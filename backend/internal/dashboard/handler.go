@@ -134,15 +134,14 @@ func delegateData(db *sql.DB, user auth.User) (delegateResponse, error) {
 			COUNT(*),
 			COALESCE(SUM(NOT EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id)), 0)
 		FROM participant p
-		JOIN test_session s ON s.id = p.session_id
-		WHERE (? = FALSE OR s.organization_id = ?)
+		WHERE (? = FALSE OR p.organization_id = ?)
 	`, limited, orgID, limited, orgID).Scan(&res.Sessions, &res.Participants, &res.PendingTests); err != nil {
 		return res, err
 	}
 
 	rows, err := db.Query(`
 		SELECT s.id, s.name, s.session_date, s.status,
-		       (SELECT COUNT(*) FROM participant p WHERE p.session_id = s.id)
+		       (SELECT COUNT(*) FROM session_participant p WHERE p.session_id = s.id)
 		FROM test_session s
 		WHERE (? = FALSE OR s.organization_id = ?)
 		ORDER BY s.session_date DESC
@@ -172,11 +171,13 @@ func delegateData(db *sql.DB, user auth.User) (delegateResponse, error) {
 		       COALESCE((SELECT l.label FROM age_display_label l
 		                 WHERE TIMESTAMPDIFF(YEAR, p.birth_date, s.session_date) BETWEEN l.age_min AND l.age_max
 		                 LIMIT 1), ''),
-		       s.name,
+		       COALESCE(s.name, ''),
 		       EXISTS (SELECT 1 FROM result res WHERE res.participant_id = p.id)
 		FROM participant p
-		JOIN test_session s ON s.id = p.session_id
-		WHERE (? = FALSE OR s.organization_id = ?)
+		LEFT JOIN LATERAL (SELECT ts.name, ts.session_date FROM session_participant sp
+		                   JOIN test_session ts ON ts.id = sp.session_id
+		                   WHERE sp.participant_id = p.id ORDER BY ts.session_date DESC LIMIT 1) s ON TRUE
+		WHERE (? = FALSE OR p.organization_id = ?)
 		ORDER BY s.session_date DESC, p.last_name
 		LIMIT ?
 	`, limited, orgID, recentParticipantsLimit)

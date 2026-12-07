@@ -8,8 +8,8 @@ package api_test
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/hex"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -571,36 +571,46 @@ func TestDashboardIsScopedToTheDelegate(t *testing.T) {
 
 // -------------------------------------------------------------- groups
 
+// newGroup creates a group in the structure org and returns its id.
+func newGroup(t *testing.T, c *client, org, name string) string {
+	t.Helper()
+	return decode[map[string]string](t, c.expect(201, "POST", "/api/groups", row{"name": name, "organization_id": org}))["id"]
+}
+
 func TestGroupCRUDAndParticipantAssignment(t *testing.T) {
 	a := login(t, admin)
-	session := idByName(t, a, "/api/sessions", "Bilan de rentrée") // draft
-	path := "/api/sessions/" + session + "/groups"
+	org := idByName(t, a, "/api/organizations", "AC Rouen")
 
 	for name, body := range map[string]any{
-		"empty name": row{"name": "  "},
-		"long name":  row{"name": strings.Repeat("a", 101)},
-		"unknown":    row{"name": "x", "color": "red"},
+		"empty name": row{"name": "  ", "organization_id": org},
+		"long name":  row{"name": strings.Repeat("a", 101), "organization_id": org},
+		"unknown":    row{"name": "x", "organization_id": org, "color": "red"},
+		"no org":     row{"name": "x"},
 	} {
-		if rec := a.send("POST", path, body); rec.Code != 400 {
+		if rec := a.send("POST", "/api/groups", body); rec.Code != 400 {
 			t.Errorf("%s: status %d, want 400", name, rec.Code)
 		}
 	}
 
-	gid := decode[map[string]string](t, a.expect(201, "POST", path, row{"name": " 5e B "}))["id"]
-	a.expect(409, "POST", path, row{"name": "5e b"}) // same name, any case
+	gid := newGroup(t, a, org, " 5e B ")
+	a.expect(409, "POST", "/api/groups", row{"name": "5e b", "organization_id": org}) // same name, any case
 
-	// A participant can be put in the group, and the group counts them.
-	b := participantBody(session)
-	b["group_id"] = gid
+	b := participantBody("")
+	b["organization_id"], b["group_id"] = org, gid
 	pid := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", b))["id"]
 	defer a.send("DELETE", "/api/participants/"+pid, nil)
 
 	if got := decode[row](t, a.expect(200, "GET", "/api/participants/"+pid, nil)); got["group_id"] != gid {
 		t.Errorf("participant group_id = %v, want %s", got["group_id"], gid)
 	}
-	groups := decode[[]row](t, a.expect(200, "GET", path, nil))
-	if len(groups) != 1 || groups[0]["name"] != "5e B" || groups[0]["participants"] != 1.0 {
-		t.Errorf("groups = %v", groups)
+	var found row
+	for _, g := range decode[[]row](t, a.expect(200, "GET", "/api/groups", nil)) {
+		if g["id"] == gid {
+			found = g
+		}
+	}
+	if found["name"] != "5e B" || found["participants"] != 1.0 || found["organization"] != "AC Rouen" || found["sessions"] != 0.0 {
+		t.Errorf("group row = %v", found)
 	}
 	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
 		if p["id"] == pid && p["group"] != "5e B" {
@@ -617,60 +627,147 @@ func TestGroupCRUDAndParticipantAssignment(t *testing.T) {
 	a.expect(404, "DELETE", "/api/groups/"+gid, nil)
 }
 
-func TestParticipantGroupMustBelongToItsSession(t *testing.T) {
+func TestParticipantGroupMustBelongToItsStructure(t *testing.T) {
 	a := login(t, admin)
-	s1 := idByName(t, a, "/api/sessions", "Bilan de rentrée")
-	s2 := idByName(t, a, "/api/sessions", "Bilan de mi-saison — hiver")
-	gid := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions/"+s2+"/groups", row{"name": "Autre session"}))["id"]
+	rouen := idByName(t, a, "/api/organizations", "AC Rouen")
+	college := idByName(t, a, "/api/organizations", "Collège Jean Moulin")
+	gid := newGroup(t, a, college, "Autre structure")
 	defer a.send("DELETE", "/api/groups/"+gid, nil)
 
-	b := participantBody(s1)
-	b["group_id"] = gid
+	b := participantBody("")
+	b["organization_id"], b["group_id"] = rouen, gid
 	a.expect(400, "POST", "/api/participants", b)
 	b["group_id"] = "does-not-exist"
 	a.expect(400, "POST", "/api/participants", b)
 }
 
-func TestGroupsAreScopedAndLockedOnClosedSessions(t *testing.T) {
+func TestGroupsAreScoped(t *testing.T) {
 	a := login(t, admin)
+	d := login(t, delegate)
 	d2 := login(t, delegate2) // Collège Jean Moulin
-	acrouen := idByName(t, a, "/api/sessions", "Bilan de rentrée")
-	closed := idByName(t, a, "/api/sessions", "Détection U14")
+	rouen := idByName(t, a, "/api/organizations", "AC Rouen")
 
-	gid := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions/"+acrouen+"/groups", row{"name": "Privé"}))["id"]
+	gid := newGroup(t, a, rouen, "Privé")
 	defer a.send("DELETE", "/api/groups/"+gid, nil)
 
-	d2.expect(404, "GET", "/api/sessions/"+acrouen+"/groups", nil)
-	d2.expect(404, "POST", "/api/sessions/"+acrouen+"/groups", row{"name": "Intrus"})
-	d2.expect(404, "PUT", "/api/groups/"+gid, row{"name": "Intrus"})
-	d2.expect(404, "DELETE", "/api/groups/"+gid, nil)
-
-	a.expect(400, "POST", "/api/sessions/"+closed+"/groups", row{"name": "Trop tard"})
-	login(t, accountant).expect(403, "GET", "/api/sessions/"+acrouen+"/groups", nil)
-}
-
-func TestListAllGroupsIsScoped(t *testing.T) {
-	a := login(t, admin)
-	session := idByName(t, a, "/api/sessions", "Bilan de rentrée") // AC Rouen
-	gid := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions/"+session+"/groups", row{"name": "Visible AC Rouen"}))["id"]
-	defer a.send("DELETE", "/api/groups/"+gid, nil)
-
-	has := func(c *client) (found bool, g row) {
+	has := func(c *client) bool {
 		for _, r := range decode[[]row](t, c.expect(200, "GET", "/api/groups", nil)) {
 			if r["id"] == gid {
-				return true, r
+				return true
 			}
 		}
-		return false, nil
+		return false
 	}
-	if found, g := has(a); !found || g["session"] != "Bilan de rentrée" || g["organization"] != "AC Rouen" || g["participants"] != 0.0 {
-		t.Errorf("admin list: found=%v row=%v", found, g)
+	if !has(a) || !has(d) {
+		t.Error("the admin and the delegate of AC Rouen must see the group")
 	}
-	if found, _ := has(login(t, delegate)); !found {
-		t.Error("the delegate of AC Rouen must see their group")
-	}
-	if found, _ := has(login(t, delegate2)); found {
+	if has(d2) {
 		t.Error("a group leaked into another structure's list")
+	}
+	d2.expect(404, "PUT", "/api/groups/"+gid, row{"name": "Intrus"})
+	d2.expect(404, "DELETE", "/api/groups/"+gid, nil)
+	d2.expect(404, "GET", "/api/groups/"+gid+"/members", nil)
+	// A delegate always creates in their own structure.
+	own := decode[map[string]string](t, d2.expect(201, "POST", "/api/groups", row{"name": "Les 5e", "organization_id": rouen}))["id"]
+	defer a.send("DELETE", "/api/groups/"+own, nil)
+	for _, g := range decode[[]row](t, d2.expect(200, "GET", "/api/groups", nil)) {
+		if g["id"] == own && g["organization"] != "Collège Jean Moulin" {
+			t.Errorf("delegate group created in %v", g["organization"])
+		}
+	}
+	login(t, accountant).expect(403, "POST", "/api/groups", row{"name": "x"})
+}
+
+// One group assigned to two sessions: its members take part in both, and
+// results stay per session.
+func TestGroupAssignedToSeveralSessions(t *testing.T) {
+	a := login(t, admin)
+	rouen := idByName(t, a, "/api/organizations", "AC Rouen")
+	s1 := idByName(t, a, "/api/sessions", "Bilan de rentrée")           // draft
+	s2 := idByName(t, a, "/api/sessions", "Bilan de mi-saison — hiver") // in progress
+	closed := idByName(t, a, "/api/sessions", "Détection U14")
+	gid := newGroup(t, a, rouen, "Équipe réutilisable")
+	defer a.send("DELETE", "/api/groups/"+gid, nil)
+
+	b := participantBody("")
+	b["organization_id"], b["group_id"], b["last_name"] = rouen, gid, "Membre"
+	pid := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", b))["id"]
+	defer a.send("DELETE", "/api/participants/"+pid, nil)
+
+	a.expect(204, "PUT", "/api/sessions/"+s1+"/groups", row{"group_ids": []string{gid}})
+	a.expect(204, "PUT", "/api/sessions/"+s2+"/groups", row{"group_ids": []string{gid}})
+	defer a.send("PUT", "/api/sessions/"+s1+"/groups", row{"group_ids": []string{}})
+	defer a.send("PUT", "/api/sessions/"+s2+"/groups", row{"group_ids": []string{}})
+
+	inSession := func(session string) bool {
+		for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+session+"/participants", nil)) {
+			if p["id"] == pid {
+				return true
+			}
+		}
+		return false
+	}
+	if !inSession(s1) || !inSession(s2) {
+		t.Error("the group member must take part in both sessions")
+	}
+	if g := decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+s1+"/groups", nil)); len(g) != 1 || g[0]["name"] != "Équipe réutilisable" || g[0]["sessions"] != 2.0 {
+		t.Errorf("session groups = %v", g)
+	}
+
+	// A person added to the group later joins the open sessions too.
+	b["last_name"] = "Tardif"
+	late := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", b))["id"]
+	defer a.send("DELETE", "/api/participants/"+late, nil)
+	a.expect(204, "PUT", "/api/groups/"+gid+"/members", row{"participant_ids": []string{pid, late}})
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+s2+"/participants", nil)) {
+		if p["id"] == late {
+			goto joined
+		}
+	}
+	t.Error("a new member must join the sessions of the group")
+joined:
+
+	// Removing the group from a session takes its members out (no results yet).
+	a.expect(204, "PUT", "/api/sessions/"+s1+"/groups", row{"group_ids": []string{}})
+	if inSession(s1) || !inSession(s2) {
+		t.Error("removing the group from s1 must only affect s1")
+	}
+
+	// Guards: finished session, other structure, unknown group.
+	a.expect(400, "PUT", "/api/sessions/"+closed+"/groups", row{"group_ids": []string{gid}})
+	a.expect(400, "PUT", "/api/sessions/"+s1+"/groups", row{"group_ids": []string{"nope"}})
+	login(t, delegate2).expect(404, "PUT", "/api/sessions/"+s1+"/groups", row{"group_ids": []string{}})
+	login(t, accountant).expect(403, "PUT", "/api/sessions/"+s1+"/groups", row{"group_ids": []string{}})
+}
+
+// A person is added to and removed from a session on their own.
+func TestAddAndRemoveSessionParticipant(t *testing.T) {
+	a := login(t, admin)
+	rouen := idByName(t, a, "/api/organizations", "AC Rouen")
+	s := idByName(t, a, "/api/sessions", "Bilan de rentrée")
+	closed := idByName(t, a, "/api/sessions", "Détection U14")
+
+	b := participantBody("")
+	b["organization_id"] = rouen
+	pid := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", b))["id"]
+	defer a.send("DELETE", "/api/participants/"+pid, nil)
+
+	count := func() int {
+		return len(decode[[]row](t, a.expect(200, "GET", "/api/sessions/"+s+"/participants", nil)))
+	}
+	before := count()
+	a.expect(204, "POST", "/api/sessions/"+s+"/participants", row{"participant_id": pid})
+	a.expect(204, "POST", "/api/sessions/"+s+"/participants", row{"participant_id": pid}) // idempotent
+	if count() != before+1 {
+		t.Errorf("count = %d, want %d", count(), before+1)
+	}
+	a.expect(400, "POST", "/api/sessions/"+s+"/participants", row{"participant_id": "nope"})
+	a.expect(400, "POST", "/api/sessions/"+closed+"/participants", row{"participant_id": pid})
+
+	a.expect(204, "DELETE", "/api/sessions/"+s+"/participants/"+pid, nil)
+	a.expect(404, "DELETE", "/api/sessions/"+s+"/participants/"+pid, nil)
+	if count() != before {
+		t.Errorf("count after removal = %d, want %d", count(), before)
 	}
 }
 
@@ -842,23 +939,21 @@ func TestImportRefusals(t *testing.T) {
 
 func TestGroupMembers(t *testing.T) {
 	a := login(t, admin)
-	session := idByName(t, a, "/api/sessions", "Bilan de rentrée") // draft
-	other := idByName(t, a, "/api/sessions", "Bilan de mi-saison — hiver")
-	g1 := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions/"+session+"/groups", row{"name": "Équipe A"}))["id"]
-	g2 := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions/"+session+"/groups", row{"name": "Équipe B"}))["id"]
+	rouen := idByName(t, a, "/api/organizations", "AC Rouen")
+	college := idByName(t, a, "/api/organizations", "Collège Jean Moulin")
+	g1, g2 := newGroup(t, a, rouen, "Équipe A"), newGroup(t, a, rouen, "Équipe B")
 	defer a.send("DELETE", "/api/groups/"+g1, nil)
 	defer a.send("DELETE", "/api/groups/"+g2, nil)
 
-	var ids []string
-	for _, n := range []string{"P1", "P2"} {
-		b := participantBody(session)
-		b["last_name"] = "Membre" + n
+	create := func(org, name string) string {
+		b := participantBody("")
+		b["organization_id"], b["last_name"] = org, name
 		id := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", b))["id"]
-		defer a.send("DELETE", "/api/participants/"+id, nil)
-		ids = append(ids, id)
+		t.Cleanup(func() { a.send("DELETE", "/api/participants/"+id, nil) })
+		return id
 	}
-	foreign := decode[map[string]string](t, a.expect(201, "POST", "/api/participants", participantBody(other)))["id"]
-	defer a.send("DELETE", "/api/participants/"+foreign, nil)
+	ids := []string{create(rouen, "MembreP1"), create(rouen, "MembreP2")}
+	foreign := create(college, "Etranger")
 
 	members := func(group string) (in int, groupOf map[string]string) {
 		groupOf = map[string]string{}
@@ -876,7 +971,7 @@ func TestGroupMembers(t *testing.T) {
 		t.Errorf("after add: %d members, groups %v", n, groupOf)
 	}
 	if _, groupOf := members(g1); groupOf[foreign] != "" || len(groupOf) < 2 {
-		t.Errorf("members list must only hold the session's participants: %v", groupOf)
+		t.Errorf("members list must only hold the structure's participants: %v", groupOf)
 	}
 
 	// Moving one to the other group takes it away from the first.
@@ -884,7 +979,6 @@ func TestGroupMembers(t *testing.T) {
 	if n, _ := members(g1); n != 1 {
 		t.Errorf("group A has %d members after a move, want 1", n)
 	}
-	// Removing everyone.
 	a.expect(204, "PUT", "/api/groups/"+g2+"/members", row{"participant_ids": []string{}})
 	if n, _ := members(g2); n != 0 {
 		t.Errorf("group B has %d members, want 0", n)
@@ -894,23 +988,7 @@ func TestGroupMembers(t *testing.T) {
 	if n, _ := members(g1); n != 1 {
 		t.Errorf("a refused update must change nothing, group A has %d members", n)
 	}
-
-	// Closed session and other structure.
-	closed := decode[[]row](t, a.expect(200, "GET", "/api/groups", nil))
-	for _, g := range closed {
-		if g["session_status"] == "closed" {
-			a.expect(400, "PUT", "/api/groups/"+g["id"].(string)+"/members", row{"participant_ids": []string{}})
-			break
-		}
-	}
-	d := login(t, delegate)
-	for _, g := range closed {
-		if g["organization"] != "AC Rouen" {
-			d.expect(404, "GET", "/api/groups/"+g["id"].(string)+"/members", nil)
-			d.expect(404, "PUT", "/api/groups/"+g["id"].(string)+"/members", row{"participant_ids": []string{}})
-			break
-		}
-	}
+	login(t, delegate2).expect(404, "PUT", "/api/groups/"+g1+"/members", row{"participant_ids": []string{}})
 }
 
 func TestResultEntryComputesTheLevel(t *testing.T) {
@@ -1006,20 +1084,20 @@ func TestPublicProgressNeedsNoSession(t *testing.T) {
 // participant levels 4 and 4 (max level 4 -> 5 stars), a rejected level-1
 // result must not count; levels are reset afterwards.
 func TestParticipantStars(t *testing.T) {
-	var id string
-	if err := conn.QueryRow(`SELECT participant_id FROM result GROUP BY participant_id HAVING COUNT(*) >= 3 LIMIT 1`).Scan(&id); err != nil {
+	var id, sessionID string
+	if err := conn.QueryRow(`SELECT participant_id, session_id FROM result GROUP BY participant_id, session_id HAVING COUNT(*) >= 3 LIMIT 1`).Scan(&id, &sessionID); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, err := scoring.ParticipantStars(conn, id); err != nil || ok {
+	if _, ok, err := scoring.ParticipantStars(conn, id, sessionID); err != nil || ok {
 		t.Fatalf("no level yet: ok=%v err=%v, want no score", ok, err)
 	}
 	t.Cleanup(func() {
 		conn.Exec(`UPDATE result SET level_id = NULL, status = 'validated' WHERE participant_id = ?`, id)
 	})
-	conn.Exec(`UPDATE result SET level_id = (SELECT id FROM level WHERE level_order = 4) WHERE participant_id = ? LIMIT 2`, id)
+	conn.Exec(`UPDATE result SET level_id = (SELECT id FROM level WHERE level_order = 4) WHERE participant_id = ? AND session_id = ? LIMIT 2`, id, sessionID)
 	conn.Exec(`UPDATE result SET level_id = (SELECT id FROM level WHERE level_order = 1), status = 'rejected'
 		WHERE participant_id = ? AND level_id IS NULL LIMIT 1`, id)
-	if stars, ok, err := scoring.ParticipantStars(conn, id); err != nil || !ok || stars != 5 {
+	if stars, ok, err := scoring.ParticipantStars(conn, id, sessionID); err != nil || !ok || stars != 5 {
 		t.Errorf("got (%d,%v,%v), want 5 stars", stars, ok, err)
 	}
 }

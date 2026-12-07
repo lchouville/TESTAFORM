@@ -82,11 +82,12 @@ CREATE TABLE test_session (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE participant_group (
-  id         CHAR(36) NOT NULL DEFAULT (UUID()),
-  name       VARCHAR(100) NOT NULL,
-  session_id CHAR(36) NOT NULL,
+  id              CHAR(36) NOT NULL DEFAULT (UUID()),
+  name            VARCHAR(100) NOT NULL,
+  organization_id CHAR(36) NOT NULL,
   PRIMARY KEY (id),
-  CONSTRAINT fk_participant_group_session FOREIGN KEY (session_id) REFERENCES test_session(id) ON DELETE CASCADE
+  UNIQUE KEY uq_participant_group_org_name (organization_id, name),
+  CONSTRAINT fk_participant_group_organization FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE participant (
@@ -106,11 +107,11 @@ CREATE TABLE participant (
   info_status        ENUM('pending_validation','validated') NOT NULL DEFAULT 'validated',
   access_token_hash  CHAR(64) NOT NULL,
   entry_source       ENUM('excel_import','manual','participant_form') NOT NULL,
-  session_id         CHAR(36) NOT NULL,
+  organization_id    CHAR(36) NOT NULL,
   group_id           CHAR(36) NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_participant_access_token_hash (access_token_hash),
-  CONSTRAINT fk_participant_session FOREIGN KEY (session_id) REFERENCES test_session(id) ON DELETE CASCADE,
+  CONSTRAINT fk_participant_organization FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE CASCADE,
   CONSTRAINT fk_participant_group FOREIGN KEY (group_id) REFERENCES participant_group(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -198,7 +199,7 @@ CREATE TABLE result (
   validated_by_id    CHAR(36) NULL,
   session_id         CHAR(36) NOT NULL, -- dénormalisé (requêtes stats)
   PRIMARY KEY (id),
-  UNIQUE KEY uq_result_participant_test (participant_id, test_id),
+  UNIQUE KEY uq_result_participant_test_session (participant_id, test_id, session_id),
   CONSTRAINT fk_result_participant FOREIGN KEY (participant_id) REFERENCES participant(id) ON DELETE CASCADE,
   CONSTRAINT fk_result_test FOREIGN KEY (test_id) REFERENCES physical_test(id) ON DELETE RESTRICT,
   CONSTRAINT fk_result_level FOREIGN KEY (level_id) REFERENCES level(id) ON DELETE SET NULL,
@@ -282,12 +283,28 @@ CREATE TABLE contact_message (
   CONSTRAINT fk_contact_message_sender FOREIGN KEY (sender_id) REFERENCES app_user(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE session_group (
+  session_id CHAR(36) NOT NULL,
+  group_id   CHAR(36) NOT NULL,
+  PRIMARY KEY (session_id, group_id),
+  CONSTRAINT fk_session_group_session FOREIGN KEY (session_id) REFERENCES test_session(id) ON DELETE CASCADE,
+  CONSTRAINT fk_session_group_group FOREIGN KEY (group_id) REFERENCES participant_group(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE session_entry_group (
   session_id CHAR(36) NOT NULL,
   group_id   CHAR(36) NOT NULL,
   PRIMARY KEY (session_id, group_id),
   CONSTRAINT fk_session_entry_group_session FOREIGN KEY (session_id) REFERENCES test_session(id) ON DELETE CASCADE,
   CONSTRAINT fk_session_entry_group_group FOREIGN KEY (group_id) REFERENCES participant_group(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE session_participant (
+  session_id     CHAR(36) NOT NULL,
+  participant_id CHAR(36) NOT NULL,
+  PRIMARY KEY (session_id, participant_id),
+  CONSTRAINT fk_session_participant_session FOREIGN KEY (session_id) REFERENCES test_session(id) ON DELETE CASCADE,
+  CONSTRAINT fk_session_participant_participant FOREIGN KEY (participant_id) REFERENCES participant(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE session_entry_test (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import OutboxStatus from './OutboxStatus'
 import { useSiteSettings } from '../api/settings'
 import { href } from '../router'
 import { roleLabel } from '../roles'
@@ -107,6 +108,7 @@ export default function AppShell({ user, current = 'dashboard', onLogout, childr
 
         <main id="contenu" className="shell__content">
           <Backdrop />
+          <OutboxStatus />
           {children}
         </main>
       </div>

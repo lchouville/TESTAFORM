@@ -49,8 +49,10 @@ func ParticipantByToken(db *sql.DB) http.HandlerFunc {
 		var first, last, session string
 		if err == nil {
 			err = db.QueryRow(`
-				SELECT p.first_name, p.last_name, s.name
-				FROM participant p JOIN test_session s ON s.id = p.session_id
+				SELECT p.first_name, p.last_name,
+				       COALESCE((SELECT s.name FROM session_participant sp JOIN test_session s ON s.id = sp.session_id
+				                 WHERE sp.participant_id = p.id ORDER BY s.session_date DESC LIMIT 1), '')
+				FROM participant p
 				WHERE p.id = ?`, id).Scan(&first, &last, &session)
 		}
 		if errors.Is(err, sql.ErrNoRows) {

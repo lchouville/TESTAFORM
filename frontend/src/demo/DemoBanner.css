@@ -4,3 +4,6 @@
   background: var(--gold); color: #14140f;
 }
 .demo-banner select{ min-height: 44px; padding: 0 8px; border-radius: 8px; border: 1px solid #14140f; background: #fff; color: #14140f; font: inherit; }
+.demo-banner button{ min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #14140f; background: #fff; color: #14140f; font: inherit; cursor: pointer; }
+.demo-banner input[type="checkbox"]{ width: 20px; height: 20px; vertical-align: middle; }
+.demo-banner button:focus-visible, .demo-banner select:focus-visible, .demo-banner input:focus-visible{ outline: 3px solid #14140f; outline-offset: 2px; }

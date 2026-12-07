@@ -27,11 +27,8 @@ type HistoryTest struct {
 
 // PublicHistory handles GET /api/p/{token}/history, without session: the
 // secret link of the participant is the credential. It returns the results of
-// the same person (same name and birth date) in the sessions of the same
-// structure, per test and oldest first, for the evolution charts. A
-// participant belongs to a single session, so this is the only link between
-// sessions; staying in one structure limits mistaken matches between
-// namesakes. Unknown token: generic 404.
+// the participant over all their sessions, per test and oldest first, for the
+// evolution charts. Unknown token: generic 404.
 func PublicHistory(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := ParticipantIDByToken(db, r.PathValue("token"))
@@ -45,15 +42,10 @@ func PublicHistory(db *sql.DB) http.HandlerFunc {
 		}
 		rows, err := db.Query(`
 			SELECT t.id, t.name, t.unit, t.direction, s.session_date, s.name, r.performance
-			FROM participant ref
-			JOIN participant q ON LOWER(q.last_name) = LOWER(ref.last_name)
-			                  AND LOWER(q.first_name) = LOWER(ref.first_name)
-			                  AND q.birth_date = ref.birth_date
-			JOIN test_session s ON s.id = q.session_id
-			JOIN result r ON r.participant_id = q.id AND r.status <> 'rejected'
+			FROM result r
+			JOIN test_session s ON s.id = r.session_id
 			JOIN physical_test t ON t.id = r.test_id
-			WHERE ref.id = ?
-			  AND s.organization_id = (SELECT rs.organization_id FROM test_session rs WHERE rs.id = ref.session_id)
+			WHERE r.participant_id = ? AND r.status <> 'rejected'
 			ORDER BY t.name, s.session_date
 		`, id)
 		if err != nil {

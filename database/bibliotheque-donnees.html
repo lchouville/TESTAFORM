@@ -733,7 +733,8 @@ var ENTITIES = [
 
   { id: 'GROUPE', table: 'participant_group', status: 'done', ref: 'CDC §6.2 étape 5',
     desc: "Classe, équipe… « participant_group » car GROUP est réservé en SQL.",
-    attrs: [ id(), { n: 'nom', p: 'name', t: 'VARCHAR(100)', nn: true } ] },
+    attrs: [ id(), { n: 'nom', p: 'name', t: 'VARCHAR(100)', nn: true } ],
+    indexes: [ { name: 'uq_participant_group_org_name', cols: ['organization_id', 'name'], unique: true } ] },
 
   { id: 'PARTICIPANT', table: 'participant', status: 'done', ref: 'CDC §7.1, §7.2, §16.1',
     desc: "Personne testée, sans compte classique : accès par lien/QR sécurisé par un jeton unique (stocké haché, comme les sessions).",
@@ -814,7 +815,7 @@ var ENTITIES = [
       { n: 'date_saisie', p: 'entered_at', t: 'DATETIME', nn: true, def: 'CURRENT_TIMESTAMP' },
       { n: 'date_validation', p: 'validated_at', t: 'DATETIME' } ],
     extraFks: [ { n: 'session_id', p: 'session_id', ref: 'SESSION', nn: true, del: 'CASCADE', denorm: true } ],
-    indexes: [ { name: 'uq_result_participant_test', cols: ['participant_id', 'test_id'], unique: true } ] },
+    indexes: [ { name: 'uq_result_participant_test_session', cols: ['participant_id', 'test_id', 'session_id'], unique: true } ] },
 
   { id: 'FICHE_RESULTAT', table: 'result_sheet', status: 'done', ref: 'CDC §10',
     attrs: [ id(),
@@ -883,13 +884,19 @@ var ASSOCS = [
     fk: { in: 'SESSION_CONNEXION', n: 'utilisateur_id', p: 'user_id', nn: true, del: 'CASCADE' } },
   { id: 'organiser', verb: 'organiser', status: 'done', a: { e: 'SESSION', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
     fk: { in: 'SESSION', n: 'structure_id', p: 'organization_id', nn: true, del: 'RESTRICT' } },
-  { id: 'contenir', verb: 'contenir', status: 'done', a: { e: 'GROUPE', c: '1,1' }, b: { e: 'SESSION', c: '0,n' },
-    fk: { in: 'GROUPE', n: 'session_id', p: 'session_id', nn: true, del: 'CASCADE' } },
+  { id: 'contenir', verb: 'contenir', status: 'done', a: { e: 'GROUPE', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
+    fk: { in: 'GROUPE', n: 'structure_id', p: 'organization_id', nn: true, del: 'CASCADE' } },
+  { id: 'affecter', verb: 'affecter', status: 'done', a: { e: 'SESSION', c: '0,n' }, b: { e: 'GROUPE', c: '0,n' },
+    join: { id: 'SESSION_GROUPE', table: 'session_group', cols: [ { n: 'session_id', p: 'session_id' }, { n: 'groupe_id', p: 'group_id' } ] },
+    note: "Un groupe est affecté à une ou plusieurs sessions : ses membres y participent." },
   { id: 'ouvrir_saisie', verb: 'ouvrir la saisie', status: 'done', a: { e: 'SESSION', c: '0,n' }, b: { e: 'GROUPE', c: '0,n' },
     join: { id: 'SAISIE_GROUPE', table: 'session_entry_group', cols: [ { n: 'session_id', p: 'session_id' }, { n: 'groupe_id', p: 'group_id' } ] },
     note: "§7.3 « ouverte à tous ou uniquement à certains groupes »" },
-  { id: 'concerner', verb: 'concerner', status: 'done', a: { e: 'PARTICIPANT', c: '1,1' }, b: { e: 'SESSION', c: '0,n' },
-    fk: { in: 'PARTICIPANT', n: 'session_id', p: 'session_id', nn: true, del: 'CASCADE' } },
+  { id: 'appartenir', verb: 'appartenir', status: 'done', a: { e: 'PARTICIPANT', c: '1,1' }, b: { e: 'STRUCTURE', c: '0,n' },
+    fk: { in: 'PARTICIPANT', n: 'structure_id', p: 'organization_id', nn: true, del: 'CASCADE' } },
+  { id: 'participer', verb: 'participer', status: 'done', a: { e: 'SESSION', c: '0,n' }, b: { e: 'PARTICIPANT', c: '0,n' },
+    join: { id: 'SESSION_PARTICIPANT', table: 'session_participant', cols: [ { n: 'session_id', p: 'session_id' }, { n: 'participant_id', p: 'participant_id' } ] },
+    note: "Participants d'une session ; l'affectation d'un groupe y inscrit ses membres." },
   { id: 'regrouper', verb: 'regrouper', status: 'done', a: { e: 'PARTICIPANT', c: '0,1' }, b: { e: 'GROUPE', c: '0,n' },
     fk: { in: 'PARTICIPANT', n: 'groupe_id', p: 'group_id', del: 'SET NULL' } },
   { id: 'limiter_saisie', verb: 'limiter la saisie', status: 'done', a: { e: 'SESSION', c: '0,n' }, b: { e: 'TEST', c: '0,n' },
@@ -935,7 +942,7 @@ var GRID = {
   SAISIE_GROUPE: [0, 1], SESSION: [1, 1], SAISIE_TEST: [2, 1], UTILISATEUR: [3, 1], JOURNAL_ACTION: [4, 1],
   GROUPE: [0, 2], PARTICIPANT: [1, 2], RESULTAT: [2, 2], TEST: [3, 2], QUALITE_PHYSIQUE: [4, 2],
   CONSENTEMENT: [0, 3], NIVEAU: [2, 3], BAREME: [3, 3], TRANCHE_AGE: [4, 3],
-  FICHE_RESULTAT: [0, 4], LABEL_AGE_AFFICHAGE: [3, 4], TEST_TRANCHE: [4, 4]
+  SESSION_PARTICIPANT: [1, 3], SESSION_GROUPE: [1, 4], FICHE_RESULTAT: [0, 4], LABEL_AGE_AFFICHAGE: [3, 4], TEST_TRANCHE: [4, 4]
 };
 
 /* ---------- dérivation MLD / MPD ---------- */

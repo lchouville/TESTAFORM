@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { cellKey, dequeue, enqueue, isRetryable, queued, subscribe } from '../api/outbox'
 import { fetchEntrySheet, saveResult } from '../api/sessions'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
@@ -16,11 +17,31 @@ import './TestDetail.css'
 
 // Cellule de saisie d'un résultat : enregistrée quand on quitte le champ.
 function ResultCell({ sessionId, participant, test, initial, onSaved, disabled }) {
-  const [text, setText] = useState(initial?.performance === undefined ? '' : formatNumber(initial.performance))
-  const [level, setLevel] = useState(initial?.level ?? null)
-  const [state, setState] = useState('idle') // idle | saving | saved | error
+  const key = cellKey({ sessionId, participantId: participant.id, testId: test.id })
+  // Une saisie mise en attente hors connexion prime sur la valeur du serveur.
+  const pending = queued(key)
+  const shown = pending ? pending.performance : initial?.performance
+  const [text, setText] = useState(shown == null ? '' : formatNumber(shown))
+  const [level, setLevel] = useState(pending ? null : (initial?.level ?? null))
+  const [state, setState] = useState(pending ? 'queued' : 'idle') // idle | saving | saved | queued | error
   const [error, setError] = useState(null)
   const [lastSaved, setLastSaved] = useState(text)
+
+  // Envoi différé réussi ou refusé par le serveur.
+  useEffect(
+    () =>
+      subscribe((e) => {
+        if (e.key !== key) return
+        if (e.type === 'sent') {
+          setLevel(e.result?.level ?? null)
+          setState('saved')
+        } else if (e.type === 'rejected') {
+          setState('error')
+          setError(e.message)
+        }
+      }),
+    [key],
+  )
 
   async function commit() {
     if (text === lastSaved) return
@@ -33,13 +54,23 @@ function ResultCell({ sessionId, participant, test, initial, onSaved, disabled }
     setError(null)
     try {
       const res = await saveResult(sessionId, participant.id, test.id, value)
+      dequeue(key)
       setLevel(res.level)
       setLastSaved(text)
       setState('saved')
       onSaved(participant.id, test.id, value, res.level)
     } catch (err) {
-      setState('error')
-      setError(err.message)
+      if (isRetryable(err)) {
+        // Connexion ou serveur indisponible : on garde la saisie et on la renverra.
+        enqueue({ sessionId, participantId: participant.id, testId: test.id, performance: value })
+        setLevel(null)
+        setLastSaved(text)
+        setState('queued')
+        onSaved(participant.id, test.id, value, null)
+      } else {
+        setState('error')
+        setError(err.message)
+      }
     }
   }
 
@@ -65,10 +96,11 @@ function ResultCell({ sessionId, participant, test, initial, onSaved, disabled }
       <span className="entry-cell__status" aria-live="polite">
         {state === 'saving' && 'Enregistrement…'}
         {state === 'saved' && <Icon name="check" />}
+        {state === 'queued' && 'En attente d’envoi'}
         {state === 'error' && <span className="entry-cell__error">{error}</span>}
       </span>
-      {state !== 'error' && level && <Badge tone={level.badge || 'grey'}>{level.label}</Badge>}
-      {state !== 'error' && !level && lastSaved !== '' && <Badge>Hors barème</Badge>}
+      {state !== 'error' && state !== 'queued' && level && <Badge tone={level.badge || 'grey'}>{level.label}</Badge>}
+      {state !== 'error' && state !== 'queued' && !level && lastSaved !== '' && <Badge>Hors barème</Badge>}
     </div>
   )
 }

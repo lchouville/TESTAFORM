@@ -58,15 +58,15 @@ func Stars(levelOrders []int, maxLevel int) (stars int, ok bool) {
 	return min(max(stars, 1), 5), true
 }
 
-// ParticipantStars reads the non rejected results of a participant that have
-// a level, and the highest active level, then applies Stars.
-func ParticipantStars(db *sql.DB, participantID string) (stars int, ok bool, err error) {
+// ParticipantStars reads the non rejected results of a participant in one
+// session that have a level, and the highest active level, then applies Stars.
+func ParticipantStars(db *sql.DB, participantID, sessionID string) (stars int, ok bool, err error) {
 	var maxLevel int
 	if err = db.QueryRow(`SELECT COALESCE(MAX(level_order), 0) FROM level WHERE is_active`).Scan(&maxLevel); err != nil {
 		return 0, false, err
 	}
 	rows, err := db.Query(`SELECT l.level_order FROM result r JOIN level l ON l.id = r.level_id
-		WHERE r.participant_id = ? AND r.status <> 'rejected'`, participantID)
+		WHERE r.participant_id = ? AND r.session_id = ? AND r.status <> 'rejected'`, participantID, sessionID)
 	if err != nil {
 		return 0, false, err
 	}

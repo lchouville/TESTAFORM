@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { deleteGroup, deleteParticipant, fetchGroups, fetchParticipants, fetchSession } from '../api/sessions'
+import { fetchSession, fetchSessionGroups, fetchSessionParticipants, removeSessionParticipant } from '../api/sessions'
 import { fetchTests } from '../api/tests'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
@@ -16,8 +16,8 @@ import { AgeBadge, ParticipantStatus } from '../components/ParticipantBadges'
 import { formatDate, matchesWords, SESSION_CATEGORY, SESSION_STATUS, unitLabel } from '../labels'
 import { href } from '../router'
 import AccessLinkDialog from './AccessLinkDialog'
-import GroupFormDialog from './GroupFormDialog'
-import GroupMembersDialog from './GroupMembersDialog'
+import AddExistingParticipantDialog from './AddExistingParticipantDialog'
+import SessionGroupsDialog from './SessionGroupsDialog'
 import ImportParticipantsDialog from './ImportParticipantsDialog'
 import ParticipantFormDialog from './ParticipantFormDialog'
 import SessionFormDialog from './SessionFormDialog'
@@ -28,17 +28,15 @@ import './TestDetail.css' // .back-link, partagé avec la fiche d'un test
 // chaque formulaire. Une session terminée est en lecture seule.
 export default function SessionDetail({ user, onLogout, id, tab = 'participants' }) {
   const { data: session, error, reload: reloadSession } = useApi(() => fetchSession(id), [id])
-  const { data: allParticipants, reload: reloadParticipants } = useApi(fetchParticipants)
-  const { data: groups, reload: reloadGroups } = useApi(() => fetchGroups(id), [id])
+  const { data: allParticipants, reload: reloadParticipants } = useApi(() => fetchSessionParticipants(id), [id])
+  const { data: groups, reload: reloadGroups } = useApi(() => fetchSessionGroups(id), [id])
   const { data: tests } = useApi(() => fetchTests().catch(() => []))
   const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState(null)
 
   const locked = session?.status === 'closed'
   const canEdit = user.role !== 'accountant_reader' && !locked
-  const participants = (allParticipants ?? []).filter(
-    (p) => p.session_id === id && matchesWords(query, p.first_name, p.last_name, p.group),
-  )
+  const participants = (allParticipants ?? []).filter((p) => matchesWords(query, p.first_name, p.last_name, p.group))
   const chosenTests = (tests ?? []).filter((t) => session?.test_ids?.includes(t.id))
   const done = () => {
     setDialog(null)
@@ -94,6 +92,9 @@ export default function SessionDetail({ user, onLogout, id, tab = 'participants'
                       <Button variant="secondary" icon="upload" onClick={() => setDialog({ mode: 'import' })}>
                         Importer
                       </Button>
+                      <Button variant="secondary" icon="userPlus" onClick={() => setDialog({ mode: 'existing' })}>
+                        Personne existante
+                      </Button>
                       <Button icon="plus" onClick={() => setDialog({ mode: 'participant' })}>
                         Ajouter
                       </Button>
@@ -122,7 +123,7 @@ export default function SessionDetail({ user, onLogout, id, tab = 'participants'
                               <Button variant="secondary" icon="edit" aria-label={`Modifier ${p.first_name} ${p.last_name}`} onClick={() => setDialog({ mode: 'participant', participant: p })}>
                                 Modifier
                               </Button>
-                              <Button variant="ghost" icon="trash" aria-label={`Supprimer ${p.first_name} ${p.last_name}`} onClick={() => setDialog({ mode: 'delete-participant', participant: p })} />
+                              <Button variant="ghost" icon="close" aria-label={`Retirer ${p.first_name} ${p.last_name} de la session`} onClick={() => setDialog({ mode: 'remove-participant', participant: p })} />
                             </>
                           )}
                         </>
@@ -137,8 +138,8 @@ export default function SessionDetail({ user, onLogout, id, tab = 'participants'
 
           {tab === 'groupes' && (
             <Panel>
-              <ListToolbar actions={canEdit && <Button icon="plus" onClick={() => setDialog({ mode: 'group' })}>Nouveau groupe</Button>}>
-                <span className="panel__title">Classes et équipes de la session</span>
+              <ListToolbar actions={canEdit && <Button icon="plus" onClick={() => setDialog({ mode: 'groups' })}>Affecter des groupes</Button>}>
+                <span className="panel__title">Groupes affectés à la session</span>
               </ListToolbar>
               <ItemGrid empty={groups ? 'Aucun groupe' : 'Chargement…'}>
                 {(groups ?? []).map((g) => (
@@ -146,19 +147,6 @@ export default function SessionDetail({ user, onLogout, id, tab = 'participants'
                     key={g.id}
                     title={g.name}
                     sub={`${g.participants} participant${g.participants > 1 ? 's' : ''}`}
-                    actions={
-                      canEdit && (
-                        <>
-                          <Button variant="secondary" icon="userPlus" aria-label={`Gérer les membres du groupe ${g.name}`} onClick={() => setDialog({ mode: 'members', group: g })}>
-                            Membres
-                          </Button>
-                          <Button variant="secondary" icon="edit" aria-label={`Renommer le groupe ${g.name}`} onClick={() => setDialog({ mode: 'group', group: g })}>
-                            Renommer
-                          </Button>
-                          <Button variant="ghost" icon="trash" aria-label={`Supprimer le groupe ${g.name}`} onClick={() => setDialog({ mode: 'delete-group', group: g })} />
-                        </>
-                      )
-                    }
                   />
                 ))}
               </ItemGrid>
@@ -188,17 +176,11 @@ export default function SessionDetail({ user, onLogout, id, tab = 'participants'
       )}
       {dialog?.mode === 'import' && <ImportParticipantsDialog presetSessionId={id} onClose={() => setDialog(null)} onDone={done} />}
       {dialog?.mode === 'link' && <AccessLinkDialog participant={dialog.participant} onClose={() => setDialog(null)} />}
-      {dialog?.mode === 'group' && <GroupFormDialog group={dialog.group} presetSessionId={id} onClose={() => setDialog(null)} onSaved={done} />}
-      {dialog?.mode === 'members' && <GroupMembersDialog group={dialog.group} onClose={() => setDialog(null)} onSaved={done} />}
-      {dialog?.mode === 'delete-participant' && (
-        <ConfirmDialog title="Supprimer le participant" onConfirm={() => deleteParticipant(dialog.participant.id)} onClose={() => setDialog(null)} onDone={done}>
-          Supprimer définitivement {dialog.participant.first_name} {dialog.participant.last_name}
-          {dialog.participant.tested && ' ainsi que ses résultats'} ? Cette action est irréversible.
-        </ConfirmDialog>
-      )}
-      {dialog?.mode === 'delete-group' && (
-        <ConfirmDialog title="Supprimer le groupe" onConfirm={() => deleteGroup(dialog.group.id)} onClose={() => setDialog(null)} onDone={done}>
-          Supprimer le groupe {dialog.group.name} ? Ses participants restent dans la session, sans groupe.
+      {dialog?.mode === 'groups' && <SessionGroupsDialog session={session} onClose={() => setDialog(null)} onSaved={done} />}
+      {dialog?.mode === 'existing' && <AddExistingParticipantDialog session={session} onClose={() => setDialog(null)} onAdded={done} />}
+      {dialog?.mode === 'remove-participant' && (
+        <ConfirmDialog title="Retirer de la session" onConfirm={() => removeSessionParticipant(id, dialog.participant.id)} onClose={() => setDialog(null)} onDone={done}>
+          Retirer {dialog.participant.first_name} {dialog.participant.last_name} de cette session ? La personne reste dans sa structure.
         </ConfirmDialog>
       )}
     </AppShell>

@@ -42,6 +42,7 @@ for (const [role, email] of Object.entries(USERS)) {
     await grab(`/api/sessions/${s.id}`)
     await grab(`/api/sessions/${s.id}/entry`)
     await grab(`/api/sessions/${s.id}/groups`)
+    await grab(`/api/sessions/${s.id}/participants`)
   }
   for (const g of data['/api/groups'] ?? []) await grab(`/api/groups/${g.id}/members`)
   for (const p of data['/api/participants'] ?? []) {
