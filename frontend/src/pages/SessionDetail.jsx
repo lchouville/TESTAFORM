@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fetchSession, fetchSessionGroups, fetchSessionParticipants, removeSessionParticipant } from '../api/sessions'
+import { EXPORTS_AVAILABLE, fetchSession, fetchSessionGroups, fetchSessionParticipants, participantPdfUrl, removeSessionParticipant, sessionExportUrl } from '../api/sessions'
 import { fetchTests } from '../api/tests'
 import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
@@ -66,6 +66,18 @@ export default function SessionDetail({ user, onLogout, id, tab = 'participants'
             actions={
               <>
                 <Badge tone={SESSION_STATUS[session.status]?.tone}>{SESSION_STATUS[session.status]?.label ?? session.status}</Badge>
+                {EXPORTS_AVAILABLE && (
+                  <>
+                    <a className="btn btn--secondary" href={sessionExportUrl(id, 'xlsx')} download>
+                      <Icon name="download" />
+                      Excel
+                    </a>
+                    <a className="btn btn--secondary" href={sessionExportUrl(id, 'csv')} download>
+                      <Icon name="download" />
+                      CSV
+                    </a>
+                  </>
+                )}
                 {canEdit && (
                   <>
                     <a className="btn btn--primary" href={href('sessions', id, 'saisie')}>
@@ -118,6 +130,12 @@ export default function SessionDetail({ user, onLogout, id, tab = 'participants'
                           <Button variant="secondary" icon="link" aria-label={`Lien d'accès de ${p.first_name} ${p.last_name}`} onClick={() => setDialog({ mode: 'link', participant: p })}>
                             Lien
                           </Button>
+                          {EXPORTS_AVAILABLE && (
+                            <a className="btn btn--secondary" href={participantPdfUrl(p.id)} download aria-label={`Fiche PDF de ${p.first_name} ${p.last_name}`}>
+                              <Icon name="download" />
+                              PDF
+                            </a>
+                          )}
                           {canEdit && (
                             <>
                               <Button variant="secondary" icon="edit" aria-label={`Modifier ${p.first_name} ${p.last_name}`} onClick={() => setDialog({ mode: 'participant', participant: p })}>
