@@ -36,6 +36,11 @@ export function createAccessToken(id) {
 }
 
 /** GET /api/p/{token} : identité du participant, sans connexion. */
+/** GET /api/p/{token}/history : résultats de la même personne dans le temps, par test. */
+export function fetchParticipantHistory(token) {
+  return apiFetch(`/api/p/${encodeURIComponent(token)}/history`)
+}
+
 export function fetchParticipantByToken(token) {
   return apiFetch(`/api/p/${encodeURIComponent(token)}`)
 }

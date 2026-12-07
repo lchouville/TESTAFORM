@@ -15,7 +15,8 @@ import SessionFormDialog from './SessionFormDialog'
 
 const STATUS_OPTIONS = Object.entries(SESSION_STATUS).map(([value, s]) => ({ value, label: s.label }))
 
-export default function Sessions({ user, onLogout }) {
+// startCreating : ouvre directement le formulaire (raccourci #/sessions/new).
+export default function Sessions({ user, onLogout, startCreating }) {
   const { data, error, reload } = useApi(fetchSessions)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState([])
@@ -26,7 +27,7 @@ export default function Sessions({ user, onLogout }) {
   const multiOrg = user.role !== 'delegate_user'
   const canEdit = user.role !== 'accountant_reader'
   // null, { mode: 'create' }, { mode: 'edit', session } ou { mode: 'delete', session }
-  const [dialog, setDialog] = useState(null)
+  const [dialog, setDialog] = useState(startCreating ? { mode: 'create' } : null)
   const closeAndReload = () => {
     setDialog(null)
     reload()
@@ -61,7 +62,7 @@ export default function Sessions({ user, onLogout }) {
             {sessions.map((s) => (
               <ItemCard
                 key={s.id}
-                title={s.name}
+                title={<a className="item-card__name" href={href('sessions', s.id)}>{s.name}</a>}
                 tag={<Badge>{SESSION_CATEGORY[s.category] ?? s.category}</Badge>}
                 sub={[formatDate(s.date), `${s.participants} participant${s.participants > 1 ? 's' : ''}`, `${s.tests} test${s.tests > 1 ? 's' : ''}`, multiOrg && s.organization]
                   .filter(Boolean)
@@ -72,18 +73,24 @@ export default function Sessions({ user, onLogout }) {
                     <>
                       {s.status !== 'closed' && (
                         <Button
-                          variant="ghost"
+                          variant="secondary"
                           icon="clipboard"
                           aria-label={`Saisir les résultats de la session ${s.name}`}
                           onClick={() => (window.location.hash = href('sessions', s.id, 'saisie'))}
-                        />
+                        >
+                          Saisir les résultats
+                        </Button>
                       )}
-                      <Button
-                        variant="ghost"
-                        icon="edit"
-                        aria-label={`Modifier la session ${s.name}`}
-                        onClick={() => setDialog({ mode: 'edit', session: s })}
-                      />
+                      {s.status !== 'closed' && (
+                        <Button
+                          variant="secondary"
+                          icon="edit"
+                          aria-label={`Modifier la session ${s.name}`}
+                          onClick={() => setDialog({ mode: 'edit', session: s })}
+                        >
+                          Modifier
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         icon="trash"

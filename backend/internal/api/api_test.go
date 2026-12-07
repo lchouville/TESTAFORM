@@ -354,6 +354,41 @@ func TestSessionWithResultsCannotBeDeleted(t *testing.T) {
 	a.expect(200, "GET", "/api/sessions/"+id, nil)
 }
 
+// A finished session is read-only: the session itself and its participants
+// cannot be edited or deleted any more (results, groups and imports are
+// already refused, see the tests above).
+func TestClosedSessionIsReadOnly(t *testing.T) {
+	a := login(t, admin)
+	org := idByName(t, a, "/api/organizations", "AC Rouen")
+	closed := idByName(t, a, "/api/sessions", "Détection U14")
+
+	b := sessionBody("Renommée")
+	b["organization_id"] = org
+	rec := a.expect(409, "PUT", "/api/sessions/"+closed, b)
+	if errorOf(t, rec) != "Cette session est terminée : elle n'est plus modifiable" {
+		t.Errorf("error = %q", errorOf(t, rec))
+	}
+
+	var pid string
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
+		if p["last_name"] == "Bertrand" {
+			pid = p["id"].(string)
+		}
+	}
+	if pid == "" {
+		t.Fatal("demo participant not found")
+	}
+	a.expect(409, "PUT", "/api/participants/"+pid, participantBody(closed))
+	a.expect(409, "DELETE", "/api/participants/"+pid, nil)
+	a.expect(200, "GET", "/api/participants/"+pid, nil)
+
+	// Closing a session is still possible; it is locked afterwards.
+	id := decode[map[string]string](t, a.expect(201, "POST", "/api/sessions", func() row { n := sessionBody("A clore"); n["organization_id"] = org; return n }()))["id"]
+	b["status"] = "closed"
+	a.expect(200, "PUT", "/api/sessions/"+id, b)
+	a.expect(409, "PUT", "/api/sessions/"+id, b)
+}
+
 // -------------------------------------------------------- participants
 
 func participantBody(sessionID string) row {
@@ -687,14 +722,15 @@ func TestSessionTestsChoice(t *testing.T) {
 
 func TestTestWithResultsCannotBeRemovedFromSession(t *testing.T) {
 	a := login(t, admin)
-	session := idByName(t, a, "/api/sessions", "Détection U14")
+	// In progress with one result (a closed session cannot be edited at all).
+	session := idByName(t, a, "/api/sessions", "Bilan de mi-saison — hiver")
 
 	current := decode[row](t, a.expect(200, "GET", "/api/sessions/"+session, nil))
-	body := sessionBody("Détection U14")
+	body := sessionBody("Bilan de mi-saison — hiver")
 	body["date"], body["status"], body["category"] = current["date"], current["status"], current["category"]
 	body["organization_id"] = current["organization_id"]
 	body["test_ids"] = []string{}
-	if msg := errorOf(t, a.expect(400, "PUT", "/api/sessions/"+session, body)); !strings.Contains(msg, "Course navette") {
+	if msg := errorOf(t, a.expect(400, "PUT", "/api/sessions/"+session, body)); msg == "" || strings.Contains(msg, "terminée") {
 		t.Errorf("message = %q", msg)
 	}
 }
@@ -1078,4 +1114,68 @@ func TestParticipantSheet(t *testing.T) {
 	login(t, delegate2).expect(404, "GET", "/api/participants/"+pid+"/sheet", nil)
 	anonymous(t).expect(401, "GET", "/api/participants/"+pid+"/sheet", nil)
 	login(t, accountant).expect(403, "GET", "/api/participants/"+pid+"/sheet", nil)
+}
+
+// The history is reached with the participant's secret link and links the
+// results of the same person (name + birth date) across sessions, oldest
+// first, per test.
+func TestParticipantHistory(t *testing.T) {
+	// demo.sql gives Léo Bertrand ("Détection U14") this fixed token.
+	const token = "demo-participant-token"
+	h := decode[struct {
+		Tests []struct {
+			Name      string `json:"name"`
+			Unit      string `json:"unit"`
+			Direction string `json:"direction"`
+			Points    []struct {
+				Date        string  `json:"date"`
+				Session     string  `json:"session"`
+				Performance float64 `json:"performance"`
+			} `json:"points"`
+		} `json:"tests"`
+	}](t, anonymous(t).expect(200, "GET", "/api/p/"+token+"/history", nil))
+
+	found := false
+	for _, ts := range h.Tests {
+		if ts.Name != "Course navette" {
+			continue
+		}
+		found = true
+		if len(ts.Points) != 3 || ts.Unit == "" || ts.Direction != "higher_is_better" {
+			t.Fatalf("course navette = %+v", ts)
+		}
+		for i := 1; i < len(ts.Points); i++ {
+			if ts.Points[i].Date <= ts.Points[i-1].Date {
+				t.Errorf("points not in chronological order: %+v", ts.Points)
+			}
+		}
+		if ts.Points[2].Performance != 1240 || ts.Points[2].Session != "Détection U14" {
+			t.Errorf("latest point = %+v", ts.Points[2])
+		}
+	}
+	if !found {
+		t.Error("course navette missing from the history")
+	}
+
+	// The link is the only credential: unknown token, generic 404.
+	anonymous(t).expect(404, "GET", "/api/p/unknown/history", nil)
+}
+
+// The participants list carries the session id, so a session page can show
+// its own participants.
+func TestParticipantListHasSessionID(t *testing.T) {
+	a := login(t, admin)
+	session := idByName(t, a, "/api/sessions", "Détection U14")
+	n := 0
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
+		if p["session"] == "Détection U14" {
+			n++
+			if p["session_id"] != session {
+				t.Errorf("session_id = %v, want %s", p["session_id"], session)
+			}
+		}
+	}
+	if n == 0 {
+		t.Error("no participant found in the demo session")
+	}
 }

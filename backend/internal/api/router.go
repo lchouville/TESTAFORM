@@ -24,6 +24,7 @@ func NewHandler(conn *sql.DB, allowedOrigin string, cookies auth.CookieOptions) 
 	mux.Handle("/api/me", auth.RequireSession(conn, auth.MeHandler()))
 	mux.Handle("GET /api/progress", dashboard.PublicHandler(conn))
 	mux.Handle("GET /api/p/{token}/sheet", sessions.PublicSheet(conn))
+	mux.Handle("GET /api/p/{token}/history", sessions.PublicHistory(conn))
 	mux.Handle("/api/dashboard", auth.RequireRole(conn, dashboard.Handler(conn), "league_admin", "delegate_user"))
 
 	// Sessions and participants: the accountant may consult them (CDC §5.4),

@@ -16,14 +16,15 @@ import ParticipantFormDialog from './ParticipantFormDialog'
 
 const STATUS_OPTIONS = Object.entries(PARTICIPANT_STATUS).map(([value, s]) => ({ value, label: s.label }))
 
-export default function Participants({ user, onLogout }) {
+// startCreating : ouvre directement le formulaire (raccourci #/participants/new).
+export default function Participants({ user, onLogout, startCreating }) {
   const { data, error, reload } = useApi(fetchParticipants)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState([])
   const [ageBand, setAgeBand] = useState([])
   const [group, setGroup] = useState([])
   // null, { mode: 'create' }, { mode: 'edit', participant } ou { mode: 'delete', participant }
-  const [dialog, setDialog] = useState(null)
+  const [dialog, setDialog] = useState(startCreating ? { mode: 'create' } : null)
   const canEdit = user.role !== 'accountant_reader'
   const closeAndReload = () => {
     setDialog(null)
@@ -95,23 +96,31 @@ export default function Participants({ user, onLogout }) {
                   canEdit && (
                     <>
                       <Button
-                        variant="ghost"
+                        variant="secondary"
                         icon="link"
                         aria-label={`Lien d'accès de ${p.first_name} ${p.last_name}`}
                         onClick={() => setDialog({ mode: 'link', participant: p })}
-                      />
-                      <Button
-                        variant="ghost"
-                        icon="edit"
-                        aria-label={`Modifier ${p.first_name} ${p.last_name}`}
-                        onClick={() => setDialog({ mode: 'edit', participant: p })}
-                      />
-                      <Button
-                        variant="ghost"
-                        icon="trash"
-                        aria-label={`Supprimer ${p.first_name} ${p.last_name}`}
-                        onClick={() => setDialog({ mode: 'delete', participant: p })}
-                      />
+                      >
+                        Lien
+                      </Button>
+                      {!p.session_closed && (
+                        <>
+                          <Button
+                            variant="secondary"
+                            icon="edit"
+                            aria-label={`Modifier ${p.first_name} ${p.last_name}`}
+                            onClick={() => setDialog({ mode: 'edit', participant: p })}
+                          >
+                            Modifier
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            icon="trash"
+                            aria-label={`Supprimer ${p.first_name} ${p.last_name}`}
+                            onClick={() => setDialog({ mode: 'delete', participant: p })}
+                          />
+                        </>
+                      )}
                     </>
                   )
                 }
