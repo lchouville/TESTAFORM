@@ -47,6 +47,7 @@ for (const [role, email] of Object.entries(USERS)) {
   for (const p of data['/api/participants'] ?? []) {
     await grab(`/api/participants/${p.id}`)
     await grab(`/api/participants/${p.id}/sheet`)
+    await grab(`/api/participants/${p.id}/history`)
   }
   for (const t of data['/api/tests'] ?? []) await grab(`/api/tests/${t.id}`)
   out.users[role] = { me, data }

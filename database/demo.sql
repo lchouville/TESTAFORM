@@ -228,3 +228,43 @@ FROM (VALUES
 JOIN participant p ON p.first_name = v.first_name AND p.last_name = v.last_name
 JOIN test_session s ON s.id = p.session_id
 JOIN physical_test t ON t.name = v.test;
+
+-- ============================================================
+-- HISTORY -- two earlier sessions where three participants were already
+-- tested (same name and birth date as in "Détection U14"), so the
+-- participant evolution charts have curves to draw.
+-- ============================================================
+INSERT INTO test_session (name, session_date, location, category, status, organization_id)
+SELECT v.name, v.session_date, 'Stade Mermoz, Rouen', 'event', 'closed', o.id
+FROM (VALUES
+  ROW('Détection U14 — printemps', '2026-03-14'),
+  ROW('Détection U14 — été',       '2026-06-13')
+) AS v(name, session_date)
+JOIN organization o ON o.name = 'AC Rouen';
+
+INSERT INTO participant (last_name, first_name, birth_date, sex, height_cm, weight_kg, is_licensed, sport,
+                         access_token_hash, entry_source, session_id)
+SELECT p.last_name, p.first_name, p.birth_date, p.sex, p.height_cm - v.grow, p.weight_kg - v.grow / 2, TRUE, 'Athlétisme',
+       SHA2(UUID(), 256), 'manual', s.id
+FROM (VALUES ROW('Détection U14 — printemps', 2.0), ROW('Détection U14 — été', 1.0)) AS v(session, grow)
+JOIN test_session s ON s.name = v.session
+JOIN participant p ON p.last_name IN ('Bertrand', 'Lefèvre', 'Dubois')
+JOIN test_session cur ON cur.id = p.session_id AND cur.name = 'Détection U14';
+
+INSERT INTO result (participant_id, test_id, session_id, performance, status, entered_by, validated_at)
+SELECT p.id, t.id, p.session_id, v.performance, 'validated', 'staff', s.session_date
+FROM (VALUES
+  ROW('Détection U14 — printemps', 'Bertrand', 'Course navette',     1010.00),
+  ROW('Détection U14 — été',       'Bertrand', 'Course navette',     1130.00),
+  ROW('Détection U14 — printemps', 'Bertrand', 'Course rapide 30 m',    5.80),
+  ROW('Détection U14 — été',       'Bertrand', 'Course rapide 30 m',    5.55),
+  ROW('Détection U14 — printemps', 'Bertrand', 'Pompes',               15.00),
+  ROW('Détection U14 — été',       'Bertrand', 'Pompes',               18.00),
+  ROW('Détection U14 — printemps', 'Lefèvre',  'Course navette',      940.00),
+  ROW('Détection U14 — été',       'Lefèvre',  'Course navette',     1000.00),
+  ROW('Détection U14 — printemps', 'Dubois',   'Course navette',      900.00),
+  ROW('Détection U14 — été',       'Dubois',   'Course navette',      950.00)
+) AS v(session, last_name, test, performance)
+JOIN test_session s ON s.name = v.session
+JOIN participant p ON p.session_id = s.id AND p.last_name = v.last_name
+JOIN physical_test t ON t.name = v.test;

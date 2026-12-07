@@ -1115,3 +1115,59 @@ func TestParticipantSheet(t *testing.T) {
 	anonymous(t).expect(401, "GET", "/api/participants/"+pid+"/sheet", nil)
 	login(t, accountant).expect(403, "GET", "/api/participants/"+pid+"/sheet", nil)
 }
+
+// The history links the results of the same person (name + birth date) across
+// sessions, oldest first, per test.
+func TestParticipantHistory(t *testing.T) {
+	a := login(t, admin)
+	var pid string
+	for _, p := range decode[[]row](t, a.expect(200, "GET", "/api/participants", nil)) {
+		if p["last_name"] == "Bertrand" && p["session"] == "Détection U14" {
+			pid = p["id"].(string)
+		}
+	}
+	if pid == "" {
+		t.Fatal("demo participant not found")
+	}
+
+	h := decode[struct {
+		Tests []struct {
+			Name      string `json:"name"`
+			Unit      string `json:"unit"`
+			Direction string `json:"direction"`
+			Points    []struct {
+				Date        string  `json:"date"`
+				Session     string  `json:"session"`
+				Performance float64 `json:"performance"`
+			} `json:"points"`
+		} `json:"tests"`
+	}](t, a.expect(200, "GET", "/api/participants/"+pid+"/history", nil))
+
+	found := false
+	for _, ts := range h.Tests {
+		if ts.Name != "Course navette" {
+			continue
+		}
+		found = true
+		if len(ts.Points) != 3 || ts.Unit == "" || ts.Direction != "higher_is_better" {
+			t.Fatalf("course navette = %+v", ts)
+		}
+		for i := 1; i < len(ts.Points); i++ {
+			if ts.Points[i].Date <= ts.Points[i-1].Date {
+				t.Errorf("points not in chronological order: %+v", ts.Points)
+			}
+		}
+		if ts.Points[2].Performance != 1240 || ts.Points[2].Session != "Détection U14" {
+			t.Errorf("latest point = %+v", ts.Points[2])
+		}
+	}
+	if !found {
+		t.Error("course navette missing from the history")
+	}
+
+	// Same scope rules as the participant itself.
+	login(t, delegate).expect(200, "GET", "/api/participants/"+pid+"/history", nil)
+	login(t, delegate2).expect(404, "GET", "/api/participants/"+pid+"/history", nil)
+	login(t, accountant).expect(403, "GET", "/api/participants/"+pid+"/history", nil)
+	anonymous(t).expect(401, "GET", "/api/participants/"+pid+"/history", nil)
+}

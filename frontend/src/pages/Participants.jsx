@@ -11,6 +11,7 @@ import Panel, { PageHead } from '../components/Panel'
 import { AgeBadge, ParticipantStatus } from '../components/ParticipantBadges'
 import { ageBandOptions, matchesWords, PARTICIPANT_STATUS } from '../labels'
 import AccessLinkDialog from './AccessLinkDialog'
+import ParticipantHistoryDialog from './ParticipantHistoryDialog'
 import ImportParticipantsDialog from './ImportParticipantsDialog'
 import ParticipantFormDialog from './ParticipantFormDialog'
 
@@ -96,6 +97,12 @@ export default function Participants({ user, onLogout }) {
                     <>
                       <Button
                         variant="ghost"
+                        icon="chart"
+                        aria-label={`Évolution de ${p.first_name} ${p.last_name}`}
+                        onClick={() => setDialog({ mode: 'history', participant: p })}
+                      />
+                      <Button
+                        variant="ghost"
                         icon="link"
                         aria-label={`Lien d'accès de ${p.first_name} ${p.last_name}`}
                         onClick={() => setDialog({ mode: 'link', participant: p })}
@@ -132,6 +139,7 @@ export default function Participants({ user, onLogout }) {
           onSaved={closeAndReload}
         />
       )}
+      {dialog?.mode === 'history' && <ParticipantHistoryDialog participant={dialog.participant} onClose={() => setDialog(null)} />}
       {dialog?.mode === 'link' && <AccessLinkDialog participant={dialog.participant} onClose={() => setDialog(null)} />}
       {dialog?.mode === 'import' && <ImportParticipantsDialog onClose={() => setDialog(null)} onDone={closeAndReload} />}
       {dialog?.mode === 'delete' && (
