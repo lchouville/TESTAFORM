@@ -4,7 +4,7 @@ import './DataTable.css'
 // Défile horizontalement sur petit écran au lieu d'écraser les colonnes.
 export default function DataTable({ columns, rows, rowKey, empty = 'Aucune donnée' }) {
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" tabIndex={0} role="region" aria-label="Tableau, défilement horizontal possible">
       <table className="data-table">
         <thead>
           <tr>

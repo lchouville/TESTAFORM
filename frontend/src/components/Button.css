@@ -44,7 +44,7 @@
 
 /* bouton carré à icône seule (burger, afficher le mot de passe…) */
 .btn--icon{
-  width: 36px; height: 36px;
+  width: 44px; height: 44px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -55,7 +55,7 @@
 .btn--icon:hover{ background: var(--border); }
 
 .btn--ghost{
-  width: 38px; height: 38px;
+  width: 44px; height: 44px;
   padding: 0;
   border: none;
   border-radius: 8px;
@@ -64,3 +64,5 @@
 }
 .btn--ghost svg{ width: 19px; height: 19px; color: inherit; }
 .btn--ghost:hover{ background: var(--border); color: var(--text); }
+
+@media (min-width: 861px){ .btn--icon{ width: 36px; height: 36px; } }

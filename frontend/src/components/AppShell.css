@@ -74,7 +74,7 @@
 .sidebar__menu button:disabled{ opacity: .55; cursor: default; }
 .sidebar__menu a.is-active{
   background: color-mix(in srgb, var(--red) 10%, transparent);
-  color: var(--red);
+  color: var(--red-text);
   font-weight: 600;
 }
 
@@ -135,6 +135,6 @@
 .shell__footer-mention{ font-size: .719rem; color: var(--text-dim); }
 .shell__footer-mention a{ color: inherit; }
 .shell__footer-links{ display: flex; gap: 16px; font-size: .781rem; font-weight: 600; }
-.shell__footer-links a{ color: var(--text-dim); text-decoration: none; }
+.shell__footer-links a{ display: inline-flex; align-items: center; min-height: 44px; color: var(--text-dim); text-decoration: none; }
 .shell__footer-links a:hover,
 .shell__footer-links a[aria-current="page"]{ color: var(--red-text); }

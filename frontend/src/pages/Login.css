@@ -59,7 +59,7 @@
   font-size: .625rem; letter-spacing: .08em; text-transform: uppercase;
   color: var(--text-dim); margin-bottom: 4px; font-weight: 600;
 }
-.brand__eyebrow b{ color: var(--red); }
+.brand__eyebrow b{ color: var(--red-text); }
 .brand__title{
   font-family: var(--font-title); font-weight: 700; font-size: 1.375rem;
   margin-bottom: 2px; text-transform: uppercase;
