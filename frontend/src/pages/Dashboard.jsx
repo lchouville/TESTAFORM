@@ -3,6 +3,7 @@ import { useApi } from '../api/useApi'
 import Alert from '../components/Alert'
 import AppShell from '../components/AppShell'
 import Badge from '../components/Badge'
+import Icon from '../components/Icon'
 import DataTable, { CellTitle } from '../components/DataTable'
 import ItemCard, { ItemGrid } from '../components/ItemCard'
 import Panel, { PageHead } from '../components/Panel'
@@ -90,6 +91,8 @@ function AdminOverview() {
 function DelegateOverview() {
   const { data, error } = useApi(fetchDashboard)
   if (error) return <Alert>Impossible de charger le tableau de bord</Alert>
+  // Raccourci vers la saisie de la première session en cours (s'il y en a une).
+  const inProgress = (data?.recent_sessions ?? []).find((s) => s.status === 'in_progress')
 
   return (
     <>
@@ -98,6 +101,25 @@ function DelegateOverview() {
         <StatCard value={data?.participants ?? '…'} label="Participants" icon="users" tone="navy" />
         <StatCard value={data?.pending_tests ?? '…'} label="En attente de test" icon="clock" tone="gold" />
       </StatGrid>
+
+      <Panel title="Actions rapides">
+        <div className="quick-actions">
+          <a className="btn btn--primary" href={href('sessions', 'new')}>
+            <Icon name="plus" />
+            Nouvelle session
+          </a>
+          <a className="btn btn--secondary" href={href('participants', 'new')}>
+            <Icon name="userPlus" />
+            Ajouter un participant
+          </a>
+          {inProgress && (
+            <a className="btn btn--secondary" href={href('sessions', inProgress.id, 'saisie')}>
+              <Icon name="clipboard" />
+              Saisir les résultats : {inProgress.name}
+            </a>
+          )}
+        </div>
+      </Panel>
 
       <Panel title="Sessions récentes" actions={<SeeAll to="sessions" />}>
         <DataTable
