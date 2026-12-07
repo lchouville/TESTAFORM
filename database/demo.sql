@@ -195,6 +195,11 @@ FROM (VALUES
 ) AS v(last_name, first_name, birth_date, sex, height_cm, weight_kg, is_licensed, session)
 JOIN test_session s ON s.name = v.session;
 
+-- Demo only: fixed token for one tested participant so the public page
+-- #/p/demo-participant-token can be opened right after ./start.sh.
+UPDATE participant SET access_token_hash = SHA2('demo-participant-token', 256)
+WHERE last_name = 'Bertrand';
+
 -- ============================================================
 -- RESULT -- participants of the closed sessions are tested; one
 -- participant of the in-progress session has partial results.
