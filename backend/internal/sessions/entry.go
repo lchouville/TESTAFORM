@@ -157,10 +157,11 @@ func GetEntrySheet(db *sql.DB) http.HandlerFunc {
 		rows, err = db.Query(`
 			SELECT p.id, p.first_name, p.last_name, COALESCE(g.name, ''), `+participantBandSQL+`, p.sex
 			FROM participant p
-			JOIN test_session s ON s.id = p.session_id
+			JOIN session_participant sp ON sp.participant_id = p.id
+			JOIN test_session s ON s.id = sp.session_id
 			LEFT JOIN participant_group g ON g.id = p.group_id
 			JOIN LATERAL (SELECT TIMESTAMPDIFF(YEAR, p.birth_date, s.session_date) AS age) a
-			WHERE p.session_id = ?
+			WHERE sp.session_id = ?
 			ORDER BY p.last_name, p.first_name
 		`, s.ID)
 		if err != nil {
@@ -257,9 +258,10 @@ func SaveResult(db *sql.DB) http.HandlerFunc {
 		err := db.QueryRow(`
 			SELECT `+participantBandSQL+`, p.sex
 			FROM participant p
-			JOIN test_session s ON s.id = p.session_id
+			JOIN session_participant sp ON sp.participant_id = p.id
+			JOIN test_session s ON s.id = sp.session_id
 			JOIN LATERAL (SELECT TIMESTAMPDIFF(YEAR, p.birth_date, s.session_date) AS age) a
-			WHERE p.id = ? AND p.session_id = ?
+			WHERE p.id = ? AND sp.session_id = ?
 		`, in.ParticipantID, s.ID).Scan(&band, &sex)
 		if err == sql.ErrNoRows {
 			httpx.WriteJSONError(w, http.StatusBadRequest, "Ce participant n'appartient pas à la session")
@@ -271,7 +273,7 @@ func SaveResult(db *sql.DB) http.HandlerFunc {
 		}
 
 		if in.Performance == nil {
-			if _, err := db.Exec(`DELETE FROM result WHERE participant_id = ? AND test_id = ?`, in.ParticipantID, in.TestID); err != nil {
+			if _, err := db.Exec(`DELETE FROM result WHERE participant_id = ? AND test_id = ? AND session_id = ?`, in.ParticipantID, in.TestID, s.ID); err != nil {
 				fail()
 				return
 			}
